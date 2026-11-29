@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { vehicleProfile,readGearbox,canAutoShift } from "./vehicles.js";
 import { DragRace } from "./race.js";
 
 import { batchStaticScenery } from "./staticBatching.js";
@@ -160,6 +161,7 @@ function setModel(model,title,custom) {
   if(race && race.phase!=="garage") race.exit();
   modelTag.textContent=title;
   modelNote.textContent=custom?"SAVED GOLF MODEL • GEOMETRY FROM YOUR FILE":"ORIGINAL HATCHBACK • WORK IN PROGRESS";
+  updateGearbox();
   setupParts();
   applyCustomization();
   controls.target.set(0,window.innerWidth<700?.65:.75,0);controls.update();
@@ -277,6 +279,20 @@ async function run() {
   $("unsupported").querySelector("b").textContent="Could not load the car model";
   $("unsupported").querySelector("span").textContent="Try refreshing while connected to the internet.";
 }
+function updateGearbox(){
+  const profile=vehicleProfile(currentCar?.userData.vehicleId||'golf-mk1');
+  const equipped=readGearbox(profile,localStorage);
+  $("gearbox-upgrade").hidden=["automatic","dsg"].includes(profile.factoryGearbox);
+  $("audio-status").textContent=profile.audio?.label||"Synthesized engine fallback";
+  $("gearbox-status").textContent=canAutoShift(profile,equipped)?'AUTO GEARBOX FITTED':'5-SPEED MANUAL';
+  $("gearbox-upgrade").textContent=equipped==='automatic-conversion'?'RESTORE MANUAL GEARBOX':'FIT AUTO CONVERSION';
+}
+$("gearbox-upgrade").addEventListener("click",()=>{
+  const profile=vehicleProfile(currentCar?.userData.vehicleId||'golf-mk1');
+  const next=readGearbox(profile,localStorage)==='automatic-conversion'?'manual':'automatic-conversion';
+  try{localStorage.setItem('scrapline-gearbox-'+profile.id,next);updateGearbox();message(next==='manual'?'Manual gearbox fitted.':'Automatic conversion fitted.');}
+  catch{message('Unable to save gearbox fitment on this device.');}
+});
 const studioToggle=$("studio-toggle");
 function closeEditor(){document.body.classList.remove("editor-open");studioToggle.setAttribute("aria-expanded","false");}
 studioToggle.addEventListener("click",()=>{

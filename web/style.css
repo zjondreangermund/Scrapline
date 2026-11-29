@@ -182,3 +182,21 @@
  .view-controls{bottom:105px}.hint{bottom:15px}.studio-toggle{bottom:40px}.race-launch{bottom:30px}
 }
 @media(prefers-reduced-motion:reduce){.spinner{animation:none}}
+
+/* Vehicle dial: original Mk1-inspired black face, pale ticks and red needle. */
+.in-race #garage-ui,.in-race .studio-toggle{display:none!important}
+.auto-label[hidden]{display:none!important}
+.tach-ring{padding:0;background:none;box-shadow:none;width:170px;height:170px}
+.tach-inner{background:none;border:0;overflow:visible}.vehicle-dial{position:absolute;inset:0;width:100%;height:100%}
+.tach-needle{top:15%;height:35%;width:3px;background:#f15a37;transform-origin:50% 100%;box-shadow:none;transition:transform 20ms linear}
+.tach-pivot{top:50%;width:13px;height:13px;border:3px solid #272820;background:#c6472d}
+.tach-inner strong{top:73%;font-size:20px;color:#d9d8bd}.tach-label{display:none}
+.shift-hint{font-size:9px;white-space:normal;max-width:175px}.tach-ui{width:175px}
+.gearbox-upgrade{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:10px;flex-wrap:wrap}
+.gearbox-upgrade button{background:#28202a;color:white;border:1px solid #87616e;padding:10px;font-size:10px}
+.gearbox-upgrade small{color:#a7a0aa}.gearbox-upgrade span{color:#ffb968;font-weight:800}
+@media(max-width:700px){.tach-ring{width:140px;height:140px}.tach-ui{width:145px}.tach-inner strong{font-size:17px}.shift-hint{font-size:8px;min-width:140px}.gearbox-upgrade{gap:7px}}
+
+.pedal-tip{position:relative;z-index:2;font-size:6px;margin-top:4px;color:#e7d0a5;letter-spacing:.02em}
+
+.audio-status{font-size:9px;color:#a7a0aa;margin:9px 0 0}.gearbox-upgrade button[hidden]{display:none}

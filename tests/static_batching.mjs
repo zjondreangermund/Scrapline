@@ -24,4 +24,12 @@ assert.ok(drawCalls<150,`Static strip has too many drawable meshes: ${drawCalls}
 const bounds=new THREE.Box3().setFromObject(race.track);
 assert.ok(bounds.min.z<-500,'The full-size quarter-mile runs out of road');
 assert.equal(race.treeBulbs.length,4);
+// Check actual triangles in both lanes, not broad bounds of merged batches.
+race.track.updateWorldMatrix(true,true);
+const ray=new THREE.Raycaster();
+for(const x of [-2.8,0,2.8])for(let z=0;z>=-400;z-=4){
+  if(Math.abs(z-(4-402.336))<2)continue; // finish gantry is intentionally overhead
+  ray.set(new THREE.Vector3(x,20,z),new THREE.Vector3(0,-1,0));ray.far=19.8;
+  assert.equal(ray.intersectObject(race.track,true).length,0,`Road blocked at ${x},${z}`);
+}
 console.log('SCRAPLINE_BATCHING_OK: full strip static drawables',drawCalls);
