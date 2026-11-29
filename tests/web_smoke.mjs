@@ -15,7 +15,7 @@ for(const id of ["garage-ui","race-start","race-ui","camera-mode","tach-needle",
 }
 assert.match(app,/new DragRace\(/);
 assert.match(app,/if\s*\(race\)\s*race.tick\(dt\)/);
-assert.match(race,/QUARTER_MILE\s*=\s*402\.336/);
+assert.match(physics,/QUARTER_MILE\s*=\s*402\.336/);
 assert.match(race,/localStorage\.setItem\("scrapline-best-quarter-mile"/);
 assert.match(race,/pointercancel/);
 assert.match(race,/pivot\.rotation\.y=Math\.PI/,"Imported car must rotate around corrected pivot");

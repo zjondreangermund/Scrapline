@@ -140,3 +140,45 @@
   .throttle-button{min-height:99px}
   .race-controls{min-height:102px}
 }
+
+/* Midnight studio: let the vehicle occupy the screen; tools open on demand. */
+:root{--accent:#ff3158}
+.game{background:#090b12}
+.vignette{background:linear-gradient(180deg,#08091080,transparent 27%,transparent 70%,#080910d9),linear-gradient(90deg,#08091066,transparent 40%)}
+.brand-icon{border-color:var(--accent);color:var(--accent)}
+.brand small{color:#acabb8}.build-tag{background:#11121c99;border-color:#34313d}
+.live-dot{background:var(--accent);box-shadow:0 0 10px #ff315866}
+.car-label{top:17%;left:5%}.car-label h1 em,.eyebrow{color:var(--accent)}
+.car-label p{max-width:280px;font-size:10px;color:#aaa8b5}
+.view-controls{top:auto;bottom:115px;right:5%;flex-direction:row}
+.view-controls button{background:#13131d99;border-color:#48414e;border-radius:0}
+.view-controls button.selected,.view-controls button:hover{background:var(--accent);border-color:var(--accent);color:white}
+.hint{bottom:34px;font-size:8px;color:#aca8b6}.hint span{color:var(--accent)}
+.race-launch{top:auto;bottom:48px;left:auto;right:5%;transform:none;align-items:flex-end}
+.primary-race-btn{background:var(--accent);color:white;border:0;border-radius:0;box-shadow:0 5px 28px #ff174722;min-width:220px;letter-spacing:.12em;font-style:italic}
+.race-launch small{color:#aaa4b4;font-size:8px}
+.studio-toggle{position:absolute;left:5%;bottom:57px;border:1px solid #847d8f;background:#13131dbb;color:white;padding:16px 25px;font-size:11px;font-weight:800;letter-spacing:.14em;min-width:190px;text-align:left}
+.studio-toggle span{float:right;color:var(--accent);margin-left:22px}
+.editor{display:none;z-index:4;background:#101017f5;border-color:#51434e;box-shadow:0 -20px 60px #0009;padding:20px 5%}
+.editor-open .editor{display:block}.editor-open .hint{display:none}
+.editor-open .studio-toggle,.editor-open .race-launch,.editor-open .view-controls{visibility:hidden}
+#editor-close{background:transparent;border:1px solid #655865;color:#fff;padding:8px 12px;font-size:16px}
+.custom-cell{background:#1d1a24;border-color:#3d3442;border-radius:0}
+.swatch.active:after{border-color:var(--accent)}.option-btn span{color:var(--accent)}
+.upload{background:#ff3158;border-color:#ff3158;color:#fff}.toast{border-color:var(--accent);bottom:310px}
+@media(max-width:700px){
+ .top{padding:17px}.build-tag{font-size:8px;padding:8px}.brand b{font-size:13px}
+ .car-label{left:20px;top:13%}.car-label h1{font-size:44px;margin:9px 0}.car-label p{font-size:8px;max-width:240px}
+ .view-controls{left:20px;right:auto;bottom:155px;gap:5px}.view-controls button{min-width:58px;padding:10px;font-size:8px}
+ .studio-toggle{left:20px;right:20px;bottom:98px;padding:13px 18px;min-width:0}
+ .race-launch{top:auto;left:20px;right:20px;bottom:36px;align-items:stretch}
+ .primary-race-btn{max-width:none;min-width:0;width:100%;padding:14px;font-size:12px}
+ .race-launch small{text-align:center;font-size:7px}.hint{bottom:12px;font-size:7px}
+ .editor{padding:16px 20px max(16px,env(safe-area-inset-bottom));max-height:60dvh;overflow-y:auto}
+ .editor-head{margin-bottom:12px}.editor h2{font-size:18px}.local-note{display:none}
+}
+@media(max-height:520px) and (min-width:701px){
+ .top{padding:12px 25px}.car-label{top:23%;left:4%}.car-label h1{font-size:42px}
+ .view-controls{bottom:105px}.hint{bottom:15px}.studio-toggle{bottom:40px}.race-launch{bottom:30px}
+}
+@media(prefers-reduced-motion:reduce){.spinner{animation:none}}

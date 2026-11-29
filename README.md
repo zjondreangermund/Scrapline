@@ -77,3 +77,11 @@ The 3D browser experience has an updated driving pass:
 This remains an **arcade prototype**. Engine power and traction are simplified; sounds are synthesized rather than sampled from a real Golf; it is not a full vehicle dynamics simulation. The underlying Volkswagen GLB still needs a dedicated high-fidelity mesh/UV/texture overhaul and separately rigged, animated body parts to reach modern premium racing-game visual quality. User GLB imports are saved locally on the device, not distributed with the repository.
 
 Open https://scrapline-web-production.up.railway.app/ and refresh if an old version is cached.
+
+## Midnight garage visual pass (v0.5)
+
+A first step toward an original street-racing presentation: a dark studio with red architectural lights, a low camera, clearcoat body materials and a planar reflective floor. The customization drawer opens on demand so the vehicle remains visible. The included original hatchback now has crowned bonnet and roof meshes and smooth side-panel normals; it remains a prototype, not a production-quality Golf asset.
+
+The floor reflection renders an additional scene pass at 256² on narrow screens and 512² on wider screens. These are render-target limits, not measured performance guarantees. Phone GPU/FPS and heat checks are still required before visual milestone acceptance. Imported GLBs remain device-local and retain the existing naming requirements for paint and parts.
+
+Validation: JavaScript syntax/UI wiring smoke checks and race physics simulation pass. Corrected an existing smoke assertion to check the quarter-mile constant in its actual source module. Blender export succeeds. Interactive browser verification was blocked in the editing environment (missing Chromium executable; browser download denied; remote browser cannot reach the local server). Do not treat automated checks as visual acceptance.

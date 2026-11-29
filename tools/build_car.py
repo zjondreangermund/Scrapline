@@ -60,7 +60,9 @@ for side in [-1,1]:
  faces=[]
  for i in range(len(ys)-1):
   for j in range(2):faces.append((3*i+j,3*(i+1)+j,3*(i+1)+j+1,3*i+j+1))
- mesh('BodySide_'+str(side),verts,faces,paint,.005)
+ body=mesh('BodySide_'+str(side),verts,faces,paint)
+ for face in body.data.polygons:face.use_smooth=True
+ solid=body.modifiers.new('Body sheet thickness','SOLIDIFY');solid.thickness=.008
  # Rolled lip follows arch with short downward legs, no bolt-on extensions.
  for cy in [-1.12,1.18]:
   vs=[]
@@ -126,14 +128,30 @@ box('BatteryLabel',(-.43,-.66,.915),(.17,.17,.008),blue)
 for x in [-.49,-.37]:cyl('BatteryTerminal',(x,-.72,.93),.017,.02,chrome)
 cyl('CoolantTank',(.45,-.65,.84),.075,.13,lens)
 cyl('CoolantCap',(.45,-.65,.92),.04,.025,black)
-bonnet=box('Bonnet',(0,-1.18,.949),(1.48,1.27,.038),paint,.025)
+# Crown panels across both axes so studio highlights roll over real geometry.
+def crown_panel(name, width, length, center_y, z, rise, thickness):
+ vs=[];fs=[];nx=24;ny=16
+ for j in range(ny+1):
+  v=j/ny*2-1
+  for i in range(nx+1):
+   u=i/nx*2-1
+   vs.append((u*width/2,center_y+v*length/2,z+rise*(1-u*u)*(1-.25*v*v)))
+ for j in range(ny):
+  for i in range(nx):
+   k=j*(nx+1)+i;fs.append((k,k+1,k+nx+2,k+nx+1))
+ o=mesh(name,vs,fs,paint)
+ for f in o.data.polygons:f.use_smooth=True
+ solid=o.modifiers.new('Panel thickness','SOLIDIFY');solid.thickness=thickness
+ bevel=o.modifiers.new('Panel edge radius','BEVEL');bevel.width=.008;bevel.segments=3
+ return o
+bonnet=crown_panel('Bonnet',1.48,1.27,-1.18,.949,.025,.018)
 # hinge origin at rear so opening exposes the engine
 bpy.context.scene.cursor.location=(0,-.545,.95);bpy.context.view_layer.objects.active=bonnet;bonnet.select_set(True)
 for o in bpy.context.selected_objects:
  if o!=bonnet:o.select_set(False)
 bpy.ops.object.origin_set(type='ORIGIN_CURSOR');bonnet.select_set(False)
 # greenhouse and roof
-box('Roof',(0,.37,1.405),(1.34,1.48,.055),paint,.06)
+crown_panel('Roof',1.34,1.48,.37,1.405,.045,.024)
 panel('Windscreen',[(-.72,-.51,.97),(.72,-.51,.97),(.64,-.32,1.37),(-.64,-.32,1.37)],glass)
 panel('RearGlass',[(-.64,1.08,1.37),(.64,1.08,1.37),(.73,1.65,1.0),(-.73,1.65,1.0)],glass)
 for s in [-1,1]:
@@ -206,6 +224,8 @@ for o in objects:
 # Export only car. All parts remain individually addressable.
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.export_scene.gltf(filepath=os.path.join(out,'scrapline_hatch.glb'),export_format='GLB',use_selection=True,export_apply=True)
+if '--export-only' in sys.argv:
+ print('SCRAPLINE_MODEL_EXPORTED');sys.exit(0)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out,'../../art/source/scrapline_hatch.blend'))
 # studio rendering evidence, not a fabricated concept image
 floor=mat('StudioFloor',(.055,.065,.075),.15,.42)

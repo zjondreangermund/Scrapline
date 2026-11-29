@@ -12,14 +12,15 @@
     <div id="viewport" aria-label="3D vehicle preview"></div>
     <div class="vignette"></div>
     <header class="top">
-      <div class="brand"><span class="brand-icon">S<span class="brand-bar">/</span></span><span><b>SCRAPLINE</b><small>3D RACING BUILD</small></span></div>
-      <div class="build-tag"><span class="live-dot"></span>PLAYABLE BUILD <span class="hide-narrow">• ALPHA 0.4</span></div>
+      <div class="brand"><span class="brand-icon">S<span class="brand-bar">/</span></span><span><b>SCRAPLINE</b><small>BUILT AFTER DARK</small></span></div>
+      <div class="build-tag"><span class="live-dot"></span>PLAYABLE BUILD <span class="hide-narrow">• ALPHA 0.5</span></div>
     </header>
-    <div id="garage-ui"><div class="car-label"><span class="eyebrow">PROJECT VEHICLE 01</span><h1>GOLF <em>MK1</em></h1><p id="model-tag">Loading 3D model…</p></div>
+    <div id="garage-ui"><div class="car-label"><span class="eyebrow">THE GARAGE / 001</span><h1>GOLF <em>MK1</em></h1><p id="model-tag">Loading 3D model…</p></div>
     <div class="view-controls" aria-label="Camera angles"><button data-view="front">FRONT</button><button data-view="side">SIDE</button><button data-view="rear">REAR</button><button data-view="top">TOP</button></div>
     <div class="hint" id="hint">DRAG TO ROTATE <span>•</span> PINCH TO ZOOM</div>
-    <section class="editor" aria-label="Vehicle customization">
-      <div class="editor-head"><div><span class="eyebrow">CUSTOMIZATION STUDIO</span><h2>BUILD YOUR RIDE</h2></div><span class="stage">GARAGE / 01</span></div>
+    <button id="studio-toggle" class="studio-toggle" aria-expanded="false" aria-controls="customization">CUSTOMIZE <span>＋</span></button>
+    <section id="customization" class="editor" aria-label="Vehicle customization">
+      <div class="editor-head"><div><span class="eyebrow">CUSTOMIZATION STUDIO</span><h2>BUILD YOUR RIDE</h2></div><button id="editor-close" aria-label="Close customization">✕</button></div>
       <div class="custom-grid">
         <div class="custom-cell"><label>BODY PAINT</label><div class="swatches" id="paint-swatches"><button class="swatch active" data-paint="#dfded8" style="--swatch:#dfded8" aria-label="Silver white"></button><button class="swatch" data-paint="#1b4568" style="--swatch:#1b4568" aria-label="Steel blue"></button><button class="swatch" data-paint="#941f2e" style="--swatch:#941f2e" aria-label="Crimson red"></button><button class="swatch" data-paint="#222a32" style="--swatch:#222a32" aria-label="Graphite black"></button><button class="swatch" data-paint="#c3a873" style="--swatch:#c3a873" aria-label="Sand gold"></button></div></div>
         <div class="custom-cell"><label>WHEEL FINISH</label><button class="option-btn" id="wheels-btn">SILVER ALLOY <span>↻</span></button></div>
@@ -29,7 +30,7 @@
       <div class="editor-foot"><label for="model-file" class="upload"><span>＋</span> LOAD MY VOLKSWAGEN .GLB</label><input id="model-file" type="file" accept=".glb,model/gltf-binary" hidden><span class="local-note" id="model-note">Use your own uploaded Golf model</span></div>
     </section>
     </div>
-    <div class="race-launch" id="race-launch"><button id="race-start" class="primary-race-btn"><span>🏁</span> START DRAG RACE <span>→</span></button><small>¼ MILE • AI OPPONENT • MOBILE CONTROLS</small></div>
+    <div class="race-launch" id="race-launch"><button id="race-start" class="primary-race-btn"><span>↗</span> RACE THE STRIP <span>→</span></button><small>¼ MILE • AI OPPONENT • MOBILE CONTROLS</small></div>
     <section id="race-ui" class="race-ui" aria-label="Drag racing controls" hidden>
       <div class="race-topbar"><button class="back-race" id="back-garage">‹ GARAGE</button><span>SCRAPLINE <b>¼ MILE</b></span><button class="back-race" id="reset-race">↻ RESTART</button></div>
       <div class="race-hud" id="race-hud"><div><span class="race-caption">SPEED</span><strong><span id="speed-value">0</span><small>KM/H</small></strong></div><div><span class="race-caption">GEAR</span><strong id="gear-value">1</strong></div><div><span class="race-caption">RPM</span><strong id="rpm-value">1100</strong></div><div><span class="race-caption">RACE TIME</span><strong><span id="race-timer">0.00</span><small>S</small></strong></div></div>
