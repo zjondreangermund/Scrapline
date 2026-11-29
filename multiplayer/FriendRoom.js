@@ -4,10 +4,10 @@ import {RaceSimulation,selection} from './RaceSimulation.js';
 const codes=new Set();
 export class FriendRoom extends Room{
  maxClients=2;maxMessagesPerSecond=100;autoDispose=true;patchRate=null;
- async onCreate(){
+ async onCreate(options={}){
   if(codes.size>=Number(process.env.MAX_FRIEND_ROOMS||64))throw new ServerError(503,'Friend races are busy. Try again shortly.');
   let code;do{code=String(randomInt(100000,1000000));}while(codes.has(code));codes.add(code);this.roomId=code;
-  await this.setPrivate(true);this.createdAt=performance.now();this.lastTick=this.createdAt;this.sim=new RaceSimulation();this.buckets=new Map();this.age=0;this.completedAt=null;this.lastBroadcast=0;
+  await this.setPrivate(true);this.createdAt=performance.now();this.lastTick=this.createdAt;this.sim=new RaceSimulation(options.distance);this.buckets=new Map();this.age=0;this.completedAt=null;this.lastBroadcast=0;
   this.onMessage('input',(client,m)=>{if(this.allow(client,'input',60))this.sim.input(client.sessionId,m);});
   this.onMessage('ready',client=>{if(this.allow(client,'control',4)){this.sim.ready(client.sessionId);this.sendState();}});
   this.onMessage('resume',client=>{if(this.allow(client,'control',4)){this.sim.resume(client.sessionId);this.sendState();}});

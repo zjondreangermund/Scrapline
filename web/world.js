@@ -145,7 +145,7 @@ export function decorateTrack3D(track) {
       const banner=box(world,[.12,1.7,2.8],[Math.sign(x)*7.5,1.35,z],dark);
       banner.rotation.y=x>0?Math.PI/2:-Math.PI/2;
       const side=new THREE.Mesh(new THREE.PlaneGeometry(2.65,.85),
-        new THREE.MeshBasicMaterial({map:textSprite(z===1?"START":z===-37?"FINISH":"SCRAPLINE"),side:THREE.DoubleSide}));
+        new THREE.MeshBasicMaterial({map:textSprite(z===1?"START":"SCRAPLINE"),side:THREE.DoubleSide}));
       side.rotation.y=x>0?Math.PI/2:-Math.PI/2;
       side.position.set(Math.sign(x)*7.42,1.8,z);world.add(side);
     }

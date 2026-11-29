@@ -3,7 +3,7 @@ import {drivingAudioProfile} from './drivingAudio.js';
 import {trimOpponentInterior} from "./racePerformance.js";
 import * as THREE from "three";
 import { decorateTrack3D, buildStripBuildings } from "./world.js";
-import { QUARTER_MILE, PERFECT_SHIFT_MIN, PERFECT_SHIFT_MAX, newVehicle, beginLaunch, shift, advanceVehicle, advanceFreeRev, launchQuality, pedalThrottle, tuneVehicle } from "./racePhysics.js";
+import { QUARTER_MILE, EIGHTH_MILE, raceDistance, PERFECT_SHIFT_MIN, PERFECT_SHIFT_MAX, newVehicle, beginLaunch, shift, advanceVehicle, advanceFreeRev, launchQuality, pedalThrottle, tuneVehicle } from "./racePhysics.js";
 import { launchLampState } from "./launchLights.js";
 import { spinWheel,groundVehicle } from "./carDetails.js";
 import { RaceClock } from "./raceClock.js";
@@ -23,6 +23,7 @@ export class DragRace {
     this.track.name="ScraplineDragStrip";
     this.track.visible=false;
     scene.add(this.track);
+    this.raceDistance=QUARTER_MILE;
     this.makeTrack();
     this.ui={};
     this.audio=new RaceAudio();
@@ -59,19 +60,19 @@ export class DragRace {
     const earth=this.object(new THREE.PlaneGeometry(800,900),grass,0,-.02,-240);earth.rotation.x=-Math.PI/2;
     const road=this.object(new THREE.PlaneGeometry(12,540),asphalt,0,.02,-240);road.rotation.x=-Math.PI/2;
     for(const x of [-5.65,0,5.65]){
-      const line=this.object(new THREE.PlaneGeometry(.1,540),x===0?gold:white,x,.056,-240);
+      const line=this.object(new THREE.PlaneGeometry(.1,540),x===0?gold:white,x,.065,-240);
       line.rotation.x=-Math.PI/2;
     }
     for(let z=5;z>-500;z-=10){
       for(const x of [-2.8,2.8]){
-        const marking=this.object(new THREE.PlaneGeometry(.12,3),white,x,.056,z);
+        const marking=this.object(new THREE.PlaneGeometry(.12,3),white,x,.065,z);
         marking.rotation.x=-Math.PI/2;
       }
     }
     // Start/finish stripes are painted ON the actual road, at real quarter-mile positions.
-    for(const z of [4,courseZ]){
+    for(const z of [4]){
       for(let x=-5.5;x<5.5;x+=.55){
-        const check=this.object(new THREE.PlaneGeometry(.55,.55),Math.round((x+5.5)/.55)%2===0?white:asphalt,x,.056,z);
+        const check=this.object(new THREE.PlaneGeometry(.55,.55),Math.round((x+5.5)/.55)%2===0?white:asphalt,x,.066,z);
         check.rotation.x=-Math.PI/2;
       }
     }
@@ -87,12 +88,25 @@ export class DragRace {
       const mat=new THREE.MeshStandardMaterial({color:n===3?0x0c4b28:0x56360c,emissive:0x0d110c,emissiveIntensity:1.5});
       this.treeBulbs.push(this.object(new THREE.SphereGeometry(.18,14,10),mat,7.35,3.25-n*.55,2.3));
     }
-    this.object(new THREE.BoxGeometry(12,.5,.45),metal,0,5.1,courseZ);
-    for(const x of [-5.8,5.8])
-      this.object(new THREE.BoxGeometry(.22,5,.22),silver,x,2.5,courseZ);
     decorateTrack3D(this.track);
     buildStripBuildings(this.track);
     batchStaticScenery(this.track);
+    // Active finish gate is movable, so build it after batching static scenery.
+    this.finishGate=new THREE.Group();
+    this.finishGate.name="ActiveFinishGate";
+    const gatePart=(geometry,material,x,y,z=0,flat=false)=>{
+      const mesh=new THREE.Mesh(geometry,material);
+      mesh.position.set(x,y,z);if(flat)mesh.rotation.x=-Math.PI/2;
+      this.finishGate.add(mesh);
+    };
+    const paint=new THREE.MeshBasicMaterial({color:0xf3f0dd,polygonOffset:true,polygonOffsetFactor:-4});
+    const darkPaint=new THREE.MeshBasicMaterial({color:0x20282e,polygonOffset:true,polygonOffsetFactor:-4});
+    for(let row=0;row<2;row++)for(let col=0;col<20;col++)
+      gatePart(new THREE.PlaneGeometry(.55,.55),(row+col)%2?darkPaint:paint,-5.225+col*.55,.067,(row-.5)*.55,true);
+    gatePart(new THREE.BoxGeometry(12,.5,.45),metal,0,5.1);
+    for(const x of [-5.8,5.8])gatePart(new THREE.BoxGeometry(.22,5,.22),silver,x,2.5);
+    batchStaticScenery(this.finishGate);
+    this.finishGate.position.z=courseZ;this.track.add(this.finishGate);
     const sunlight=new THREE.DirectionalLight(0xffdfba,1.1);sunlight.position.set(10,12,-15);this.track.add(sunlight);
     const warm=new THREE.HemisphereLight(0xdbebfb,0x59605b,.7);this.track.add(warm);
   }
@@ -217,7 +231,8 @@ export class DragRace {
     return p.length===2?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):0;
   }
   getBest(){try{return Number(localStorage.getItem(this.bestKey()))||0}catch{return 0}}
-  bestKey(){return this.profile.id==='golf-mk1'?"scrapline-best-quarter-mile":"scrapline-best-quarter-mile-"+this.profile.id;}
+  bestKey(){const key=this.raceDistance===EIGHTH_MILE?'scrapline-best-eighth-mile':'scrapline-best-quarter-mile';return this.profile.id==='golf-mk1'?key:key+'-'+this.profile.id;}
+  selectDistance(value){this.raceDistance=raceDistance(value);if(this.finishGate)this.finishGate.position.z=4-this.raceDistance*METERS_TO_WORLD;const label=this.raceDistance===EIGHTH_MILE?'⅛ MILE':'¼ MILE';for(const id of ['race-distance-title','best-distance-label']){const el=document.getElementById(id);if(el)el.textContent=label;}const total=document.getElementById('race-distance-total');if(total)total.textContent=String(Math.round(this.raceDistance));}
   renderBest(){this.ui.best.textContent=this.best?this.best.toFixed(2)+"s":"--.--"}
   saveBest(time) {
     if(this.best>0 && time>=this.best)return;
@@ -227,6 +242,7 @@ export class DragRace {
   enter() {
     const source=this.getCar();
     if(!source){this.notice("Choose a car first.");return;}
+    this.selectDistance(this.networkDistance??document.getElementById('race-distance-choice')?.value);
     this.profile=vehicleProfile(source.userData.vehicleId||'golf-mk1');
     document.querySelectorAll('[data-player-car]').forEach(el=>el.textContent=this.profile.name.toUpperCase());
     this.best=this.getBest();this.renderBest();
@@ -447,9 +463,9 @@ export class DragRace {
     if(p.started&&!this.finishTime){
       const previousGear=p.gear;advanceVehicle(p,dt,this.throttle?this.throttleValue:0,!this.manual);
       if(p.gear!==previousGear)this.audio.gearChange(this.playerVehicle.shiftFromRpm,this.playerVehicle.rpm,this.profile.factoryGearbox==='dsg');
-      if(p.distance>=QUARTER_MILE){
-        this.finishTime=this.elapsed-(p.distance-QUARTER_MILE)/Math.max(1,p.speed);
-        p.distance=QUARTER_MILE;
+      if(p.distance>=(this.raceDistance||QUARTER_MILE)){
+        this.finishTime=this.elapsed-(p.distance-(this.raceDistance||QUARTER_MILE))/Math.max(1,p.speed);
+        p.distance=this.raceDistance||QUARTER_MILE;
       }
     }
     if(this.elapsed>=this.aiDelay&&!a.started){
@@ -462,9 +478,9 @@ export class DragRace {
         if(q!=='max'&&q!=='busy'){this.rivalAudio?.gearChange(a.shiftFromRpm,a.rpm,this.profile.factoryGearbox==='dsg');this.rivalAudio?.tyreSqueal(a.lastTyreFeedback);}
       }
       advanceVehicle(a,dt,1,false);
-      if(a.distance>=QUARTER_MILE){
-        this.aiFinishTime=this.elapsed-(a.distance-QUARTER_MILE)/Math.max(1,a.speed);
-        a.distance=QUARTER_MILE;
+      if(a.distance>=(this.raceDistance||QUARTER_MILE)){
+        this.aiFinishTime=this.elapsed-(a.distance-(this.raceDistance||QUARTER_MILE))/Math.max(1,a.speed);
+        a.distance=this.raceDistance||QUARTER_MILE;
       }
     }
     if(this.finishTime&&this.aiFinishTime||this.finishTime&&this.elapsed-this.finishTime>7||
@@ -510,8 +526,8 @@ export class DragRace {
     this.ui.timer.textContent=(this.finishTime||this.elapsed).toFixed(2);
     this.ui.compactTimer.textContent=this.ui.timer.textContent;
     this.ui.distance.textContent=String(Math.floor(p.distance));
-    this.ui.player.style.width=(p.distance/QUARTER_MILE*100).toFixed(2)+"%";
-    this.ui.opponent.style.width=(a.distance/QUARTER_MILE*100).toFixed(2)+"%";
+    this.ui.player.style.width=(p.distance/(this.raceDistance||QUARTER_MILE)*100).toFixed(2)+"%";
+    this.ui.opponent.style.width=(a.distance/(this.raceDistance||QUARTER_MILE)*100).toFixed(2)+"%";
     this.audio.tick(p.rpm,this.throttle?this.throttleValue:0,this.phase!=="complete"&&!this.finishTime&&!this.networkPaused,p.speed);
     this.frameCamera(dt);
   }

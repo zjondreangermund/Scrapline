@@ -1,8 +1,8 @@
-import {newVehicle,advanceVehicle,advanceFreeRev,shift,beginLaunch,launchQuality,QUARTER_MILE} from './racePhysics.js';
+import {newVehicle,advanceVehicle,advanceFreeRev,shift,beginLaunch,launchQuality,raceDistance,QUARTER_MILE} from './racePhysics.js';
 import {vehicleProfile,canAutoShift} from './vehicles.js';
 const STEP=1/120;
 export class PredictedCar{
- constructor(config){this.config=config;this.profile=vehicleProfile(config.car);this.auto=canAutoShift(this.profile,config.gearbox);this.vehicle=newVehicle(this.profile.engine?.power||1,this.profile.drivetrain);this.frames=[];this.seq=0;this.throttle=0;this.action=false;this.remainder=0;this.offset=0;this.rpmOffset=0;this.lastDistance=0;this.paused=true;}
+ constructor(config,distance=QUARTER_MILE){this.distanceLimit=raceDistance(distance);this.config=config;this.profile=vehicleProfile(config.car);this.auto=canAutoShift(this.profile,config.gearbox);this.vehicle=newVehicle(this.profile.engine?.power||1,this.profile.drivetrain);this.frames=[];this.seq=0;this.throttle=0;this.action=false;this.remainder=0;this.offset=0;this.rpmOffset=0;this.lastDistance=0;this.paused=true;}
  command(seq,throttle,action=false){if(!Number.isInteger(seq))return;this.seq=seq;this.throttle=throttle;if(action)this.action={seq};}
  integrate(frame,notify){const v=this.vehicle,p=this.profile;let result=null;
   if(frame.action&&frame.phase==='running'){
@@ -11,7 +11,7 @@ export class PredictedCar{
   }
   const gear=v.gear;if(frame.phase==='countdown')advanceFreeRev(v,STEP,frame.throttle);else if(frame.phase==='running')advanceVehicle(v,STEP,frame.throttle,this.auto);
   if(v.gear!==gear)result={type:'shift',gear:v.gear,from:v.shiftFromRpm,to:v.rpm};
-  v.distance=Math.min(QUARTER_MILE,v.distance);if(result&&notify)notify(result);
+  v.distance=Math.min(this.distanceLimit,v.distance);if(result&&notify)notify(result);
  }
  reconcile(player,snapshot){const previousDistance=this.vehicle.distance,previousRpm=this.vehicle.rpm,previousGear=this.vehicle.gear,wasStarted=this.vehicle.started;
   Object.assign(this.vehicle,player.vehicle);this.paused=snapshot.paused||player.restoring||!player.connected||player.dnf||player.finish!=null;
@@ -25,12 +25,12 @@ export class PredictedCar{
   this.remainder+=Math.min(.2,Math.max(0,dt));while(this.remainder+1e-9>=STEP){const f={seq:this.seq,throttle:this.throttle,action:!!this.action,actionSeq:this.action?.seq,phase,elapsed};this.action=false;this.integrate(f,notify);this.frames.push(f);if(this.frames.length>240)this.frames.shift();this.remainder-=STEP;}
   this.offset*=Math.exp(-dt*12);this.rpmOffset*=Math.exp(-dt*18);return this.vehicle;
  }
- distance(){const d=Math.max(0,Math.min(QUARTER_MILE,this.vehicle.distance+this.offset));this.lastDistance=this.vehicle.started?Math.max(this.lastDistance,d):d;return this.lastDistance;}
+ distance(){const d=Math.max(0,Math.min(this.distanceLimit,this.vehicle.distance+this.offset));this.lastDistance=this.vehicle.started?Math.max(this.lastDistance,d):d;return this.lastDistance;}
  rpm(){return Math.max(this.vehicle.tune.idle,Math.min(this.vehicle.tune.limiter,this.vehicle.rpm+this.rpmOffset));}
  reset(){this.frames=[];this.action=false;this.remainder=0;this.offset=0;this.rpmOffset=0;this.lastDistance=0;}
 }
 export class OpponentBuffer{
- constructor(){this.samples=[];this.offset=null;this.jitter=0;this.offsets=[];this.lastTarget=-Infinity;}
+ constructor(distance=QUARTER_MILE){this.distanceLimit=raceDistance(distance);this.samples=[];this.offset=null;this.jitter=0;this.offsets=[];this.lastTarget=-Infinity;}
  push(player,snapshot,now){const time=snapshot.serverTime??snapshot.elapsed,previous=this.samples.at(-1);if(previous&&time<previous.time)return;
   if(previous){const variation=Math.abs((now-previous.at)-(time-previous.time));this.jitter+=.15*(Math.min(.2,variation)-this.jitter);}
   const measured=now-time;this.offsets.push(measured);if(this.offsets.length>12)this.offsets.shift();this.offset=Math.min(...this.offsets);
@@ -41,7 +41,7 @@ export class OpponentBuffer{
   for(const sample of this.samples){if(sample.time<=target)a=sample;if(sample.time>=target){b=sample;break;}b=last;}
   Object.assign(out,a.vehicle);
   if(b.time>a.time){const t=Math.max(0,Math.min(1,(target-a.time)/(b.time-a.time)));for(const key of ['distance','speed'])out[key]=a.vehicle[key]+(b.vehicle[key]-a.vehicle[key])*t;if(a.vehicle.gear===b.vehicle.gear)out.rpm=a.vehicle.rpm+(b.vehicle.rpm-a.vehicle.rpm)*t;}
-  else if(target>last.time&&last.vehicle.started&&!last.frozen){Object.assign(out,last.vehicle);out.distance=Math.min(QUARTER_MILE,last.vehicle.distance+last.vehicle.speed*Math.min(.15,target-last.time));}
+  else if(target>last.time&&last.vehicle.started&&!last.frozen){Object.assign(out,last.vehicle);out.distance=Math.min(this.distanceLimit,last.vehicle.distance+last.vehicle.speed*Math.min(.15,target-last.time));}
   return out;
  }
 }

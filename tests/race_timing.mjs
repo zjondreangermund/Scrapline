@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import { RaceClock } from '../web/raceClock.js';
 import { DragRace } from '../web/race.js';
-import { beginLaunch,newVehicle } from '../web/racePhysics.js';
+import { beginLaunch,newVehicle,EIGHTH_MILE,QUARTER_MILE } from '../web/racePhysics.js';
 import { vehicleProfile } from '../web/vehicles.js';
 
 // Exercise the actual race state machine (countdown, AI, finish interpolation),
 // substituting only presentation/audio/DOM. Low FPS must not slow simulation.
-function run(frames) {
+function run(frames,raceDistance=QUARTER_MILE) {
   const race=Object.create(DragRace.prototype);
   Object.assign(race,{clock:new RaceClock(),phase:'countdown',countdown:3.2,
-    elapsed:0,throttle:true,throttleValue:2600/6100,manual:true,profile:vehicleProfile(),playerVehicle:newVehicle(),aiVehicle:newVehicle(),
+    elapsed:0,raceDistance,throttle:true,throttleValue:2600/6100,manual:true,profile:vehicleProfile(),playerVehicle:newVehicle(),aiVehicle:newVehicle(),
     aiDelay:.4,finishTime:0,aiFinishTime:0,presented:0,
     showSignal(){},notice(){},audio:{gearChange(){},tyreSqueal(){}},ui:{shift:{}},launch(kind){beginLaunch(this.playerVehicle,kind)},
     present(){this.presented++},finish(){this.phase='complete'}});
@@ -32,6 +32,7 @@ function run(frames) {
 const originalRandom=Math.random;Math.random=()=>.5;
 try {
   const reference=run([1/120]);
+  const half=run([1/120],EIGHTH_MILE);assert.ok(half.finish<reference.finish&&half.ai<reference.ai);assert.ok(Math.abs(run([1/10],EIGHTH_MILE).finish-half.finish)<1e-8);
   for(const fps of [5,10,15,20,30,60,120]) {
     const result=run([1/fps]);
     assert.ok(Math.abs(result.finish-reference.finish)<1e-8,`${fps} FPS changed the finish time`);
