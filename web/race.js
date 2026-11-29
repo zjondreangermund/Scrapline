@@ -201,17 +201,20 @@ export class DragRace {
     const p=[...this.contacts.values()];
     return p.length===2?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):0;
   }
-  getBest(){try{return Number(localStorage.getItem("scrapline-best-quarter-mile"))||0}catch{return 0}}
+  getBest(){try{return Number(localStorage.getItem(this.bestKey()))||0}catch{return 0}}
+  bestKey(){return this.profile.id==='golf-mk1'?"scrapline-best-quarter-mile":"scrapline-best-quarter-mile-"+this.profile.id;}
   renderBest(){this.ui.best.textContent=this.best?this.best.toFixed(2)+"s":"--.--"}
   saveBest(time) {
     if(this.best>0 && time>=this.best)return;
-    this.best=time;try{localStorage.setItem("scrapline-best-quarter-mile",String(time))}catch{}
+    this.best=time;try{localStorage.setItem(this.bestKey(),String(time))}catch{}
     this.renderBest();
   }
   enter() {
     const source=this.getCar();
-    if(!source){this.notice("Choose a Golf first.");return;}
+    if(!source){this.notice("Choose a car first.");return;}
     this.profile=vehicleProfile(source.userData.vehicleId||'golf-mk1');
+    document.querySelectorAll('[data-player-car]').forEach(el=>el.textContent=this.profile.name.toUpperCase());
+    this.best=this.getBest();this.renderBest();
     const allowed=canAutoShift(this.profile,readGearbox(this.profile,localStorage));
     this.manual=!allowed;this.ui.auto.checked=allowed;this.ui.auto.disabled=!allowed;
     this.ui.auto.closest('label').hidden=!allowed;
@@ -246,8 +249,8 @@ export class DragRace {
     }
     this.scene.fog=new THREE.FogExp2("#7d96ad",.007);
     this.scene.background=new THREE.Color("#6f92b1");
-    this.playerVehicle=newVehicle(this.profile.engine?.power||1);
-    this.aiVehicle=newVehicle(.94+Math.random()*.10);
+    this.playerVehicle=newVehicle(this.profile.engine?.power||1,this.profile.drivetrain);
+    this.aiVehicle=newVehicle((this.profile.engine?.power||1)*(.94+Math.random()*.10),this.profile.drivetrain);
     this.aiDelay=.30+Math.random()*.28;
     this.phase="countdown";this.countdown=3.2;this.elapsed=0;this.throttle=false;this.throttleValue=0;
     this.earlyThrottle=false;this.finishTime=0;this.aiFinishTime=0;
@@ -259,7 +262,7 @@ export class DragRace {
     this.ui.player.style.width="0%";this.ui.opponent.style.width="0%";
     this.ui.timer.textContent="0.00";this.ui.compactTimer.textContent="0.00";this.ui.speed.textContent="0";
     this.ui.distance.textContent="0";this.ui.gear.textContent="1";
-    this.ui.rpm.textContent="1100";
+    this.ui.rpm.textContent=String(this.playerVehicle.rpm);
     this.ui.camera.textContent="CAMERA: "+this.cameraMode.toUpperCase()+" ↻";
     this.ui.zoom.value=String(this.cameraDistance);this.ui.height.value=String(this.cameraHeight);
     this.garageObjects.forEach(o=>o.visible=false);
@@ -267,7 +270,7 @@ export class DragRace {
     this.track.visible=true;this.controls.enabled=false;
     document.body.classList.add("in-race");
     this.treeBulbs.forEach(b=>b.material.emissive.set("#231509"));
-    this.updateGauge(1100);this.updateSpeedometer(0,1);
+    this.updateGauge(this.playerVehicle.rpm);this.updateSpeedometer(0,1);
     this.frameCamera(.5,true);
     this.updateShiftButton();
     this.notice("Drag down to hold the green launch band, then tap LAUNCH on GREEN.");
@@ -418,7 +421,8 @@ export class DragRace {
     }
     if(!p.started)advanceFreeRev(p,dt,this.throttle?this.throttleValue:0);
     if(p.started&&!this.finishTime){
-      advanceVehicle(p,dt,this.throttle?this.throttleValue:0,!this.manual);
+      const previousGear=p.gear;advanceVehicle(p,dt,this.throttle?this.throttleValue:0,!this.manual);
+      if(p.gear!==previousGear)this.audio.gearChange();
       if(p.distance>=QUARTER_MILE){
         this.finishTime=this.elapsed-(p.distance-QUARTER_MILE)/Math.max(1,p.speed);
         p.distance=QUARTER_MILE;
@@ -426,7 +430,7 @@ export class DragRace {
     }
     if(this.elapsed>=this.aiDelay&&!a.started)beginLaunch(a,Math.random()<.23?"spin":"perfect");
     if(a.started&&!this.aiFinishTime){
-      if(a.rpm>=6450&&a.gear<5)shift(a,true,this.profile.shift.min,this.profile.shift.max,this.profile.traction);
+      if(a.rpm>=(this.profile.shift.min+this.profile.shift.max)/2)shift(a,true,this.profile.shift.min,this.profile.shift.max,this.profile.traction);
       advanceVehicle(a,dt,1,false);
       if(a.distance>=QUARTER_MILE){
         this.aiFinishTime=this.elapsed-(a.distance-QUARTER_MILE)/Math.max(1,a.speed);

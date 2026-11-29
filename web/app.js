@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { VEHICLE_CATALOG,catalogVehicle } from "./vehicleCatalog.js";
 import { vehicleProfile,readGearbox,canAutoShift } from "./vehicles.js";
 import { rigWheels,groundVehicle } from "./carDetails.js";
 import { installWindowSeals } from "./windowSeals.js";
@@ -30,7 +31,7 @@ let frameCost=0,qualityFrames=0,qualityStarted=0;
 let paintMaterials = [], wheelMaterials = [], lightPairs = [];
 let paintColor = "#dfded8", wheelDark = false, fourLights = true, bonnetOpen = false;
 let importedUserFile = false;
-let toastTimer;
+let toastTimer,selectionRequest=0;
 
 function message(text) {
   toast.textContent = text;
@@ -139,24 +140,30 @@ function makeGarage() {
 
 }
 const key = "scrapline-garage-preferences";
-function savePrefs() {try{localStorage.setItem(key,JSON.stringify({paintColor,wheelDark,fourLights}));}catch(e){}}
+function savePrefs() {try{localStorage.setItem(key+'-'+(currentCar?.userData.vehicleId||'golf-mk1'),JSON.stringify({paintColor,wheelDark,fourLights}));}catch(e){}}
 function loadPrefs() {
-  try {const p=JSON.parse(localStorage.getItem(key)||"{}");paintColor=p.paintColor||paintColor;wheelDark=!!p.wheelDark;fourLights=p.fourLights!==false;}catch(e){}
+  paintColor='#dfded8';wheelDark=false;fourLights=true;
+  try {const id=currentCar?.userData.vehicleId||'golf-mk1';const p=JSON.parse(localStorage.getItem(key+'-'+id)||(id==='golf-mk1'?localStorage.getItem(key):null)||"{}");paintColor=p.paintColor||paintColor;wheelDark=!!p.wheelDark;fourLights=p.fourLights!==false;}catch(e){}
   paints.forEach(el=>el.classList.toggle("active",el.dataset.paint===paintColor));
 }
 function hasCabin(model){let found=false;model.traverse(o=>{if(/seat|interior|dashboard/i.test(o.name))found=true;});return found;}
 function setModel(model,title,custom) {
-  if(currentCar) { scene.remove(currentCar); }
+  if(race&&race.phase!=="garage")race.exit();
+  for(const old of [race?.player,race?.aiCar])if(old){old.removeFromParent();old.traverse(o=>{if(o.isMesh){for(const m of Array.isArray(o.material)?o.material:[o.material])m?.dispose();}});}
+  if(race){race.player=null;race.aiCar=null;}
+  if(currentCar){scene.remove(currentCar);disposeCar(currentCar);}
   currentCar = model;
-  const prepared=currentCar.getObjectByName('GolfMk1BlackSnow');
+  const prepared=currentCar.getObjectByName('ScraplinePreparedVehicle')||currentCar.getObjectByName('GolfMk1BlackSnow');
   if(prepared)Object.assign(currentCar.userData,prepared.userData);
+  loadPrefs();
+  const entry=catalogVehicle(currentCar.userData.vehicleId||'golf-mk1');
   enhanceMaterials(currentCar);
   scene.add(currentCar);
   const b = new THREE.Box3().setFromObject(currentCar);
   if(b.isEmpty()) throw new Error("The model contains no visible geometry.");
   const size = b.getSize(new THREE.Vector3());
   const horizontal = Math.max(size.x,size.z);
-  const scale = 4.15 / Math.max(0.01,horizontal);
+  const scale = (entry?.length||4.15) / Math.max(0.01,horizontal);
   currentCar.scale.multiplyScalar(scale);
   const bounds = new THREE.Box3().setFromObject(currentCar);
   const center = bounds.getCenter(new THREE.Vector3());
@@ -166,7 +173,12 @@ function setModel(model,title,custom) {
   importedUserFile = custom;
   if(race && race.phase!=="garage") race.exit();
   modelTag.textContent=title;
-  modelNote.textContent=currentCar.userData.preparedAsset?'DETAILED GOLF MK1 • BLACK SNOW':custom?"SAVED GOLF MODEL • GEOMETRY FROM YOUR FILE":"ORIGINAL HATCHBACK • WORK IN PROGRESS";
+  modelNote.textContent=currentCar.userData.preparedAsset?'DETAILED '+(entry?.title||'PROJECT CAR').toUpperCase()+' • BLACK SNOW':custom?"SAVED GOLF MODEL • GEOMETRY FROM YOUR FILE":"ORIGINAL HATCHBACK • WORK IN PROGRESS";
+  const profile=vehicleProfile(currentCar.userData.vehicleId||'golf-mk1');
+  $('car-heading').replaceChildren(document.createTextNode((entry?.heading||'PROJECT')+' '),Object.assign(document.createElement('em'),{textContent:entry?.badge||'CAR'}));
+  $('asset-model-link').href=entry?.source||VEHICLE_CATALOG[0].source;
+  $('asset-model-link').textContent=(entry?.title||'Golf model')+' by Black Snow';
+  document.querySelectorAll('[data-vehicle]').forEach(b=>{const chosen=!custom&&b.dataset.vehicle===profile.id;b.setAttribute('aria-pressed',String(chosen));});
   updateGearbox();
   setupParts();
   applyCustomization();
@@ -251,6 +263,7 @@ async function recoverCar() {
   } catch(e){return null;}
 }
 async function parseBlob(blob,title) {
+  ++selectionRequest;
   const url=URL.createObjectURL(blob);
   try {const gltf=await loader.loadAsync(url);setModel(gltf.scene,title,true);}
   finally {URL.revokeObjectURL(url);}
@@ -272,10 +285,26 @@ $("restore-saved-model").addEventListener("click",async()=>{
   try{setLoading("Restoring your saved Volkswagen");await parseBlob(saved,"YOUR SAVED VOLKSWAGEN");localStorage.setItem('scrapline-model-choice','custom');}
   catch(error){clearLoading();message("Could not restore the saved model.");}
 });
-$("use-default-model").addEventListener("click",async()=>{
-  try{setLoading("Loading detailed Golf");const gltf=await loader.loadAsync('/game/assets/golf_mk1_black_snow.glb');setModel(gltf.scene,"GOLF MK1 • TUNING",false);localStorage.setItem('scrapline-model-choice','default');}
-  catch(error){clearLoading();message("Could not load the detailed Golf.");}
-});
+function disposeCar(model){
+  const geometries=new Set(),materials=new Set(),textures=new Set();
+  model.traverse(o=>{if(o.isMesh){geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m){materials.add(m);for(const v of Object.values(m))if(v?.isTexture)textures.add(v);}}});
+  geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>{t.dispose();t.source?.data?.close?.();});
+}
+async function selectVehicle(id){
+  const entry=catalogVehicle(id);if(!entry)throw new Error('Unknown car');
+  const request=++selectionRequest;setLoading('Loading '+entry.title);
+  try{
+    const gltf=await loader.loadAsync(entry.path);
+    if(request!==selectionRequest){disposeCar(gltf.scene);return;}
+    setModel(gltf.scene,entry.title.toUpperCase(),false);
+    localStorage.setItem('scrapline-model-choice','default');localStorage.setItem('scrapline-selected-vehicle',entry.id);
+  }catch(error){if(request===selectionRequest){clearLoading();message('Could not load '+entry.title+'. Try again.');}throw error;}
+}
+for(const entry of VEHICLE_CATALOG){
+  const button=document.createElement('button');button.type='button';button.dataset.vehicle=entry.id;button.textContent=entry.title;
+  button.setAttribute('aria-pressed','false');button.addEventListener('click',()=>selectVehicle(entry.id).catch(console.warn));$('vehicle-picker').appendChild(button);
+}
+$("use-default-model").addEventListener("click",()=>selectVehicle('golf-mk1').catch(console.warn));
 async function run() {
   loadPrefs();
   if(!init())return;
@@ -283,6 +312,7 @@ async function run() {
   if(saved&&localStorage.getItem('scrapline-model-choice')==='custom') {
     try {setLoading("Restoring your previously uploaded Volkswagen");await parseBlob(saved,"YOUR SAVED VOLKSWAGEN");return;}catch(e){console.warn(e);}
   }
+  try{await selectVehicle(localStorage.getItem('scrapline-selected-vehicle')||'golf-mk1');return;}catch(error){console.warn(error);}
   setLoading("Loading the garage car from GitHub");
   for (const [path,title] of [
     ["/game/assets/golf_mk1_black_snow.glb","GOLF MK1 • TUNING"],
@@ -301,7 +331,15 @@ function updateGearbox(){
   const equipped=readGearbox(profile,localStorage);
   $("gearbox-upgrade").hidden=["automatic","dsg"].includes(profile.factoryGearbox);
   $("audio-status").textContent=profile.audio?.label||"Synthesized engine fallback";
-  $("gearbox-status").textContent=canAutoShift(profile,equipped)?'AUTO GEARBOX FITTED':'5-SPEED MANUAL';
+  const soundCredit={
+    'supra-mk4':['Supra sound: editboy23 · CC0','https://freesound.org/people/editboy23/sounds/496171/'],
+    'bmw-m3-e92':['M3 sound: ikbenraar · CC BY 4.0 · cropped and looped','https://freesound.org/people/ikbenraar/sounds/415276/'],
+    'porsche-gt3-rs':['Porsche sound: mmplisskin · CC0','https://freesound.org/people/mmplisskin/sounds/90404/']
+  }[profile.id];
+  $('audio-credit').replaceChildren();
+  if(soundCredit){const link=document.createElement('a');link.href=soundCredit[1];link.textContent=soundCredit[0];link.target='_blank';link.rel='noopener';$('audio-credit').appendChild(link);if(profile.id==='bmw-m3-e92'){const license=document.createElement('a');license.href='https://creativecommons.org/licenses/by/4.0/';license.textContent=' · License';license.target='_blank';license.rel='noopener';$('audio-credit').appendChild(license);}}
+
+  $("gearbox-status").textContent=equipped==='automatic-conversion'?'AUTO CONVERSION':profile.gearboxLabel||(canAutoShift(profile,equipped)?'AUTO GEARBOX FITTED':'5-SPEED MANUAL');
   $("gearbox-upgrade").textContent=equipped==='automatic-conversion'?'RESTORE MANUAL GEARBOX':'FIT AUTO CONVERSION';
 }
 $("gearbox-upgrade").addEventListener("click",()=>{
