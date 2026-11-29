@@ -26,14 +26,14 @@ export class RaceAudio {
     this.sampleLoading=this.loadEngineProfile(this.profile);return this.sampleLoading;
   }
   async loadEngineProfile(profile){
-    const version=this.engineLoadVersion,ctx=this.ctx,descriptors=profile.layers||[{url:profile.url,baseRpm:profile.baseRpm||3000}];
+    const version=this.engineLoadVersion,ctx=this.ctx,descriptors=profile.steady?[profile.steady]:profile.layers||[{url:profile.url,baseRpm:profile.baseRpm||3000}];
     const decoded=await Promise.all(descriptors.map(async descriptor=>{
       try{
         if(!descriptor.url)throw new Error('No engine recording configured');
         const response=await fetch(descriptor.url);if(!response.ok)throw new Error('Engine recording unavailable');
         const buffer=await ctx.decodeAudioData(await response.arrayBuffer());
         for(let channel=0;channel<buffer.numberOfChannels;channel++){
-          const pcm=buffer.getChannelData(channel);pcm.set(steadyEngineLoop(pcm,buffer.sampleRate));
+          const pcm=buffer.getChannelData(channel);if(!profile.steady)pcm.set(steadyEngineLoop(pcm,buffer.sampleRate));
         }
         return {...descriptor,buffer,recorded:true};
       }catch(error){
@@ -56,9 +56,9 @@ export class RaceAudio {
   }
   beginStaging(){this.launchTone=null;this.shiftState=null;this.shiftUntil=0;}
   lockLaunchTone(rpm,throttle){
-    const layers=this.profile?.layers||this.engineVoices;
+    const layers=this.profile?.steady?[this.profile.steady]:this.profile?.layers||this.engineVoices;
     if(!layers.length)return;
-    const mix=engineLayerMix(rpm,throttle,layers);
+    const mix=this.profile?.steady?[{weight:1,rate:rpm/layers[0].baseRpm}]:engineLayerMix(rpm,throttle,layers);
     const selected=mix.reduce((best,v,i)=>v.weight>mix[best].weight?i:best,0);
     const level=Math.sqrt(mix.reduce((sum,v)=>sum+v.weight*v.weight,0));
     this.launchTone={weights:mix.map((v,i)=>i===selected?level:0),selected,
@@ -88,7 +88,7 @@ export class RaceAudio {
         this.ctx=new Ctor();
         this.osc=this.ctx.createOscillator();this.osc.type="sawtooth";
         const filter=this.ctx.createBiquadFilter();filter.type="lowpass";filter.frequency.value=450;
-        this.gain=this.ctx.createGain();this.gain.gain.value=.0001;
+        this.gain=this.ctx.createGain();this.gain.gain.value=0;
         this.osc.connect(filter);filter.connect(this.gain);this.gain.connect(this.ctx.destination);
         this.osc.start();this.loadSample();this.loadTyres();
         // Quiet airflow grows with road speed, independently of engine RPM.
@@ -108,7 +108,7 @@ export class RaceAudio {
     const now=this.ctx.currentTime,live=active&&!this.muted;
     const shift=shiftEnvelope(now,this.shiftState),audibleRpm=shift.rpm??rpm;
     if(this.engineVoices.length){
-      const mix=this.launchTone?lockedEngineMix(audibleRpm,this.engineVoices,this.launchTone):engineLayerMix(audibleRpm,throttle,this.engineVoices);
+      const mix=this.profile?.steady?lockedEngineMix(audibleRpm,this.engineVoices,{weights:[1]}):this.launchTone?lockedEngineMix(audibleRpm,this.engineVoices,this.launchTone):engineLayerMix(audibleRpm,throttle,this.engineVoices);
       for(let i=0;i<this.engineVoices.length;i++){
         const voice=this.engineVoices[i];voice.source.playbackRate.setTargetAtTime(mix[i].rate,now,.018);
         voice.gain.gain.setTargetAtTime(mix[i].weight,now,this.launchTone&&mix[i].weight===0?.003:.025);
@@ -127,7 +127,7 @@ export class RaceAudio {
       this.sampleGain.gain.setTargetAtTime(live?(.13+throttle*.17)*shift.torque:0,now,.018);
     }
     this.osc.frequency.setTargetAtTime(Math.max(40,audibleRpm/42),now,.04);
-    this.gain.gain.setTargetAtTime(this.sampleSource?0:live?.012*shift.torque:0,now,.02);
+    this.gain.gain.setTargetAtTime(0,now,.02);
     this.windGain?.gain.setTargetAtTime(live?Math.min(.004,(speed/60)**2*.004):0,now,.15);
     this.lastPitch=rpm;this.lastThrottle=throttle;
   }

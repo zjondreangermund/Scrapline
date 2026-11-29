@@ -1,0 +1,46 @@
+[
+  {
+    "name": "golf",
+    "url": "/game/assets/audio/steady-engines/golf.wav",
+    "baseRpm": 3799.8733375554148,
+    "cylinders": 4,
+    "cycles": 25,
+    "frames": 4737,
+    "source": "game/assets/audio/rpm-banks/golf-2.wav",
+    "sourceSha256": "2aca8ca6f7db4940f4f34a9c47c4a53829a963c05bb889803819de45fed02dfe",
+    "harmonics": 24
+  },
+  {
+    "name": "supra",
+    "url": "/game/assets/audio/steady-engines/supra.wav",
+    "baseRpm": 4000.0,
+    "cylinders": 6,
+    "cycles": 40,
+    "frames": 4800,
+    "source": "game/assets/audio/rpm-banks/supra-2.wav",
+    "sourceSha256": "3eb82ec554cead7699862c52e986b58c981cd5d136337177b1d0c26ad087d130",
+    "harmonics": 24
+  },
+  {
+    "name": "bmw",
+    "url": "/game/assets/audio/steady-engines/bmw.wav",
+    "baseRpm": 4599.916212819438,
+    "cylinders": 8,
+    "cycles": 61,
+    "frames": 4774,
+    "source": "game/assets/audio/rpm-banks/bmw-2.wav",
+    "sourceSha256": "321c1d3441f52969dfd728a615f62a70c00e508c3c2d29ccdabfa341e20cc554",
+    "harmonics": 15
+  },
+  {
+    "name": "porsche",
+    "url": "/game/assets/audio/steady-engines/porsche.wav",
+    "baseRpm": 4200.0,
+    "cylinders": 6,
+    "cycles": 42,
+    "frames": 4800,
+    "source": "game/assets/audio/rpm-banks/porsche-2.wav",
+    "sourceSha256": "9df289e893212a7d833d92b570cc2b955b25dbb2b1d8d3c816bf355bc68128d6",
+    "harmonics": 22
+  }
+]
