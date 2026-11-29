@@ -149,3 +149,7 @@ Validation: the full test suite covers displayed-green latency, launch pedal det
 ## Expanded garage (Alpha 0.19)
 
 The live browser garage now has eight selectable cars: Golf Mk1, Supra Mk4, BMW M3 E92, Porsche GT3 RS, BMW E39, BMW M4 F82, Skyline GT-R R33 and BMW E36. The four additions have optimized user-uploaded models, original model-inspired RPM/km/h gauges, manual gearboxes, per-car records/customization and labelled substitute recorded audio. Exact-generation sounds for the four additions remain pending. Rapid car switching can no longer start stale overlapping engine voices. See [additional fleet details and validation](docs/ADDITIONAL_FLEET.md).
+
+## Steady engine playback (Alpha 0.20)
+
+All eight cars now use one phase-stabilized, recording-derived engine tone through staging and racing, removing captured pitch/volume wobble and multi-recording overlap. The Golf source showed the largest measured instability. Exact car recordings remain pending; these processed temporary tones change timbre and still need phone listening. See [audio audit, validation and downloadable recording candidates](docs/STEADY_ENGINE_AUDIO.md).

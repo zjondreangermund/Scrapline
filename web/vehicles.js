@@ -1,3 +1,4 @@
+import {STEADY_ENGINES} from "./steadyEngines.js";
 import { ENGINE_BANKS } from "./engineBanks.js";
 // Vehicle-owned instrument and transmission configuration. Importers may set
 // scene.userData.vehicleId; unknown profiles always fall back to a manual car.
@@ -7,30 +8,30 @@ export const VEHICLES={
     launch:{min:3400,max:4000,reaction:.45},shift:{min:6375,max:6525},
     speedometer:{maxKmh:240},engine:{power:1},
     traction:{drivenAxle:'front',shiftSquealPower:{2:.85,3:1.2}},
-    audio:{mode:'rpm-bank',layers:ENGINE_BANKS.golf,baseRpm:3000,cylinders:4,roar:.4,
-      label:'Golf GTI recording · Mk1 generation unverified'}},
+    audio:{mode:'rpm-bank',steady:STEADY_ENGINES.golf,layers:ENGINE_BANKS.golf,baseRpm:3000,cylinders:4,roar:.4,
+      label:'Stabilized Golf tone · exact Mk1 recording pending'}},
   'supra-mk4':{id:'supra-mk4',name:'Toyota Supra Mk4',factoryGearbox:'manual',gearboxLabel:'6-SPEED MANUAL',
     tach:{label:'SUPRA MK4',maxRpm:9000,redline:7200},launch:{min:3800,max:4400,reaction:.45},shift:{min:6875,max:7025},
     speedometer:{maxKmh:320},engine:{power:1.25},traction:{drivenAxle:'rear',shiftSquealPower:{2:.85,3:1.2}},
     drivetrain:{gears:[0,69,113,160,204,251,300],idle:900,limiter:7200,rpmAtTop:7200,shiftAt:6950,maxSpeed:310,earlyRpm:4300,lateRpm:7100},
-    audio:{mode:'rpm-bank',layers:ENGINE_BANKS.supra,url:'/game/assets/audio/supra-engine.wav',baseRpm:3200,cylinders:6,character:'turbo-six',roar:.4,label:'Supra dyno recording · RPM layers'}},
+    audio:{mode:'rpm-bank',steady:STEADY_ENGINES.supra,layers:ENGINE_BANKS.supra,url:'/game/assets/audio/supra-engine.wav',baseRpm:3200,cylinders:6,character:'turbo-six',roar:.4,label:'Stabilized Supra recording tone'}},
   'bmw-m3-e92':{id:'bmw-m3-e92',name:'BMW M3 E92',factoryGearbox:'manual',gearboxLabel:'6-SPEED MANUAL',
     tach:{label:'M3 E92',maxRpm:10000,redline:8400},launch:{min:4200,max:4800,reaction:.45},shift:{min:8175,max:8325},
     speedometer:{maxKmh:330},engine:{power:1.3},traction:{drivenAxle:'rear',shiftSquealPower:{2:.85,3:1.2}},
     drivetrain:{gears:[0,69,117,173,221,267,310],idle:900,limiter:8400,rpmAtTop:8400,shiftAt:8250,maxSpeed:310,earlyRpm:5000,lateRpm:8350},
-    audio:{mode:'rpm-bank',layers:ENGINE_BANKS.bmw,url:'/game/assets/audio/bmw-engine.wav',baseRpm:3000,cylinders:8,character:'v8',roar:.45,label:'M3 recording · E92 generation unverified'}},
+    audio:{mode:'rpm-bank',steady:STEADY_ENGINES.bmw,layers:ENGINE_BANKS.bmw,url:'/game/assets/audio/bmw-engine.wav',baseRpm:3000,cylinders:8,character:'v8',roar:.45,label:'Stabilized M3 tone · E92 match unverified'}},
   'porsche-gt3-rs':{id:'porsche-gt3-rs',name:'Porsche 911 GT3 RS',factoryGearbox:'dsg',gearboxLabel:'7-SPEED PDK',
     tach:{label:'911 GT3 RS',maxRpm:10000,redline:9000},launch:{min:4600,max:5200,reaction:.45},shift:{min:8775,max:8925},
     speedometer:{maxKmh:350},engine:{power:1.65},traction:{drivenAxle:'rear',shiftSquealPower:{2:.85,3:1.2}},
     drivetrain:{gears:[0,79,125,171,213,249,282,310],idle:1000,limiter:9000,rpmAtTop:9000,shiftAt:8850,maxSpeed:310,earlyRpm:5500,lateRpm:8950,shiftSeconds:.065},
-    audio:{mode:'rpm-bank',layers:ENGINE_BANKS.porsche,url:'/game/assets/audio/porsche-engine.wav',baseRpm:5200,cylinders:6,character:'flat-six',roar:.35,label:'911 / Porsche recordings · GT3 RS unverified'}},
+    audio:{mode:'rpm-bank',steady:STEADY_ENGINES.porsche,layers:ENGINE_BANKS.porsche,url:'/game/assets/audio/porsche-engine.wav',baseRpm:5200,cylinders:6,character:'flat-six',roar:.35,label:'Stabilized 911 tone · GT3 RS match unverified'}},
   "bmw-e39":{
     "id":"bmw-e39","name":"BMW E39","factoryGearbox":"manual","gearboxLabel":"6-SPEED MANUAL",
     "instruments":{"text":"#f5aa62","rim":"#8b7565","needle":"#ef492e"},"tach":{"label":"E39","maxRpm":8000,"redline":7000},
     "launch":{"min":3800,"max":4400,"reaction":0.45},"shift":{"min":6775,"max":6925},
     "speedometer":{"maxKmh":300},"engine":{"power":1.28},"traction":{"drivenAxle":"rear","shiftSquealPower":{"2":0.85,"3":1.2}},
     "drivetrain":{"gears":[0,67,112,166,216,266,305],"idle":850,"limiter":7000,"rpmAtTop":7000,"shiftAt":6850.0,"maxSpeed":305,"earlyRpm":4300,"lateRpm":6950},
-    "audio":{"mode":"rpm-bank","layers":ENGINE_BANKS.bmw,"url":"/game/assets/audio/bmw-engine.wav","baseRpm":3000,"cylinders":8,"character":"v8","roar":0.4,"label":"M3 recording substitute \u00b7 exact E39 V8 sound pending"},
+    "audio":{"mode":"rpm-bank","steady":STEADY_ENGINES.bmw,"layers":ENGINE_BANKS.bmw,"url":"/game/assets/audio/bmw-engine.wav","baseRpm":3000,"cylinders":8,"character":"v8","roar":0.4,"label":"M3 recording substitute \u00b7 exact E39 V8 sound pending"},
   },
   "bmw-m4-f82":{
     "id":"bmw-m4-f82","name":"BMW M4 F82","factoryGearbox":"manual","gearboxLabel":"6-SPEED MANUAL",
@@ -38,7 +39,7 @@ export const VEHICLES={
     "launch":{"min":3900,"max":4500,"reaction":0.45},"shift":{"min":7275,"max":7425},
     "speedometer":{"maxKmh":330},"engine":{"power":1.48},"traction":{"drivenAxle":"rear","shiftSquealPower":{"2":0.85,"3":1.2}},
     "drivetrain":{"gears":[0,72,122,179,233,281,325],"idle":850,"limiter":7600,"rpmAtTop":7600,"shiftAt":7350.0,"maxSpeed":325,"earlyRpm":4300,"lateRpm":7550},
-    "audio":{"mode":"rpm-bank","layers":ENGINE_BANKS.supra,"url":"/game/assets/audio/supra-engine.wav","baseRpm":3000,"cylinders":6,"character":"turbo-six","roar":0.4,"label":"Turbo-six recording substitute \u00b7 exact M4 sound pending"},
+    "audio":{"mode":"rpm-bank","steady":STEADY_ENGINES.supra,"layers":ENGINE_BANKS.supra,"url":"/game/assets/audio/supra-engine.wav","baseRpm":3000,"cylinders":6,"character":"turbo-six","roar":0.4,"label":"Turbo-six recording substitute \u00b7 exact M4 sound pending"},
   },
   "skyline-r33":{
     "id":"skyline-r33","name":"Nissan Skyline GT-R R33","factoryGearbox":"manual","gearboxLabel":"5-SPEED MANUAL",
@@ -46,7 +47,7 @@ export const VEHICLES={
     "launch":{"min":4200,"max":4800,"reaction":0.45},"shift":{"min":7675,"max":7825},
     "speedometer":{"maxKmh":320},"engine":{"power":1.33},"traction":{"drivenAxle":"all","shiftSquealPower":{"2":0.85,"3":1.2}},
     "drivetrain":{"gears":[0,69,114,166,221,285],"idle":850,"limiter":8000,"rpmAtTop":8000,"shiftAt":7750.0,"maxSpeed":285,"earlyRpm":4300,"lateRpm":7950},
-    "audio":{"mode":"rpm-bank","layers":ENGINE_BANKS.supra,"url":"/game/assets/audio/supra-engine.wav","baseRpm":3000,"cylinders":6,"character":"turbo-six","roar":0.4,"label":"Turbo-six recording substitute \u00b7 exact RB26 sound pending"},
+    "audio":{"mode":"rpm-bank","steady":STEADY_ENGINES.supra,"layers":ENGINE_BANKS.supra,"url":"/game/assets/audio/supra-engine.wav","baseRpm":3000,"cylinders":6,"character":"turbo-six","roar":0.4,"label":"Turbo-six recording substitute \u00b7 exact RB26 sound pending"},
   },
   "bmw-e36":{
     "id":"bmw-e36","name":"BMW E36","factoryGearbox":"manual","gearboxLabel":"5-SPEED MANUAL",
@@ -54,7 +55,7 @@ export const VEHICLES={
     "launch":{"min":3400,"max":4000,"reaction":0.45},"shift":{"min":6475,"max":6625},
     "speedometer":{"maxKmh":260},"engine":{"power":1.04},"traction":{"drivenAxle":"rear","shiftSquealPower":{"2":0.85,"3":1.2}},
     "drivetrain":{"gears":[0,60,101,150,201,260],"idle":850,"limiter":6800,"rpmAtTop":6800,"shiftAt":6550.0,"maxSpeed":260,"earlyRpm":4300,"lateRpm":6750},
-    "audio":{"mode":"rpm-bank","layers":ENGINE_BANKS.supra,"url":"/game/assets/audio/supra-engine.wav","baseRpm":3000,"cylinders":6,"character":"inline-six","roar":0.4,"label":"Six-cylinder recording substitute \u00b7 exact E36 sound pending"},
+    "audio":{"mode":"rpm-bank","steady":STEADY_ENGINES.supra,"layers":ENGINE_BANKS.supra,"url":"/game/assets/audio/supra-engine.wav","baseRpm":3000,"cylinders":6,"character":"inline-six","roar":0.4,"label":"Six-cylinder recording substitute \u00b7 exact E36 sound pending"},
   },
   generic:{id:'generic',name:'Project car',factoryGearbox:'manual',
     tach:{label:'SPORT',maxRpm:8000,redline:6500},

@@ -52,5 +52,5 @@ const fetchOriginal=globalThis.fetch,requests=[],sources=[];globalThis.fetch=asy
 const param={value:0,setTargetAtTime(){}};
 const audio=new RaceAudio();audio.ctx={sampleRate:24000,currentTime:1,destination:{},decodeAudioData:async()=>({recorded:true}),createBufferSource(){const s={playbackRate:{...param},connect(){},disconnect(){},start(){},stop(){this.stopped=true}};sources.push(s);return s;},createGain(){return {gain:{...param},connect(){},disconnect(){}}},createBiquadFilter(){return {frequency:{...param},Q:{value:0},connect(){},disconnect(){}}}};
 for(const entry of VEHICLE_CATALOG.slice(1)){audio.setProfile(vehicleProfile(entry.id).audio);await audio.loadSample();assert.ok(audio.sample.recorded);assert.equal(audio.sampleSource.loop,true);}
-assert.ok(sources.slice(0,-4).every(s=>s.stopped));assert.ok(requests.includes(vehicleProfile('supra-mk4').audio.layers[0].url));globalThis.fetch=fetchOriginal;
+assert.ok(sources.slice(0,-1).every(s=>s.stopped));assert.ok(requests.includes(vehicleProfile('supra-mk4').audio.steady.url));globalThis.fetch=fetchOriginal;
 console.log('SCRAPLINE_FLEET_OK',times);
