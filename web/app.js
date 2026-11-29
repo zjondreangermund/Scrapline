@@ -28,7 +28,7 @@ let renderer, scene, camera, controls, currentCar = null, bonnet = null, race = 
 let garageObjects = [];
 const mobileDevice=matchMedia("(pointer:coarse)").matches;
 let qualityMode=localStorage.getItem('scrapline-render-quality')||'auto',adaptiveScale=1.25;
-let resolutionScale=renderScale(qualityMode,devicePixelRatio||1,false,adaptiveScale);
+let resolutionScale=renderScale(qualityMode,devicePixelRatio||1,false,adaptiveScale,mobileDevice);
 let frameCost=0,qualityFrames=0,qualityStarted=0;
 let paintMaterials = [], wheelMaterials = [], lightPairs = [];
 let paintColor = "#dfded8", wheelDark = false, fourLights = true, bonnetOpen = false;
@@ -106,9 +106,15 @@ function init() {
   window.addEventListener("resize", resize);
   resize();
   const qualitySelect=$('render-quality');qualitySelect.value=qualityMode;
-  qualitySelect.addEventListener('change',()=>{qualityMode=qualitySelect.value;try{localStorage.setItem('scrapline-render-quality',qualityMode);}catch{}message(qualityMode==='sharp'?'Sharper graphics selected.':qualityMode==='smooth'?'Smoother performance selected.':'Automatic graphics selected.');});
+  qualitySelect.addEventListener('change',()=>{qualityMode=qualitySelect.value;try{localStorage.setItem('scrapline-render-quality',qualityMode);}catch{}message(qualityMode==='sharp'?'Sharp garage; race graphics adjust for smoothness.':qualityMode==='smooth'?'Smoother performance selected.':'Automatic graphics selected.');});
   let previousFrame = performance.now(),wasRacing=false;
-  document.addEventListener("visibilitychange",()=>{previousFrame=performance.now();race?.clock.reset();if(race)race.greenShownAt=null;});
+  document.addEventListener("visibilitychange",()=>{
+    previousFrame=performance.now();race?.clock.reset();if(race)race.greenShownAt=null;
+    race?.audio.setPageActive(!document.hidden);
+  });
+  window.addEventListener('blur',()=>race?.audio.setPageActive(false));
+  window.addEventListener('focus',()=>race?.audio.setPageActive(!document.hidden));
+  window.addEventListener('pagehide',()=>race?.audio.setPageActive(false));
   function frame(now) {
     requestAnimationFrame(frame);
     const dt=Math.max(0,(now-previousFrame)/1000);previousFrame=now;
@@ -117,7 +123,7 @@ function init() {
     if(!race || race.phase==="garage") controls.update(dt);
     const racing=race?.phase!=='garage';
     if(racing!==wasRacing){garageDirty=true;wasRacing=racing;frameCost=0;qualityFrames=0;qualityStarted=now;}
-    const targetScale=renderScale(qualityMode,devicePixelRatio||1,race?.phase!=='garage',adaptiveScale);
+    const targetScale=renderScale(qualityMode,devicePixelRatio||1,race?.phase!=='garage',adaptiveScale,mobileDevice);
     if(Math.abs(targetScale-resolutionScale)>.01){resolutionScale=targetScale;renderer.setPixelRatio(resolutionScale);resize();garageDirty=true;}
     if(!racing&&!garageDirty)return;
     const start=performance.now();
@@ -127,7 +133,7 @@ function init() {
     frameCost+=Math.max(performance.now()-start,dt*1000);qualityFrames++;
     if(!qualityStarted)qualityStarted=now;
     if(now-qualityStarted>2500){
-      if(qualityMode==='auto'&&race?.phase!=='garage')adaptiveScale=nextAdaptiveScale(adaptiveScale,frameCost/qualityFrames);
+      if((qualityMode==='auto'||mobileDevice&&qualityMode==='sharp')&&race?.phase!=='garage')adaptiveScale=nextAdaptiveScale(adaptiveScale,frameCost/qualityFrames);
       frameCost=0;qualityFrames=0;qualityStarted=now;
     }
   }

@@ -1,3 +1,4 @@
+import {trimOpponentInterior} from "./racePerformance.js";
 import * as THREE from "three";
 import { decorateTrack3D, buildStripBuildings } from "./world.js";
 import { QUARTER_MILE, PERFECT_SHIFT_MIN, PERFECT_SHIFT_MAX, newVehicle, beginLaunch, shift, advanceVehicle, advanceFreeRev, launchQuality, pedalThrottle } from "./racePhysics.js";
@@ -225,7 +226,7 @@ export class DragRace {
     document.body.classList.remove("camera-locked","driving");
     if(this.player) {this.track.remove(this.player);this.track.remove(this.aiCar);}
     this.player=this.cloneCar(source,-2.85);
-    this.aiCar=this.cloneCar(source,2.85);
+    this.aiCar=this.cloneCar(source,2.85);trimOpponentInterior(this.aiCar);
     this.playerWheels=this.findWheels(this.player);
     this.aiWheels=this.findWheels(this.aiCar);
     this.playerDrivenWheels=this.drivenWheels(this.playerWheels);this.aiDrivenWheels=this.drivenWheels(this.aiWheels);
