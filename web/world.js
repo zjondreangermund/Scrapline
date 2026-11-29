@@ -56,12 +56,16 @@ export function enhanceMaterials(model) {
     const mats=Array.isArray(o.material)?o.material:[o.material];
     const result=mats.map(original=>{
       if(!original)return original;
-      const mat=original.clone(), name=(mat.name||"").toLowerCase();
+      const name=(original.name||"").toLowerCase();
+      const isPaint=/bodypaint|body.paint|carpaint|^metal$/.test(name);
+      const mat=isPaint ? new THREE.MeshPhysicalMaterial() : original.clone();
+      if(isPaint){THREE.MeshStandardMaterial.prototype.copy.call(mat,original);mat.name=original.name;
+        mat.clearcoat=1;mat.clearcoatRoughness=.1;mat.envMapIntensity=1.15;}
       if(/window|glass/.test(name)){
         mat.metalness=.12;mat.roughness=.08;
         if(mat.color)mat.color.set("#617b8e");
         if(mat.map)mat.map=null; // No opaque black bake hiding the interior.
-        mat.transparent=true;mat.opacity=.42;mat.depthWrite=false;mat.side=THREE.DoubleSide;
+        mat.transparent=true;mat.opacity=.72;mat.depthWrite=false;mat.side=THREE.DoubleSide;
         mat.needsUpdate=true;
       } else if(/tire|rubber/.test(name)){
         mat.metalness=.01;mat.roughness=.95;
@@ -70,7 +74,7 @@ export function enhanceMaterials(model) {
       } else if(/rim|chrome|wheelout|alloy/.test(name)){
         mat.metalness=.70;mat.roughness=.29;if(mat.color)mat.color.set("#454c54");
       } else if(/metal|bodypaint|body.paint|paint/.test(name)){
-        mat.metalness=.52;mat.roughness=.22;
+        mat.metalness=.65;mat.roughness=.26;
         if('clearcoat' in mat){mat.clearcoat=.9;mat.clearcoatRoughness=.12;}
       } else if(/light|headlamp/.test(name)){
         mat.roughness=.2;
@@ -82,63 +86,28 @@ export function enhanceMaterials(model) {
 }
 
 export function decorateGarage3D(scene) {
-  const world=new THREE.Group();world.name="ScraplineShowroomDecor";scene.add(world);
-  const dark=m("#121b24",.72,.32), steel=m("#6b7f8d",.34,.65), tiles=m("#263843",.45,.25);
-  const concrete=m("#344754",.92,.04), copper=m("#d99d4a",.28,.52), glass=m("#203646",.18,.3);
-  box(world,[14,.18,15],[0,-.17,-.5],concrete);
-  box(world,[14,5,.3],[0,2.45,-6.4],dark);
-  for(const x of [-6.9,6.9]){
-    box(world,[.3,5,14.5],[x,2.45,-.3],dark);
-    for(const z of [-5,-2,1,4]){
-      box(world,[.16,4.8,.16],[x,2.45,z],steel);
-    }
+  const world=new THREE.Group();world.name="ScraplineMidnightStudio";scene.add(world);
+  const wall=m("#0a0c13",.82,.08), frame=m("#242633",.4,.6);
+  box(world,[28,8,.3],[0,3.8,-7],wall);
+  for(const x of [-10,10]) box(world,[.25,8,22],[x,3.8,0],wall);
+  const white=new THREE.MeshBasicMaterial({color:0xddebff,toneMapped:false});
+  const red=new THREE.MeshBasicMaterial({color:0xf41b48,toneMapped:false});
+  // Architectural light frames, with open space around the car silhouette.
+  for(const x of [-4.6,4.6]) {
+    box(world,[.12,4.5,.12],[x,2.25,-4.6],frame);
+    box(world,[.035,4.3,.035],[x,2.25,-4.5],x<0?white:red);
   }
-  for(const x of [-4.5,4.5]){
-    box(world,[.22,5,.22],[x,2.5,-5],steel);
-    box(world,[1.35,1.3,.75],[x,.7,-4.4],dark);
-    box(world,[1.13,.12,.79],[x,1.4,-4.4],steel);
-    for(const off of [-.25,.25]){
-      box(world,[.25,.3,.05],[x+off,1,-3.98],glass);
-    }
+  for(const z of [-3,0,3]) {
+    box(world,[6,.07,.28],[0,4.8,z],frame);
+    box(world,[5.8,.015,.18],[0,4.75,z],white);
   }
-  // Actual emissive ceiling tube fixtures and strip reflections.
-  const tubeMat=new THREE.MeshBasicMaterial({color:0xe8f5ff,toneMapped:false});
-  const glowMat=new THREE.MeshStandardMaterial({color:"#e9b56b",emissive:"#f6ac4e",emissiveIntensity:2});
-  for(const z of [-3.2,0,3.2]){
-    for(const x of [-3.2,0,3.2]){
-      box(world,[1.65,.07,.13],[x,4.85,z],tubeMat);
-    }
+  for(let i=0;i<3;i++) {
+    const slash=box(world,[.33,4.4,.025],[3+i*.75,2.3,-6.8],red);
+    slash.rotation.z=-.48;
   }
-  for(const x of [-5.6,5.6]){
-    for(const z of [-4.8,-.5,3.7])box(world,[.04,2.1,.07],[x,2.3,z],glowMat);
-  }
-  // Painted service-bay floor guide lines and anti-slip workshop pads.
-  const orange=new THREE.MeshBasicMaterial({color:"#b98b56"});
-  for(const x of [-2.4,2.4])box(world,[.045,.005,4],[x,.005,0],orange);
-  for(const z of [-2.4,2.4])box(world,[4.6,.004,.045],[0,.005,z],orange);
-  const gridMat=new THREE.MeshStandardMaterial({map:decalTexture("tiles"),roughness:.55,metalness:.19});
-  const drain=new THREE.Mesh(new THREE.PlaneGeometry(11,12),gridMat);
-  drain.rotation.x=-Math.PI/2;drain.position.set(0,-.06,-.4);world.add(drain);
-  // Tool wall with rails, shelves and distinct 3D objects.
-  box(world,[5.2,2.15,.18],[0,2.1,-6.17],tiles);
-  for(const y of [1.3,2,2.7]){
-    box(world,[4.8,.07,.19],[0,y,-6.03],steel);
-  }
-  for(let i=0;i<13;i++){
-    const x=-2.25+i*.38;
-    const c=(i%4===0)?copper:steel;
-    box(world,[.11,.47,.08],[x,2.45+(i%3)*.13,-5.87],c);
-  }
-  const labelMat=new THREE.MeshBasicMaterial({map:textSprite("SCRAPLINE"),side:THREE.DoubleSide});
-  const sign=new THREE.Mesh(new THREE.PlaneGeometry(3.8,.95),labelMat);
-  sign.position.set(0,3.7,-6.01);world.add(sign);
-  const wheelMat=m("#171d24",1,0), rimMat=m("#a3b5c2",.3,.75);
-  for(let i=0;i<3;i++){
-    const wheel=new THREE.Mesh(new THREE.TorusGeometry(.44,.15,10,25),wheelMat);
-    wheel.position.set(5.6,.72+i*.95,-3.75);world.add(wheel);
-    const cap=new THREE.Mesh(new THREE.CylinderGeometry(.31,.31,.06,12),rimMat);
-    cap.rotation.x=Math.PI/2;cap.position.set(5.6,.72+i*.95,-3.75);world.add(cap);
-  }
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(3.3,.82),
+    new THREE.MeshBasicMaterial({map:textSprite("SCRAPLINE","#f41b48")}));
+  sign.position.set(-1.9,2.8,-6.79);world.add(sign);
   return world;
 }
 

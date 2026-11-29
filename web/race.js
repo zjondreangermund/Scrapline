@@ -263,8 +263,8 @@ export class DragRace {
     this.garageObjects.forEach(o=>o.visible=true);
     if(this.getCar())this.getCar().visible=true;
     this.controls.enabled=true;
-    this.camera.position.set(...(window.innerWidth<700?[6.9,3.2,9.5]:[5.3,2.65,6.4]));
-    this.controls.target.set(0,window.innerWidth<700?.35:.90,0);
+    this.camera.position.set(...(window.innerWidth<700?[7.9,2.5,6.8]:[6.3,1.9,5.6]));
+    this.controls.target.set(0,window.innerWidth<700?.65:.75,0);
     this.controls.update();
   }
   launch(kind){
