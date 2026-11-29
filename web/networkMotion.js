@@ -41,7 +41,7 @@ export class OpponentBuffer{
   for(const sample of this.samples){if(sample.time<=target)a=sample;if(sample.time>=target){b=sample;break;}b=last;}
   Object.assign(out,a.vehicle);
   if(b.time>a.time){const t=Math.max(0,Math.min(1,(target-a.time)/(b.time-a.time)));for(const key of ['distance','speed','lateral'])out[key]=(a.vehicle[key]||0)+((b.vehicle[key]||0)-(a.vehicle[key]||0))*t;if(a.vehicle.gear===b.vehicle.gear)out.rpm=a.vehicle.rpm+(b.vehicle.rpm-a.vehicle.rpm)*t;}
-  else if(target>last.time&&last.vehicle.started&&!last.frozen){Object.assign(out,last.vehicle);if(last.finished)brakeRunout(out,Math.min(.05,target-last.time));else out.distance=Math.min(this.distanceLimit,last.vehicle.distance+last.vehicle.speed*Math.min(.15,target-last.time));}
+  else if(target>last.time&&last.vehicle.started&&!last.frozen){Object.assign(out,last.vehicle);if(last.finished){let remaining=Math.min(.15,target-last.time);while(remaining>1e-6){const dt=Math.min(.05,remaining);brakeRunout(out,dt);remaining-=dt;}}else out.distance=Math.min(this.distanceLimit,last.vehicle.distance+last.vehicle.speed*Math.min(.15,target-last.time));}
   return out;
  }
 }

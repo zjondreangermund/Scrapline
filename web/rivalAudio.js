@@ -5,7 +5,7 @@ export class RivalAudio {
  constructor(owner,profile){this.owner=owner;this.profile=profile;this.muted=false;this.pageActive=true;this.generation=0;this.shiftUntil=0;}
  get ctx(){return this.owner.ctx;}
  async prepare(){
-  const ctx=this.ctx;if(this.node||this.loading||!ctx?.audioWorklet||!this.profile?.synthesis||typeof AudioWorkletNode==='undefined')return;
+  const ctx=this.ctx;if(this.node||this.loading||this.failed||!ctx?.audioWorklet||!this.profile?.synthesis||typeof AudioWorkletNode==='undefined')return;
   const version=this.generation;this.loading=true;
   try{
    await this.owner.loadSample(); // primary registers the existing worklet
@@ -15,7 +15,7 @@ export class RivalAudio {
    const node=new AudioWorkletNode(ctx,'scrapline-combustion',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[1],processorOptions:{config:this.profile.synthesis}});
    const gain=ctx.createGain();gain.gain.value=0;const pan=ctx.createStereoPanner?.();node.connect(gain);if(pan){gain.connect(pan);pan.connect(ctx.destination);pan.pan.value=.45;}else gain.connect(ctx.destination);
    this.node=node;this.outputBus=gain;this.pan=pan;
-  }catch{ /* unsupported audio: keep the player engine, fail silently */ }
+  }catch{this.failed=true; /* unsupported audio: preserve player engine */ }
   finally{this.loading=false;}
  }
  beginStaging(){this.shiftUntil=0;this.prepare();}

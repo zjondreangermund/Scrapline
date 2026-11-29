@@ -142,7 +142,7 @@ export class DragRace {
     });
     const steer=value=>{this.steerInput=value;this.onThrottleInput?.();};
     for(const [id,value] of [['steer-left',-1],['steer-right',1]]){
-      const el=$ (id);if(!el)continue;
+      const el=$(id);if(!el)continue;
       el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture?.(e.pointerId);steer(value);});
       for(const name of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(name,()=>steer(0));
     }
@@ -451,10 +451,10 @@ export class DragRace {
     if(this.phase==="garage"||this.phase==="complete")return;
     if(this.phase==="replay"){if(this.advanceFinishReplay(dt))return;this.phase="running";this.finish();return;}
     this.clock.advance(dt,step=>this.simulate(step));
-    this.present(dt);
+    if(this.phase!=="replay")this.present(dt);
   }
   simulate(dt){
-    if(this.phase==="complete")return;
+    if(this.phase==="complete"||this.phase==="replay")return;
     if(this.aiVehicle&&!this.aiVehicle.started)advanceFreeRev(this.aiVehicle,dt,this.aiStageThrottle??.55);
     if(this.phase==="countdown"){
       advanceFreeRev(this.playerVehicle,dt,this.throttle?this.throttleValue:0);
