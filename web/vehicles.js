@@ -1,3 +1,4 @@
+import {COMBUSTION_PROFILES} from './combustionProfiles.js';
 import {STEADY_ENGINES} from "./steadyEngines.js";
 import { ENGINE_BANKS } from "./engineBanks.js";
 // Vehicle-owned instrument and transmission configuration. Importers may set
@@ -61,6 +62,9 @@ export const VEHICLES={
     tach:{label:'SPORT',maxRpm:8000,redline:6500},
     launch:{min:3400,max:4000,reaction:.45},shift:{min:6375,max:6525},audio:null}
 };
+for(const [id,config] of Object.entries(COMBUSTION_PROFILES)){
+  Object.assign(VEHICLES[id].audio,{synthesis:config,label:VEHICLES[id].name+' · original engine-layout sound'});
+}
 export function vehicleProfile(id='golf-mk1'){return VEHICLES[id]||VEHICLES.generic;}
 export function canAutoShift(profile,equippedGearbox){
   return ['dsg','automatic'].includes(profile.factoryGearbox)||equippedGearbox==='automatic-conversion';

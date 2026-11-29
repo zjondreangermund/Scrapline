@@ -153,3 +153,7 @@ The live browser garage now has eight selectable cars: Golf Mk1, Supra Mk4, BMW 
 ## Steady engine playback (Alpha 0.20)
 
 All eight cars now use one phase-stabilized, recording-derived engine tone through staging and racing, removing captured pitch/volume wobble and multi-recording overlap. The Golf source showed the largest measured instability. Exact car recordings remain pending; these processed temporary tones change timbre and still need phone listening. See [audio audit, validation and downloadable recording candidates](docs/STEADY_ENGINE_AUDIO.md).
+
+## Original combustion sound (Alpha 0.21)
+
+All eight cars now have original engine-layout-inspired sound generated on the audio thread, with per-car firing/bank patterns, exhaust/intake response, turbo air and shift cuts. This replaces the flattened loops as the default. No paid audio pack is required. [Sound check](https://scrapline-web-production.up.railway.app/sound-check.html) lets you rev and shift every car without the 3D scene. These are coded approximations; exact recording fidelity and phone sound/performance still require review. See [implementation and verification](docs/COMBUSTION_AUDIO.md).
