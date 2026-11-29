@@ -117,3 +117,11 @@ Imported wheels now get a centred spin pivot and an axle inferred from transform
 Exterior bumper/moulding parts receive satin black trim materials. Imports without separate trim get narrow bumper and door moulding strips anchored to surface ray hits, while body paint remains customizable. Matching RPM/km/h dials, digital speed and gear now occupy a bottom instrument binnacle, leaving the middle road view open.
 
 Validation: npm test includes rotated/off-centre wheel fitment and full-rotation axle checks, clone metadata, all four included wheel assemblies, body-paint preservation and dry waveform signal checks. A DOM integration check verifies both bottom dials and that lower speed/gear match race telemetry through launch/driving. Real-phone audio audition, visual inspection of the user's device-local model and phone FPS remain pending.
+
+## Touch shifting and window rubber correction (v0.9)
+
+Shift/launch activates on primary-button pointer-down, including a secondary touch while the first finger holds throttle. Release/click is no longer required. Touch-generated clicks are suppressed to avoid double shifts; keyboard/assistive clicks remain supported. The button is larger and shows immediate pressed feedback. One request during the 100ms shift transition can be buffered for up to 120ms and is consumed once; grading still uses the actual RPM when that shift occurs.
+
+The requested black trim is window rubber, not added body strips. Remove the procedural bumper/door-strip fallback and its broad material recolouring. Existing named window seals become black rubber; separate glass pane boundaries receive narrow 9mm gasket geometry. Exporter vertex splits are welded, disconnected panes stay separate, and closed thin glass uses a projected outline. Mixed body/glass materials and lamp/mirror surfaces are filtered. Body paint and source bumpers retain their original materials.
+
+Regression checks exercise secondary-finger pointer-down with held throttle, duplicate-click suppression, exactly one buffered shift, separate/non-indexed/solid glass panes, mixed materials, excluded headlamps and the included GLB's window contours. The device-local Golf still requires phone review; the uploaded recordings were inspected through extracted frames, not used as model geometry.
