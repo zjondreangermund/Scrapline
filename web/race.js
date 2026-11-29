@@ -220,7 +220,7 @@ export class DragRace {
     this.ui.auto.closest('label').hidden=!allowed;
     this.dial=buildTachometer(document.querySelector('.tach-inner'),this.profile);
     buildSpeedometer(document.querySelector('.speed-inner'),this.profile);
-    this.audio.setProfile(this.profile.audio);this.audio.unlock();
+    this.audio.beginStaging();this.audio.setProfile(this.profile.audio);this.audio.unlock();
     this.clock.reset();this.queuedShiftUntil=0;this.greenShownAt=null;this.cameraLocked=false;this.contacts.clear();
     document.body.classList.remove("camera-locked","driving");
     if(this.player) {this.track.remove(this.player);this.track.remove(this.aiCar);}
@@ -312,6 +312,7 @@ export class DragRace {
   }
   launch(kind){
     if(this.playerVehicle.started)return;
+    this.audio.lockLaunchTone(this.playerVehicle.rpm,this.throttle?this.throttleValue:0);
     beginLaunch(this.playerVehicle,kind,this.profile?.traction);
     this.audio.tyreSqueal(this.playerVehicle.lastTyreFeedback);
     if(kind==="perfect"){this.showSignal("PERFECT LAUNCH!","go");}

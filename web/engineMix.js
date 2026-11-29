@@ -22,3 +22,9 @@ export function shiftEnvelope(now,shift){
   const rpm=Number.isFinite(shift.from)&&Number.isFinite(shift.to)?shift.from+(shift.to-shift.from)*Math.min(1,u/.7):null;
   return {torque,rpm};
 }
+
+// Once launched, keep the selected staging recordings and their relative levels.
+// Only playback speed follows RPM; do not substitute a different engine timbre.
+export function lockedEngineMix(rpm,layers,tone){
+  return layers.map((layer,i)=>({weight:tone.weights[i]||0,rate:clamp(rpm/layer.baseRpm,.125,8)}));
+}

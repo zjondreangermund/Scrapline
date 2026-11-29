@@ -23,7 +23,7 @@ let heard=0;
 function staged(rpm,elapsed=0){
  const r=Object.create(DragRace.prototype);
  Object.assign(r,{phase:'running',manual:true,profile,elapsed,playerVehicle:newVehicle(),
-   ui:{shift:{},signal:{style:{},dataset:{}},tachHint:{}},notice(){},audio:{tyreSqueal(){},gearChange(){heard++}}});
+   ui:{shift:{},signal:{style:{},dataset:{}},tachHint:{}},notice(){},audio:{lockLaunchTone(){},tyreSqueal(){},gearChange(){heard++}}});
  r.playerVehicle.rpm=rpm;return r;
 }
 for(const [rpm,time,kind] of [[3700,0,'perfect'],[4200,0,'spin'],[2000,0,'bog'],[3700,.5,'late']]){

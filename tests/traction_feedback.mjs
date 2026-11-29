@@ -12,7 +12,7 @@ assert.equal(pedalThrottle(1,true,profile),1);assert.equal(pedalThrottle(.45,fal
 function staged(rpm=3700){
  const race=Object.create(DragRace.prototype);const heard=[];
  Object.assign(race,{phase:'running',manual:true,profile,elapsed:4,greenShownAt:null,playerVehicle:newVehicle(),
-  ui:{shift:{},signal:{style:{},dataset:{}},tachHint:{}},notice(){},audio:{tyreSqueal(effect){if(effect)heard.push(effect)},gearChange(){}}});
+  ui:{shift:{},signal:{style:{},dataset:{}},tachHint:{}},notice(){},audio:{lockLaunchTone(){},tyreSqueal(effect){if(effect)heard.push(effect)},gearChange(){}}});
  race.playerVehicle.rpm=rpm;return {race,heard};
 }
 const {race,heard}=staged();race.markFramePresented(1000);race.markFramePresented(1100);assert.equal(race.greenShownAt,1000);
