@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import {newVehicle,brakeRunout,advanceSteering,EIGHTH_MILE,QUARTER_MILE} from '../web/racePhysics.js';
+import {RaceSimulation} from '../multiplayer/RaceSimulation.js';
+import {FinishReplay} from '../web/finishReplay.js';
+import {RivalAudio} from '../web/rivalAudio.js';
+for(const distance of [EIGHTH_MILE,QUARTER_MILE]){
+ const sim=new RaceSimulation(distance);for(const id of ['a','b'])sim.add(id,{car:'golf-mk1'});
+ sim.phase='running';sim.elapsed=10;
+ for(const p of sim.players){p.vehicle.started=true;p.vehicle.speed=42;p.vehicle.distance=distance-.1;p.throttle=1;p.lastInput=0;}
+ sim.step(1/120);const times=sim.players.map(p=>p.finish);assert.ok(times.every(t=>t!==null));assert.equal(sim.phase,'running');
+ assert.equal(sim.input('a',{seq:1,throttle:1,shift:false,steer:3}),false);
+ for(let i=0;i<1200&&sim.phase!=='complete';i++)sim.step(1/120);
+ assert.equal(sim.phase,'complete');assert.deepEqual(sim.players.map(p=>p.finish),times);
+ assert.ok(sim.players.every(p=>p.vehicle.distance>distance&&p.vehicle.speed===0));
+ const replay=new FinishReplay(distance);for(let i=0;i<180;i++)replay.record(1/60,{distance:distance-45+i*.5,speed:30},{distance:distance-48+i*.5,speed:30});
+ assert.ok(replay.start());let duration=0;while(replay.sample(1/60))duration+=1/60;assert.ok(duration>2&&duration<5);assert.equal(replay.start(),false);
+}
+const steeringSim=new RaceSimulation();steeringSim.add('a',{car:'golf-mk1'});steeringSim.add('b',{car:'golf-mk1'});steeringSim.phase='running';steeringSim.player('a').vehicle.started=true;steeringSim.player('a').vehicle.speed=20;assert.ok(steeringSim.input('a',{seq:1,throttle:1,shift:false,steer:1}));for(let i=0;i<60;i++)steeringSim.step(1/120);assert.ok(steeringSim.player('a').vehicle.lateral>.2,'server steering must actually move car');
+const v=newVehicle();v.started=true;v.speed=35;for(let i=0;i<600;i++)advanceSteering(v,1/120,1);assert.equal(v.lateral,1.25);for(let i=0;i<1200;i++)advanceSteering(v,1/120,-1);assert.equal(v.lateral,-1.25);
+for(let i=0;i<1000;i++)brakeRunout(v,1/120);assert.equal(v.speed,0);assert.ok(v.distance>0);
+const owner={ctx:null,muted:false,pageActive:true};const voice=new RivalAudio(owner,{synthesis:{}});await voice.prepare();assert.equal(voice.ctx,owner.ctx);voice.clearEngine();
+console.log('FINISH_RUNOUT_OK fixed ET, braking, both distances, bounded steering, slow-motion history and shared audio context');

@@ -5,7 +5,7 @@ import {Client} from '@colyseus/sdk';
 import {FriendSession} from '../web/friendSession.js';
 import {RaceSimulation} from '../multiplayer/RaceSimulation.js';
 import {vehicleProfile} from '../web/vehicles.js';
-import {tuneVehicle} from '../web/racePhysics.js';
+import {tuneVehicle,EIGHTH_MILE,QUARTER_MILE} from '../web/racePhysics.js';
 const server=process.env.FRIEND_TEST_URL?null:await startServer({listenPort:0,signals:false});const endpoint=process.env.FRIEND_TEST_URL||'http://localhost:'+server.port;
 const clients=[],timers=[];const wait=async(fn,label,ms=process.env.FRIEND_TEST_URL?30000:8000)=>{const end=Date.now()+ms;while(Date.now()<end){if(fn())return;await delay(20);}throw Error('Timed out: '+label);};
 const config=(name,car='golf-mk1')=>({car,name,paint:'#1b4568',wheelDark:true,fourLights:false,gearbox:'automatic-conversion'});
@@ -13,7 +13,7 @@ const connect=async(opts,code)=>{const client=new Client(endpoint),room=code?awa
 try{
  // Real HTTP and WebSocket clients with independent SDK instances and seats.
  const a=await connect(config('Host')),b=await connect(config('Friend','supra-mk4'),a.room.roomId);
- assert.match(a.room.roomId,/^\d{6}$/);assert.notEqual(a.room.sessionId,b.room.sessionId);await wait(()=>a.room.snap.players.length===2,'both clients');
+ assert.equal(a.room.snap.distance,QUARTER_MILE);assert.match(a.room.roomId,/^\d{6}$/);assert.notEqual(a.room.sessionId,b.room.sessionId);await wait(()=>a.room.snap.players.length===2,'both clients');
  assert.equal(a.room.snap.players[0].config.paint,'#1b4568');assert.equal(a.room.snap.players[1].config.car,'supra-mk4');
  await assert.rejects(new Client(endpoint).joinById(a.room.roomId,{...config('Third'),code:a.room.roomId}),/full|locked|not found/i);
  const denied=await fetch(endpoint+'/matchmake/joinOrCreate/friend',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});assert.equal(denied.status,404);
@@ -40,7 +40,7 @@ try{
  const originalHost=a.room;originalHost.reconnection.enabled=false;const hostToken=originalHost.reconnectionToken;originalHost.connection.close(4001);await wait(()=>again.snap.paused,'running pause');const frozenElapsed=again.snap.elapsed;await delay(180);assert.equal(again.snap.elapsed,frozenElapsed);
  const host=await a.client.reconnect(hostToken);host.onMessage('snapshot',s=>{host.snap=s;originalHost.snap=s;});host.onMessage('event',e=>events.push(e));host.send('sync');clients.push(host);await wait(()=>host.snap,'running reconnect snapshot');assert.equal(host.sessionId,originalHost.sessionId);host.send('resume');a.room=host;hostRef.room=host;await wait(()=>!again.snap.paused,'running resume');
  await wait(()=>a.room.snap.phase==='complete'&&again.snap.phase==='complete','both finish',45000).catch(e=>{console.log('FAILED_SNAPSHOTS',JSON.stringify(a.room.snap),JSON.stringify(again.snap));throw e;});
- assert.deepEqual(a.room.snap.players.map(p=>p.finish),again.snap.players.map(p=>p.finish));assert.equal(a.room.snap.winner,again.snap.winner);assert.ok(a.room.snap.players.every(p=>p.finish>10&&p.finish<40));assert.ok(events.some(e=>e.type==='launch'));assert.ok(events.some(e=>e.type==='shift'));assert.ok(a.room.snap.players.every(p=>p.vehicle.distance===402.336));
+ assert.deepEqual(a.room.snap.players.map(p=>p.finish),again.snap.players.map(p=>p.finish));assert.equal(a.room.snap.winner,again.snap.winner);assert.ok(a.room.snap.players.every(p=>p.finish>10&&p.finish<40));assert.ok(events.some(e=>e.type==='launch'));assert.ok(events.some(e=>e.type==='shift'));assert.ok(a.room.snap.players.every(p=>p.vehicle.distance>402.336&&p.vehicle.speed===0));
  console.log('TWO_CLIENT_RACE_OK',a.room.snap.players.map(p=>({name:p.config.name,seconds:p.finish,gear:p.vehicle.gear})),{winner:a.room.snap.winner,events:events.length});
  for(const t of timers.splice(0))clearInterval(t);
  // Rematch stays in the same private room; both clients must ready again.
@@ -49,6 +49,6 @@ try{
  const sim=new RaceSimulation();assert.throws(()=>sim.add('x',{car:'generic'}));assert.throws(()=>sim.add('x',{car:'__proto__'}));sim.add('a',config('A'));sim.add('b',config('B'));sim.ready('a');sim.ready('b');assert.equal(sim.input('a',{seq:1,throttle:1,shift:true}),true);for(let i=0;i<120;i++)sim.step(1/120);assert.equal(sim.players[0].vehicle.started,false,'early launch accepted');assert.equal(sim.players[0].throttle,0,'stale throttle sticks');assert.equal(sim.input('a',{seq:0,throttle:0,shift:false}),false);assert.equal(sim.input('a',{seq:2,throttle:2,shift:false}),false);
  // Browser-facing transport abstraction really reconnects and clears its token.
  const memory=new Map(),storage={getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)};let snap;
- const session=new FriendSession({Client,endpoint,storage,onSnapshot:s=>{snap=s;}});await session.create(config('Transport'));await wait(()=>snap,'session transport');assert.ok(memory.get('scrapline-friend-token'));session.input(.3);await session.leave();assert.equal(memory.size,0);
+ const session=new FriendSession({Client,endpoint,storage,onSnapshot:s=>{snap=s;}});await session.create({...config('Transport'),distance:EIGHTH_MILE});await wait(()=>snap,'session transport');assert.equal(snap.distance,EIGHTH_MILE);const halfPeer=await connect({...config('Half peer'),distance:QUARTER_MILE},session.room.roomId);assert.equal(halfPeer.room.snap.distance,EIGHTH_MILE,'joiner must use host distance');await halfPeer.room.leave();assert.ok(memory.get('scrapline-friend-token'));session.input(.3);await session.leave();assert.equal(memory.size,0);
  console.log('FRIEND_MULTIPLAYER_OK private capacity, authority, replay/malformed input, origins, drop pause, same-seat reconnection, matching results, rematch, forfeit, stale input and token cleanup');
 }finally{for(const t of timers)clearInterval(t);for(const room of clients){room.reconnection.enabled=false;try{await room.leave();}catch{}}await server?.gameServer.gracefullyShutdown(false);}
