@@ -38,7 +38,7 @@ export class RaceAudio {
     for(const [i,layer] of decoded.entries()){
       const source=ctx.createBufferSource();source.buffer=layer.buffer;source.loop=true;
       const gain=ctx.createGain();gain.gain.value=0;source.connect(gain);gain.connect(this.engineFilter);
-      source.start(0,(i*.137)%Math.max(.01,layer.buffer.duration||1));this.engineVoices.push({...layer,source,gain});
+      source.start(ctx.currentTime+.015,0);this.engineVoices.push({...layer,source,gain});
     }
     this.sample=this.engineVoices[0]?.buffer;this.sampleSource=this.engineVoices[0]?.source;this.sampleGain=this.engineVoices[0]?.gain;
   }

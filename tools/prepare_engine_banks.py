@@ -11,7 +11,7 @@ base=pathlib.Path(sys.argv[1]);sr=24000;outdir=pathlib.Path('game/assets/audio/r
 banks={
  'golf': [('golf',.5,.9,1500,1200,'idle'),('golf',2.7,.65,2200,2400,'load'),('golf',29.8,.65,3300,3800,'load'),('golf',14.55,.5,4600,5800,'load')],
  'supra':[('supra',30,.9,1650,1200,'idle'),('supra',3,.8,3000,2800,'load'),('supra',8,.9,3200,4000,'load'),('supra',21,.75,4600,6200,'load')],
- 'bmw':[('bmw',33,.9,1050,1100,'idle'),('bmw',3.1,.75,2200,2500,'load'),('bmw',12,.9,4700,4600,'load'),('bmw',87,.75,5000,6800,'load')],
+ 'bmw':[('bmw',33,.9,1050,1100,'idle'),('bmw',12,.9,4700,2500,'load'),('bmw',12,.9,4700,4600,'load'),('bmw',87,.75,5000,6800,'load')],
  'porsche':[('porsche',6,.9,750,1000,'idle'),('porsche',33,.75,1900,2500,'load'),('porsche',38.8,.65,2800,4200,'load'),('porsche-high',0,.245,5200,5200,'load')]
 }
 cache={};result={}
