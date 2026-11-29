@@ -1,4 +1,4 @@
-import {gearClickPcm} from './gearClick.js';
+import {shiftEffectPcm} from './gearClick.js';
 import {engineLayerMix,lockedEngineMix,shiftEnvelope} from "./engineMix.js";
 import {steadyEngineLoop} from "./engineLoop.js";
 import { dryEngineWave } from "./engineWave.js";
@@ -104,11 +104,15 @@ export class RaceAudio {
   }
   playShiftClick(duration){
     const ctx=this.ctx;if(!ctx||this.muted||!this.pageActive||ctx.state!=='running')return;
-    // The click belongs to gear engagement, just before torque returns.
-    const start=ctx.currentTime+duration*.6;
-    if(!this.shiftClickBuffer){const pcm=gearClickPcm(ctx.sampleRate);this.shiftClickBuffer=ctx.createBuffer(1,pcm.length,ctx.sampleRate);this.shiftClickBuffer.getChannelData(0).set(pcm);}
+    const turbo=this.profile?.synthesis?.turbo||0;
+    const start=ctx.currentTime+duration*.2;
+    if(!this.shiftClickBuffer||this.shiftClickTurbo!==turbo){
+      const pcm=shiftEffectPcm(ctx.sampleRate,turbo);
+      this.shiftClickBuffer=ctx.createBuffer(1,pcm.length,ctx.sampleRate);
+      this.shiftClickBuffer.getChannelData(0).set(pcm);this.shiftClickTurbo=turbo;
+    }
     this.stopShiftClicks();
-    const source=ctx.createBufferSource(),gain=ctx.createGain();source.buffer=this.shiftClickBuffer;source.loop=false;gain.gain.value=.32;
+    const source=ctx.createBufferSource(),gain=ctx.createGain();source.buffer=this.shiftClickBuffer;source.loop=false;gain.gain.value=.58;
     source.connect(gain);gain.connect(ctx.destination);const voice={source,gain};this.shiftVoices.add(voice);
     source.onended=()=>{this.shiftVoices.delete(voice);source.disconnect();gain.disconnect();};source.start(start);source.stop(start+this.shiftClickBuffer.duration);
   }

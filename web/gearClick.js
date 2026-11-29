@@ -11,7 +11,7 @@ export function gearClickPcm(sampleRate){
   low+=(white-low)*(1-Math.exp(-2*Math.PI*1150/sampleRate));
   const grit=white-low,edge=grit-previous;previous=grit;
   // A small mechanical release and friction of the selector moving in its gate.
-  let value=.17*grit*env(t,.0006,.0035);
+  let value=(.27*grit+.32*Math.sin(2*Math.PI*260*t))*env(t,.0006,.0055);
   const slide=t-.006;
   if(slide>0&&slide<.019)value+=.14*(.7*grit+.3*low)*Math.sin(Math.PI*slide/.019)**2;
   // The distinct heavy engagement impact; irregular modes die quickly like
@@ -27,5 +27,26 @@ export function gearClickPcm(sampleRate){
   pcm[i]=value*Math.max(0,Math.min(1,(.09-t)/.012));peak=Math.max(peak,Math.abs(pcm[i]));
  }
  for(let i=0;i<pcm.length;i++)pcm[i]*=.84/Math.max(1e-9,peak);
+ return pcm;
+}
+
+// Pressure-release foley: a single short filtered air burst, no loop,
+// pitch modulation or continuous engine changes. Only turbo presets use it.
+export function shiftEffectPcm(sampleRate,turbo=0){
+ const metal=gearClickPcm(sampleRate);
+ if(!(turbo>0))return metal;
+ const pcm=new Float32Array(Math.ceil(sampleRate*.31));
+ pcm.set(metal);let seed=91831,low=0,high=0;
+ const strength=.36+.32*Math.min(1,turbo);
+ for(let i=0;i<pcm.length;i++){
+  const t=i/sampleRate-.052;if(t<0)continue;
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  const white=seed/2147483648-1;
+  const cutoff=4400-2800*Math.min(1,t/.22);
+  high+=(white-high)*(1-Math.exp(-2*Math.PI*cutoff/sampleRate));
+  low+=(white-low)*(1-Math.exp(-2*Math.PI*430/sampleRate));
+  const envelope=Math.min(1,t/.012)*Math.exp(-t/.078)*Math.max(0,Math.min(1,(.235-t)/.035));
+  pcm[i]=Math.max(-.93,Math.min(.93,pcm[i]+strength*(high-low)*envelope));
+ }
  return pcm;
 }

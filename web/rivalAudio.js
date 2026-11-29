@@ -1,6 +1,6 @@
 // The player's RaceAudio and its profile remain unchanged. A single quiet
 // opponent voice uses the same combustion processor on the player's context.
-import {gearClickPcm} from './gearClick.js';
+import {shiftEffectPcm} from './gearClick.js';
 export class RivalAudio {
  constructor(owner,profile){this.owner=owner;this.profile=profile;this.muted=false;this.pageActive=true;this.generation=0;this.shiftUntil=0;}
  get ctx(){return this.owner.ctx;}
@@ -33,8 +33,8 @@ export class RivalAudio {
   if(!this.node||this.owner.muted||!this.owner.pageActive)return;
   const ctx=this.ctx;this.shiftUntil=ctx.currentTime+.12;
   if(this.click)return;
-  if(!this.clickBuffer){const pcm=gearClickPcm(ctx.sampleRate);this.clickBuffer=ctx.createBuffer(1,pcm.length,ctx.sampleRate);this.clickBuffer.getChannelData(0).set(pcm);}
-  const source=ctx.createBufferSource(),gain=ctx.createGain();source.buffer=this.clickBuffer;gain.gain.value=.23;source.connect(gain);gain.connect(this.outputBus);this.click=source;
+  if(!this.clickBuffer){const pcm=shiftEffectPcm(ctx.sampleRate,this.profile?.synthesis?.turbo||0);this.clickBuffer=ctx.createBuffer(1,pcm.length,ctx.sampleRate);this.clickBuffer.getChannelData(0).set(pcm);}
+  const source=ctx.createBufferSource(),gain=ctx.createGain();source.buffer=this.clickBuffer;gain.gain.value=.45;source.connect(gain);gain.connect(this.outputBus);this.click=source;
   source.onended=()=>{source.disconnect();gain.disconnect();if(this.click===source)this.click=null;};source.start();
  }
  tyreSqueal(){} // never duplicate the player's tyre/wind loops
