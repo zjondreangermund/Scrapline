@@ -24,7 +24,7 @@ shift.dispatchEvent(event('pointerdown',{button:2}));assert.equal(presses,1,'Rig
 // Verify the state machine retains exactly one request made during the 100ms gear transition.
 const race=Object.create(DragRace.prototype),p=newVehicle();beginLaunch(p,'perfect');p.rpm=6450;p.speed=14;
 Object.assign(race,{phase:'running',manual:true,profile:vehicleProfile(),elapsed:1,playerVehicle:p,aiVehicle:newVehicle(),aiDelay:Infinity,
-  throttle:true,throttleValue:1,finishTime:0,aiFinishTime:0,showSignal(){},notice(){},audio:{gearChange(){}},ui:{tachHint:{}}});
+  throttle:true,throttleValue:1,finishTime:0,aiFinishTime:0,showSignal(){},notice(){},audio:{gearChange(){},tyreSqueal(){}},ui:{tachHint:{}}});
 race.shiftGear();assert.equal(p.gear,2);race.shiftGear();assert.ok(race.queuedShiftUntil>race.elapsed);
 for(let i=0;i<40;i++)race.simulate(1/120);
 assert.equal(p.gear,3,'Buffered tap was lost or repeated more than once');assert.equal(race.queuedShiftUntil,0);

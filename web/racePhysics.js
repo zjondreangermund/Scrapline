@@ -1,3 +1,4 @@
+import { tyreFeedback,applyTyreFeedback,DEFAULT_TRACTION } from "./tyreFeedback.js";
 // Scrapline tuned arcade physics: SI units (metres, seconds, m/s), no fake progress.
 export const QUARTER_MILE = 402.336;
 export const GEAR_TOP_KMH = [0, 53, 94, 138, 179, 228];
@@ -20,20 +21,27 @@ export function advanceFreeRev(v,dt,throttle){
   v.rpm+=Math.max(-rate*dt,Math.min(rate*dt,target-v.rpm));
   return v.rpm;
 }
+export function pedalThrottle(raw,staging,profile){
+  raw=clamp(raw,0,1);
+  // A forgiving pedal detent makes the real launch RPM interval holdable on glass.
+  if(staging&&raw>=.30&&raw<=.60)return ((profile.launch.min+profile.launch.max)/2-1100)/6100;
+  return raw;
+}
 export function launchQuality(rpm,reaction,profile){
   if(rpm>profile.launch.max)return 'spin';
   if(rpm<profile.launch.min)return 'bog';
   return reaction<=profile.launch.reaction?'perfect':'late';
 }
-export function beginLaunch(v, kind) {
+export function beginLaunch(v, kind, traction=DEFAULT_TRACTION) {
   v.launchRpm=v.rpm;v.launchAge=0;
   v.started=true;
   v.launchKind=kind;
-  v.spinLeft=kind==="spin"?1.4:kind==="late"?.8:0;
+  const effect=tyreFeedback(kind,v.power,1,traction);applyTyreFeedback(v,effect);
+  v.spinLeft=kind==="spin"||kind==="late"?effect.spin:0;
   v.launchBoost=kind==="perfect"?1.15:0;
   v.shiftPenalty=kind==="bog"?.5:kind==="late"?.26:0;
 }
-export function shift(v, manual=false, perfectMin=PERFECT_SHIFT_MIN, perfectMax=PERFECT_SHIFT_MAX) {
+export function shift(v, manual=false, perfectMin=PERFECT_SHIFT_MIN, perfectMax=PERFECT_SHIFT_MAX,traction=DEFAULT_TRACTION) {
   if(!v.started || v.gear>=5)return "max";
   if(v.shiftBlend>0)return "busy";
   const rpm=v.rpm;
@@ -49,6 +57,7 @@ export function shift(v, manual=false, perfectMin=PERFECT_SHIFT_MIN, perfectMax=
   v.gear++;
   v.rpm=engineRpm(v.speed,v.gear);
   v.shiftQuality=quality;
+  applyTyreFeedback(v,quality==="perfect"?tyreFeedback("perfect-shift",v.power,v.gear,traction):null);
   return quality;
 }
 export function advanceVehicle(v, dt, throttle, auto=false) {
@@ -73,6 +82,8 @@ export function advanceVehicle(v, dt, throttle, auto=false) {
   v.speed=clamp(v.speed+(acceleration-aero-decel)*dt,0,67);
   v.distance+=v.speed*dt;
   v.spinLeft=Math.max(0,v.spinLeft-dt);
+  v.tyreSpinLeft=Math.max(0,(v.tyreSpinLeft||0)-dt);
+  v.smokeLeft=Math.max(0,(v.smokeLeft||0)-dt);
   v.launchBoost=Math.max(0,v.launchBoost-dt);
   v.shiftBoost=Math.max(0,v.shiftBoost-dt);
   v.shiftPenalty=Math.max(0,v.shiftPenalty-dt);
