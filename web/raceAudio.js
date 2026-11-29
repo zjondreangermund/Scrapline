@@ -1,3 +1,4 @@
+import {shiftEffectPcm} from './shiftEffects.js';
 import {gearClickPcm} from './gearClick.js';
 import {engineLayerMix,lockedEngineMix,shiftEnvelope} from "./engineMix.js";
 import {steadyEngineLoop} from "./engineLoop.js";
@@ -6,8 +7,8 @@ import { dryEngineWave } from "./engineWave.js";
 // compatibility fallback for browsers without AudioWorklet.
 const workletLoads=new WeakMap(),recordedWorkletLoads=new WeakMap();
 export class RaceAudio {
-  constructor(){this.ctx=null;this.synthNode=null;this.muted=false;this.osc=null;this.gain=null;this.lastPitch=1100;this.windGain=null;this.sample=null;this.sampleSource=null;this.sampleGain=null;this.profile=null;this.engineLoadVersion=0;this.engineVoices=[];this.engineFilter=null;this.engineBus=null;this.shiftState=null;this.lastThrottle=0;this.launchTone=null;this.shiftUntil=0;this.shiftVoices=new Set();this.shiftClickBuffer=null;this.tyreVoices=new Set();this.tyreBuffer=null;this.tyreLoading=null;this.pageActive=true;this.ownerChannel=null;
-    if(typeof window!=='undefined'&&typeof window.BroadcastChannel==='function'){
+  constructor({ownership=true}={}){this.outputBus=null;this.fxBuffers=new Map();this.fxVoices=new Set();this.turboCharge=0;this.fxTime=null;this.releaseUntil=0;this.ctx=null;this.synthNode=null;this.muted=false;this.osc=null;this.gain=null;this.lastPitch=1100;this.windGain=null;this.sample=null;this.sampleSource=null;this.sampleGain=null;this.profile=null;this.engineLoadVersion=0;this.engineVoices=[];this.engineFilter=null;this.engineBus=null;this.shiftState=null;this.lastThrottle=0;this.launchTone=null;this.shiftUntil=0;this.shiftVoices=new Set();this.shiftClickBuffer=null;this.tyreVoices=new Set();this.tyreBuffer=null;this.tyreLoading=null;this.pageActive=true;this.ownerChannel=null;
+    if(ownership&&typeof window!=='undefined'&&typeof window.BroadcastChannel==='function'){
       this.ownerChannel=new window.BroadcastChannel('scrapline-engine-owner');
       this.ownerChannel.onmessage=e=>{if(e.data?.type==='claim')this.setPageActive(false);};
     }
@@ -18,7 +19,7 @@ export class RaceAudio {
     if(this.ctx)this.loadSample();
   }
   clearEngine(){
-    this.stopShiftClicks();
+    this.stopEffects();this.stopShiftClicks();
     this.engineLoadVersion++;
     if(this.synthNode){this.synthNode.port.postMessage({type:"dispose"});this.synthNode.disconnect();this.synthNode.port.close();this.synthNode=null;}
     for(const voice of this.engineVoices){voice.source.stop();voice.source.disconnect();voice.gain.disconnect();}
@@ -41,8 +42,8 @@ export class RaceAudio {
       return {...layer,pcm:new Float32Array(buffer.getChannelData(0)),sampleRate:buffer.sampleRate};
     })),ready]);
     if(this.profile!==profile||this.ctx!==ctx||version!==this.engineLoadVersion)return;
-    const node=new AudioWorkletNode(ctx,'scrapline-recorded-engine',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[1],processorOptions:{layers,cylinders:profile.cylinders}});
-    node.connect(ctx.destination);this.synthNode=node;this.sample={recorded:true,worklet:true};
+    const node=new AudioWorkletNode(ctx,'scrapline-recorded-engine',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[1],processorOptions:{layers,cylinders:profile.cylinders,tone:profile.recordedTone}});
+    node.connect(this.destination());this.synthNode=node;this.sample={recorded:true,worklet:true};
   }
   async loadSynthProfile(profile){
     const ctx=this.ctx,version=this.engineLoadVersion;
@@ -52,7 +53,7 @@ export class RaceAudio {
       await ready;
       if(this.profile!==profile||this.ctx!==ctx||version!==this.engineLoadVersion)return;
       const node=new AudioWorkletNode(ctx,'scrapline-combustion',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[1],processorOptions:{config:profile.synthesis}});
-      node.connect(ctx.destination);this.synthNode=node;this.sample={procedural:true};
+      node.connect(this.destination());this.synthNode=node;this.sample={procedural:true};
     }catch(error){
       console.warn('Combustion worklet unavailable; compatibility sound active',error);
       if(this.profile===profile&&this.ctx===ctx&&version===this.engineLoadVersion)return this.loadEngineProfile(profile);
@@ -78,7 +79,7 @@ export class RaceAudio {
     if(this.profile!==profile||this.ctx!==ctx||version!==this.engineLoadVersion)return;
     this.engineFilter=ctx.createBiquadFilter();this.engineFilter.type='lowpass';this.engineFilter.frequency.value=2800;this.engineFilter.Q.value=.4;
     this.engineBus=ctx.createGain();this.engineBus.gain.value=0;
-    this.engineFilter.connect(this.engineBus);this.engineBus.connect(ctx.destination);
+    this.engineFilter.connect(this.engineBus);this.engineBus.connect(this.destination());
     const startAt=ctx.currentTime+.025;
     for(const [i,layer] of decoded.entries()){
       const source=ctx.createBufferSource();source.buffer=layer.buffer;source.loop=true;
@@ -86,6 +87,25 @@ export class RaceAudio {
       source.start(startAt,0);this.engineVoices.push({...layer,source,gain});
     }
     this.sample=this.engineVoices[0]?.buffer;this.sampleSource=this.engineVoices[0]?.source;this.sampleGain=this.engineVoices[0]?.gain;
+  }
+  destination(){return this.outputBus||this.ctx.destination;}
+  setMix(level=1,pan=0){
+    if(!this.ctx)return;
+    if(!this.outputBus){this.outputBus=this.ctx.createGain();const panner=this.ctx.createStereoPanner?.();if(panner){panner.pan.value=pan;this.outputBus.connect(panner);panner.connect(this.ctx.destination);}else this.outputBus.connect(this.ctx.destination);}
+    this.outputBus.gain.value=level;
+  }
+  playEffect(kind,level,delay=0){
+    const ctx=this.ctx;if(!ctx||this.muted||!this.pageActive||ctx.state!=='running')return;
+    // Replace an unfinished effect of the same type; never stack pressure hisses.
+    for(const v of this.fxVoices)if(v.kind===kind){try{v.source.stop();}catch{}v.source.disconnect();v.gain.disconnect();this.fxVoices.delete(v);}
+    if(!this.fxBuffers.has(kind)){const pcm=shiftEffectPcm(ctx.sampleRate,kind),buffer=ctx.createBuffer(1,pcm.length,ctx.sampleRate);buffer.getChannelData(0).set(pcm);this.fxBuffers.set(kind,buffer);}
+    const source=ctx.createBufferSource(),gain=ctx.createGain();source.buffer=this.fxBuffers.get(kind);source.loop=false;gain.gain.value=level;source.connect(gain);gain.connect(this.destination());
+    const voice={source,gain,kind};this.fxVoices.add(voice);source.onended=()=>{this.fxVoices.delete(voice);source.disconnect();gain.disconnect();};const start=ctx.currentTime+delay;source.start(start);source.stop(start+source.buffer.duration);
+  }
+  stopEffects(){for(const v of this.fxVoices){try{v.source.stop();}catch{}v.source.disconnect();v.gain.disconnect();}this.fxVoices.clear();this.turboCharge=0;this.fxTime=null;this.releaseUntil=0;}
+  releaseTurbo(rpm){
+    const now=this.ctx?.currentTime||0;if(!this.profile?.turboRelease||rpm<2800||this.turboCharge<.18||now<this.releaseUntil)return;
+    this.playEffect('turbo',.28*this.turboCharge);this.turboCharge*=.2;this.releaseUntil=now+.24;
   }
   beginStaging(){this.launchTone=null;this.shiftState=null;this.shiftUntil=0;}
   lockLaunchTone(rpm,throttle){
@@ -100,7 +120,8 @@ export class RaceAudio {
   gearChange(from=null,to=null,fast=false){
     const now=this.ctx?.currentTime||0,duration=fast?.065:.14;
     this.shiftUntil=now+duration;this.shiftState={start:now,end:now+duration,from,to};
-    if(this.profile?.gearClick&&Number.isFinite(from)&&Number.isFinite(to)&&to<from)this.playShiftClick(duration);
+    if(this.profile?.shiftStyle==='race'&&Number.isFinite(from)&&Number.isFinite(to)&&to<from){this.playEffect('shift',.38,duration*.55);this.releaseTurbo(from);}
+    else if(this.profile?.gearClick&&Number.isFinite(from)&&Number.isFinite(to)&&to<from)this.playShiftClick(duration);
   }
   playShiftClick(duration){
     const ctx=this.ctx;if(!ctx||this.muted||!this.pageActive||ctx.state!=='running')return;
@@ -109,7 +130,7 @@ export class RaceAudio {
     if(!this.shiftClickBuffer){const pcm=gearClickPcm(ctx.sampleRate);this.shiftClickBuffer=ctx.createBuffer(1,pcm.length,ctx.sampleRate);this.shiftClickBuffer.getChannelData(0).set(pcm);}
     this.stopShiftClicks();
     const source=ctx.createBufferSource(),gain=ctx.createGain();source.buffer=this.shiftClickBuffer;source.loop=false;gain.gain.value=.32;
-    source.connect(gain);gain.connect(ctx.destination);const voice={source,gain};this.shiftVoices.add(voice);
+    source.connect(gain);gain.connect(this.destination());const voice={source,gain};this.shiftVoices.add(voice);
     source.onended=()=>{this.shiftVoices.delete(voice);source.disconnect();gain.disconnect();};source.start(start);source.stop(start+this.shiftClickBuffer.duration);
   }
   stopShiftClicks(){
@@ -154,6 +175,10 @@ export class RaceAudio {
   tick(rpm,throttle,active,speed=0){
     if(!this.ctx||!this.pageActive)return;
     const now=this.ctx.currentTime,live=active&&!this.muted;
+    const dt=this.fxTime==null?0:Math.max(0,Math.min(.1,now-this.fxTime));this.fxTime=now;
+    if(live&&this.lastThrottle>.6&&throttle<.25)this.releaseTurbo(rpm);
+    const charge=live&&this.profile?.turboRelease?Math.max(0,Math.min(1,(rpm-1800)/3000))*throttle:0;
+    this.turboCharge+=(charge-this.turboCharge)*(1-Math.exp(-dt/(charge>this.turboCharge?.3:.12)));
     const shift=shiftEnvelope(now,this.shiftState),audibleRpm=shift.rpm??rpm;
     if(this.synthNode){
       this.synthNode.parameters.get('rpm').setTargetAtTime(Math.max(0,audibleRpm),now,.018);
@@ -162,7 +187,7 @@ export class RaceAudio {
       this.windGain?.gain.setTargetAtTime(live?Math.min(.004,(speed/60)**2*.004):0,now,.15);
       this.lastPitch=rpm;this.lastThrottle=throttle;return;
     }
-    if(!this.osc||!this.gain)return;
+    if(!this.osc&&!this.engineVoices.length&&!this.sampleSource)return;
     if(this.engineVoices.length){
       const mix=this.profile?.steady?lockedEngineMix(audibleRpm,this.engineVoices,{weights:[1]}):this.launchTone?lockedEngineMix(audibleRpm,this.engineVoices,this.launchTone):engineLayerMix(audibleRpm,throttle,this.engineVoices);
       for(let i=0;i<this.engineVoices.length;i++){
@@ -182,8 +207,8 @@ export class RaceAudio {
       this.sampleSource.playbackRate.setTargetAtTime(Math.max(.15,audibleRpm/(this.profile?.baseRpm||3000)),now,.018);
       this.sampleGain.gain.setTargetAtTime(live?(.13+throttle*.17)*shift.torque:0,now,.018);
     }
-    this.osc.frequency.setTargetAtTime(Math.max(40,audibleRpm/42),now,.04);
-    this.gain.gain.setTargetAtTime(0,now,.02);
+    this.osc?.frequency.setTargetAtTime(Math.max(40,audibleRpm/42),now,.04);
+    this.gain?.gain.setTargetAtTime(0,now,.02);
     this.windGain?.gain.setTargetAtTime(live?Math.min(.004,(speed/60)**2*.004):0,now,.15);
     this.lastPitch=rpm;this.lastThrottle=throttle;
   }
@@ -217,13 +242,13 @@ export class RaceAudio {
     gain.gain.linearRampToValueAtTime(level,start+Math.min(.018,duration*.2));
     gain.gain.setValueAtTime(level*.85,start+duration*.65);
     gain.gain.linearRampToValueAtTime(0,start+duration);
-    source.connect(gain);gain.connect(ctx.destination);
+    source.connect(gain);gain.connect(this.destination());
     const voice={source,gain};this.tyreVoices.add(voice);
     source.onended=()=>{this.tyreVoices.delete(voice);source.disconnect();gain.disconnect();};
     source.start(start,.12);source.stop(start+duration+.01);
   }
   stop(){
-    this.stopShiftClicks();
+    this.stopEffects();this.stopShiftClicks();
     this.tick(1100,0,false);const now=this.ctx?.currentTime||0;
     for(const voice of this.tyreVoices){
       voice.gain.gain.cancelScheduledValues(now);voice.gain.gain.setTargetAtTime(0,now,.012);

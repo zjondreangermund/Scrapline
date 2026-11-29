@@ -248,7 +248,8 @@
 .launch-robot[data-state=red] .robot-red{background:#f33b32;box-shadow:0 0 18px #fb2929}
 .launch-robot[data-state=amber] .robot-amber{background:#ffd046;box-shadow:0 0 18px #ffb526}
 .launch-robot[data-state=green] .robot-green{background:#40f48d;box-shadow:0 0 20px #39f488}
-.camera-locked .race-camera-panel,.driving .race-hud,.driving .tach-legend{display:none!important}
+.driving .race-hud,.driving .tach-legend{display:none!important}
+.camera-locked .camera-sliders,.camera-locked #camera-mode,.driving .camera-sliders{display:none!important}
 .compact-clock{display:none;font-variant-numeric:tabular-nums;font-size:19px;margin-top:3px;color:#fff2d5}
 .driving .compact-clock{display:block}.driving .race-title{font-size:8px}
 .race-actions{display:flex;gap:8px;align-items:center}.race-actions .sound-toggle{align-self:auto;position:static;font-size:8px;padding:9px}
