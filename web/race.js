@@ -273,6 +273,7 @@ export class DragRace {
     this.track.visible=false;this.audio.stop();
     if(this.previousFog)this.scene.fog=this.previousFog;
     if(this.previousBackground)this.scene.background=this.previousBackground;
+    this.camera.clearViewOffset();
     this.camera.fov=this.previousFov||42;this.camera.updateProjectionMatrix();
     this.garageObjects.forEach(o=>o.visible=true);
     if(this.getCar())this.getCar().visible=true;
@@ -441,6 +442,9 @@ export class DragRace {
     this.camera.lookAt(target);
     const fov=this.cameraMode==="hood"?74:clamp(62+speed*.24,62,78);
     this.camera.fov+= (fov-this.camera.fov)*smoothing;
+    // Keep the car above the bottom binnacle on portrait phones.
+    const width=window.innerWidth,height=window.innerHeight;
+    this.camera.setViewOffset(width,height,0,height*(width<700?.11:.035),width,height);
     this.camera.updateProjectionMatrix();
   }
   finish(){
