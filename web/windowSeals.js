@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 const glass=/window|windscreen|windshield|glass/i;
-const notWindow=/headlight|headlamp|lamp|lens|mirror|instrument/i;
+const notWindow=/headlight|headlamp|lamp|lens|mirror|instrument|rubber|seal|gasket|weatherstrip/i;
 
 // Extract each pane separately, including disconnected panes sharing one GLB mesh.
 // Welding by position removes exporter UV/normal splits before boundary detection.
@@ -65,12 +65,12 @@ export function windowContours(mesh){
 export function installWindowSeals(car){
   if(car.getObjectByName('ScraplineWindowSeals'))return;
   car.updateWorldMatrix(true,true);
-  const black=new THREE.MeshStandardMaterial({name:'WindowRubber',color:0x101113,roughness:.95,metalness:0});
+  const black=new THREE.MeshStandardMaterial({name:'WindowRubber',color:0x010102,roughness:1,metalness:0,envMapIntensity:.015});
   const carBounds=new THREE.Box3().setFromObject(car),minimumY=carBounds.min.y+(carBounds.max.y-carBounds.min.y)*.52;
   const contours=[];
   car.traverse(o=>{
     if(!o.isMesh)return;
-    if(/windowseal|windowtrim|weatherstrip|rubberseal|gasket/i.test(o.name)){
+    if(/window.?seal|window.?trim|window.?rubber|rubber.?window|weatherstrip|rubberseal|gasket/i.test(o.name)){
       o.material=black;return;
     }
     contours.push(...windowContours(o));
@@ -81,7 +81,7 @@ export function installWindowSeals(car){
     const bounds=new THREE.Box3().setFromPoints(points),size=bounds.getSize(new THREE.Vector3());
     if(Math.max(size.x,size.y,size.z)<.15||bounds.getCenter(new THREE.Vector3()).y<minimumY)continue;
     const path=new THREE.CurvePath();for(let i=0;i<points.length;i++)path.add(new THREE.LineCurve3(points[i],points[(i+1)%points.length]));
-    const ring=new THREE.Mesh(new THREE.TubeGeometry(path,Math.min(256,Math.max(32,points.length*8)),.009,6,true),black);
+    const ring=new THREE.Mesh(new THREE.TubeGeometry(path,Math.min(256,Math.max(32,points.length*8)),.012,6,true),black);
     ring.name='BlackWindowGasket';seals.add(ring);
   }
 }
