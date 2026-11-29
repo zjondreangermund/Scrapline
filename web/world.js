@@ -46,6 +46,7 @@ function textSprite(text, accent="#edae54") {
 export function enhanceMaterials(model) {
   // GLB exports can bake dark/non-PBR colors into materials. Respect per-part textures,
   // but improve glass, tires, metallic parts and clearcoat where applicable.
+  const converted=new Map();
   model.traverse(o=>{
     // Reduce the four imported Golf wheel groups protruding outside the arches.
     // Only move their object pivots; never rescale the complete body or road wheels.
@@ -56,6 +57,7 @@ export function enhanceMaterials(model) {
     const mats=Array.isArray(o.material)?o.material:[o.material];
     const result=mats.map(original=>{
       if(!original)return original;
+      if(converted.has(original))return converted.get(original);
       const name=(original.name||"").toLowerCase();
       const isPaint=/bodypaint|body.paint|carpaint|^metal$/.test(name);
       const mat=isPaint ? new THREE.MeshPhysicalMaterial() : original.clone();
@@ -79,7 +81,7 @@ export function enhanceMaterials(model) {
       } else if(/light|headlamp/.test(name)){
         mat.roughness=.2;
       }
-      return mat;
+      converted.set(original,mat);return mat;
     });
     o.material=Array.isArray(o.material)?result:result[0];
   });
@@ -113,19 +115,19 @@ export function decorateGarage3D(scene) {
 
 export function decorateTrack3D(track) {
   const world=new THREE.Group();world.name="DragStrip3DWorld";track.add(world);
-  const tarmac=decalTexture("tarmac");tarmac.repeat.set(4,17);
+  const tarmac=decalTexture("tarmac");tarmac.repeat.set(4,76);
   const asphalt=new THREE.MeshStandardMaterial({map:tarmac,roughness:.92,metalness:.02,polygonOffset:true,polygonOffsetFactor:-2});
-  const surface=new THREE.Mesh(new THREE.PlaneGeometry(11.25,116),asphalt);
-  surface.rotation.x=-Math.PI/2;surface.position.set(0,.053,-18);world.add(surface);
+  const surface=new THREE.Mesh(new THREE.PlaneGeometry(11.25,540),asphalt);
+  surface.rotation.x=-Math.PI/2;surface.position.set(0,.053,-240);world.add(surface);
   const grass=m("#51664c",.98), dry=m("#a29a70",1), steel=m("#a6b7c4",.4,.6),
     concrete=m("#9ea2a0",.9), dark=m("#19242a",.88), white=new THREE.MeshBasicMaterial({color:"#e3ecea"});
   for(const x of [-10,10]){
-    const verge=new THREE.Mesh(new THREE.PlaneGeometry(6,125),grass);
-    verge.rotation.x=-Math.PI/2;verge.position.set(x,.044,-20);world.add(verge);
-    const edge=new THREE.Mesh(new THREE.PlaneGeometry(.4,116),concrete);
-    edge.rotation.x=-Math.PI/2;edge.position.set(Math.sign(x)*5.95,.071,-18);world.add(edge);
-    const dirt=new THREE.Mesh(new THREE.PlaneGeometry(2.7,119),dry);
-    dirt.rotation.x=-Math.PI/2;dirt.position.set(Math.sign(x)*8.55,.045,-18);world.add(dirt);
+    const verge=new THREE.Mesh(new THREE.PlaneGeometry(6,540),grass);
+    verge.rotation.x=-Math.PI/2;verge.position.set(x,.044,-240);world.add(verge);
+    const edge=new THREE.Mesh(new THREE.PlaneGeometry(.4,540),concrete);
+    edge.rotation.x=-Math.PI/2;edge.position.set(Math.sign(x)*5.95,.071,-240);world.add(edge);
+    const dirt=new THREE.Mesh(new THREE.PlaneGeometry(2.7,540),dry);
+    dirt.rotation.x=-Math.PI/2;dirt.position.set(Math.sign(x)*8.55,.045,-240);world.add(dirt);
     for(const z of [1,-11,-24,-37,-50,-63]){
       const banner=box(world,[.12,1.7,2.8],[Math.sign(x)*7.5,1.35,z],dark);
       banner.rotation.y=x>0?Math.PI/2:-Math.PI/2;
@@ -179,13 +181,6 @@ export function decorateTrack3D(track) {
     hill.scale.set(12+(i%3)*3,4+(i%4)*1.4,9+(i%3));
     hill.position.set(x,-.8,-118-(i%2)*8);world.add(hill);
   }
-  const skyMat=new THREE.ShaderMaterial({
-    side:THREE.BackSide,depthWrite:false,
-    vertexShader:`varying float h; void main(){h=position.y/110.0;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
-    fragmentShader:`varying float h;void main(){float p=clamp(h*.95+.4,0.0,1.0);vec3 horizon=vec3(.79,.70,.60);vec3 zenith=vec3(.26,.45,.65);gl_FragColor=vec4(mix(horizon,zenith,smoothstep(.02,.87,p)),1.0);}`
-  });
-  const sky=new THREE.Mesh(new THREE.SphereGeometry(110,24,14),skyMat);
-  sky.position.set(0,0,-15);world.add(sky);
   return world;
 }
 
@@ -255,9 +250,9 @@ export function buildStripBuildings(track) {
   const trim=m("#dba252",.45,.50);
   const signMat=m("#161f29",.72,.25);
   const asphalt=m("#465258",1,.05);
-  for(let i=0;i<16;i++){
+  for(let i=0;i<40;i++){
     const side=i%2===0?-1:1;
-    const z=6-Math.floor(i/2)*14;
+    const z=6-Math.floor(i/2)*25;
     const x=side*(21+(i%3)*2.3);
     const width=7+(i%3)*1.25;
     const depth=6+(i%4)*1.3;
@@ -289,8 +284,8 @@ export function buildStripBuildings(track) {
   }
   // Static speed stripes and road markers are tracked in world space while cars advance.
   const markerMat=new THREE.MeshBasicMaterial({color:"#d6e7e2"});
-  for(let n=0;n<16;n++){
-    const z=2-n*6.5;
+  for(let n=0;n<44;n++){
+    const z=2-n*12;
     for(const x of [-5.2,5.2]){
       const mark=new THREE.Mesh(new THREE.PlaneGeometry(.25,.7),markerMat);
       mark.position.set(x,.076,z);mark.rotation.x=-Math.PI/2;buildings.add(mark);

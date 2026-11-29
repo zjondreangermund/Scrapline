@@ -4,9 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node server.mjs"
+    "start": "node server.mjs",
+    "test": "node tests/web_smoke.mjs && node tests/race_physics.mjs && node tests/race_timing.mjs && node tests/static_batching.mjs"
   },
   "engines": {
     "node": ">=20"
+  },
+  "devDependencies": {
+    "three": "0.169.0"
   }
 }
