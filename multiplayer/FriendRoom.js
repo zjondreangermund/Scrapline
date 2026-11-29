@@ -1,0 +1,40 @@
+import {Room,ServerError} from '@colyseus/core';
+import {randomInt} from 'node:crypto';
+import {RaceSimulation,selection} from './RaceSimulation.js';
+const codes=new Set();
+export class FriendRoom extends Room{
+ maxClients=2;maxMessagesPerSecond=100;autoDispose=true;patchRate=null;
+ async onCreate(){
+  if(codes.size>=Number(process.env.MAX_FRIEND_ROOMS||64))throw new ServerError(503,'Friend races are busy. Try again shortly.');
+  let code;do{code=String(randomInt(100000,1000000));}while(codes.has(code));codes.add(code);this.roomId=code;
+  await this.setPrivate(true);this.createdAt=performance.now();this.lastTick=this.createdAt;this.sim=new RaceSimulation();this.buckets=new Map();this.age=0;this.completedAt=null;this.lastBroadcast=0;
+  this.onMessage('input',(client,m)=>{if(this.allow(client,'input',60))this.sim.input(client.sessionId,m);});
+  this.onMessage('ready',client=>{if(this.allow(client,'control',4)){this.sim.ready(client.sessionId);this.sendState();}});
+  this.onMessage('resume',client=>{if(this.allow(client,'control',4)){this.sim.resume(client.sessionId);this.sendState();}});
+  this.onMessage('sync',client=>{if(this.allow(client,'control',4))client.send('snapshot',this.sim.snapshot(this.roomId));});
+  this.onMessage('ping',(client,m)=>{if(this.allow(client,'control',4)&&Number.isFinite(m))client.send('pong',m);});
+  this.onMessage('*',()=>{});
+  this.setSimulationInterval(()=>{
+   const now=performance.now(),dt=Math.min((now-this.lastTick)/1000,.25);this.lastTick=now;this.age=(now-this.createdAt)/1000;
+   this.accumulator=(this.accumulator||0)+dt;
+   while(this.accumulator>=1/120){this.sim.step(1/120);this.accumulator-=1/120;}
+   if(['countdown','running'].includes(this.sim.phase))for(const p of this.sim.players)if(p.connected&&!p.restoring&&this.sim.time-p.lastInput>2){p.restoring=true;p.restoreAt=this.age;p.throttle=0;this.sim.updatePause();}
+   for(const event of this.sim.events.splice(0))this.broadcast('event',event);
+   const active=['countdown','running'].includes(this.sim.phase)&&!this.sim.paused;
+   if(this.age-this.lastBroadcast>=(active?.05:1))this.sendState();
+   if(this.sim.phase==='complete')this.completedAt??=this.age;else this.completedAt=null;
+   if(this.age>300&&this.sim.phase==='waiting'||this.completedAt!=null&&this.age-this.completedAt>120)this.disconnect();
+   for(const p of this.sim.players)if(p.restoring&&p.connected&&this.age-(p.restoreAt??this.age)>30)this.sim.leave(p.id);
+  },1000/60);
+  // Clear the framework clock-only patch interval now that simulation owns it.
+  this.patchRate=null;
+ }
+ onAuth(client,options){selection(options);if(this.sim.players.length&&options.code!==this.roomId)throw new ServerError(403,'Room code is required.');return true;}
+ onJoin(client,options){this.sim.add(client.sessionId,options);this.sendState();}
+ allow(client,type,rate){const key=client.sessionId+type,now=Date.now();let b=this.buckets.get(key);if(!b||now-b.at>1000){b={at:now,n:0};this.buckets.set(key,b);}return ++b.n<=rate;}
+ sendState(){this.lastBroadcast=this.age;this.broadcast('snapshot',this.sim.snapshot(this.roomId));}
+ async onDrop(client){this.sim.disconnect(client.sessionId);this.sendState();try{await this.allowReconnection(client,30);}catch{/* onLeave determines the forfeit */}}
+ onReconnect(client){this.buckets.delete(client.sessionId+'control');this.buckets.delete(client.sessionId+'input');this.sim.reconnect(client.sessionId);this.sim.player(client.sessionId).restoreAt=this.age;this.sendState();}
+ onLeave(client){this.sim.leave(client.sessionId);this.buckets.delete(client.sessionId+'input');this.buckets.delete(client.sessionId+'control');this.sendState();}
+ onDispose(){codes.delete(this.roomId);}
+}

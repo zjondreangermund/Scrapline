@@ -161,3 +161,7 @@ All eight cars now have original engine-layout-inspired sound generated on the a
 ## Recorded Golf and M4 comparison
 
 [Try the playable real-recording comparison](https://scrapline-web-production.up.railway.app/recorded-drive.html): idle, held revving, lift-off and gear-change response for Golf and M4, using the accepted real references. This is a listening comparison before fleet rollout. The full M4 preview has also been recovered after the previous transfer was found truncated. See [source preparation, playback and validation](docs/RECORDED_DRIVE_PREVIEW.md).
+
+## Race a Friend
+
+Alpha 0.23 adds private two-player Colyseus/WebSocket races on the existing Railway service. Choose **RACE A FRIEND**, create/share a six-digit code, and have both racers ready up. See [friend-race setup, validation and operational limits](docs/FRIEND_RACES.md). Run `npm run test:multiplayer` for independent-client network and UI integration checks. Node 22 or newer is required.
