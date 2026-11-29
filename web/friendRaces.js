@@ -4,7 +4,7 @@ import {trimOpponentInterior} from './racePerformance.js';
 import {FriendSession} from './friendSession.js';
 import {vehicleProfile,canAutoShift} from './vehicles.js';
 import {drivingAudioProfile} from './drivingAudio.js';
-import {newVehicle,raceDistance,EIGHTH_MILE} from './racePhysics.js';
+import {newVehicle,raceDistance,LONG_RACE} from './racePhysics.js';
 const $=id=>document.getElementById(id);
 export class FriendRaces{
  constructor(race,{getSelection,loadCar,disposeCar=()=>{}}){
@@ -31,7 +31,7 @@ export class FriendRaces{
   try{const config={...this.getSelection(),name:$('friend-name').value||'Racer',distance:raceDistance($('race-distance-choice')?.value)};if(kind==='create')await this.session.create(config);else await this.session.join($('friend-code-input').value.trim(),config);this.renderLobby();}catch(error){this.status(error.message||'Could not connect. Try again.');}finally{this.connecting=false;$('friend-create').disabled=$('friend-join').disabled=false;}
  }
  renderLobby(){const s=this.latest,hasRoom=!!this.session.room;$('friend-setup').hidden=hasRoom;$('friend-room').hidden=!hasRoom;$('friend-code').textContent=this.session.room?.roomId||'------';$('friend-ready').disabled=!this.active||this.preparing||!s||s.players.length!==2||this.session.dropped||s.players.some(p=>!p.connected);
-  $('friend-distance').textContent=raceDistance(s?.distance)===EIGHTH_MILE?'⅛ MILE · 201 M':'¼ MILE · 402 M';
+  $('friend-distance').textContent=raceDistance(s?.distance)===LONG_RACE?'800 M':'¼ MILE · 402 M';
   $('friend-players').replaceChildren();for(const p of s?.players||[]){const line=document.createElement('li');line.textContent=p.config.name+' · '+vehicleProfile(p.config.car).name+' · '+(!p.connected?(p.dnf?'left':'reconnecting'):p.ready?'ready':'not ready');$('friend-players').appendChild(line);}
   $('friend-ready').textContent=s?.phase==='complete'?'READY FOR REMATCH':'READY TO RACE';
  }

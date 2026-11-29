@@ -1,8 +1,8 @@
 import { tyreFeedback,applyTyreFeedback,DEFAULT_TRACTION } from "./tyreFeedback.js";
 // Scrapline tuned arcade physics: SI units (metres, seconds, m/s), no fake progress.
 export const QUARTER_MILE = 402.336;
-export const EIGHTH_MILE = QUARTER_MILE / 2;
-export const raceDistance = value => Number(value) === EIGHTH_MILE ? EIGHTH_MILE : QUARTER_MILE;
+export const LONG_RACE = 800;
+export const raceDistance = value => Number(value) === LONG_RACE ? LONG_RACE : QUARTER_MILE;
 export const GEAR_TOP_KMH = [0, 53, 94, 138, 179, 228];
 export const PERFECT_SHIFT_MIN = 6375;
 export const PERFECT_SHIFT_MAX = 6525;

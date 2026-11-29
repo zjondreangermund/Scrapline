@@ -285,3 +285,10 @@
 .race-distance-choice select{background:#15202c;color:#fff;border:1px solid #536477;border-radius:6px;padding:.35rem .5rem;font:inherit;}
 
 .steer-controls{display:flex;gap:6px;justify-content:center;pointer-events:auto}.steer-controls button{min-width:44px;min-height:38px;touch-action:none;user-select:none;background:#17202c;color:#fff;border:1px solid #657489;border-radius:7px;font-size:18px}.steer-controls button:active{background:#46576b}
+
+/* The garage overlay intentionally ignores pointer input except for controls. */
+.race-distance-choice{grid-column:1/-1;display:flex;gap:6px;align-items:stretch;width:100%;pointer-events:auto}
+.race-distance-choice button{flex:1;min-height:44px;min-width:0;pointer-events:auto;touch-action:manipulation;background:#15202c;color:#fff;border:1px solid #536477;border-radius:5px;padding:7px 9px;font-size:11px;font-weight:850;white-space:nowrap}
+.race-distance-choice button[aria-pressed=true]{background:#e9a650;color:#111820;border-color:#ffcf83}
+
+@media(max-width:700px){.build-tag .build-version{display:block;font-size:8px;letter-spacing:.04em;margin-top:3px}}

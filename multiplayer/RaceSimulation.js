@@ -30,7 +30,7 @@ export class RaceSimulation{
   if(v.distance>=this.distance){p.finish=this.elapsed-(v.distance-this.distance)/Math.max(1,v.speed);p.throttle=0;p.steer=0;}
   if(!v.started&&this.elapsed>12)p.dnf=true;
  }
- const finishes=this.players.filter(p=>p.finish!=null);if(this.elapsed>60||finishes.length&&this.elapsed-Math.min(...finishes.map(p=>p.finish))>15)for(const p of this.players)if(p.finish==null)p.dnf=true;
+ const finishes=this.players.filter(p=>p.finish!=null);if(this.elapsed>(this.distance===800?90:60)||finishes.length&&this.elapsed-Math.min(...finishes.map(p=>p.finish))>(this.distance===800?25:15))for(const p of this.players)if(p.finish==null)p.dnf=true;
  if(this.players.every(p=>(p.finish!=null&&p.vehicle.speed===0)||p.dnf)){this.phase='complete';const ranked=this.players.filter(p=>p.finish!=null).sort((a,b)=>a.finish-b.finish);this.winner=ranked.length===2&&Math.abs(ranked[0].finish-ranked[1].finish)<.0005?null:ranked[0]?.id||null;this.reason=ranked.length?'Server-verified finish':'No finish';}
  }
  snapshot(code){return {code,distance:this.distance,serverTime:this.time,race:this.race,phase:this.phase,elapsed:this.elapsed,countdown:this.countdown,paused:this.paused,winner:this.winner,reason:this.reason,players:this.players.map(p=>({id:p.id,config:p.config,connected:p.connected,restoring:p.restoring,ready:p.ready,seq:p.seq,ack:p.ack,throttle:p.throttle,finish:p.finish,dnf:p.dnf,vehicle:Object.fromEntries(['speed','distance','gear','rpm','started','spinLeft','tyreSpinLeft','smokeLeft','smokeLevel','shiftBlend','shiftFromRpm','launchKind','shiftQuality','shiftPenalty','shiftBoost','launchBoost','launchAge','launchRpm','lateral','lateralVelocity'].map(k=>[k,p.vehicle[k]??0]))}))};}

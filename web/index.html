@@ -13,7 +13,7 @@
     <div class="vignette"></div>
     <header class="top">
       <div class="brand"><span class="brand-icon">S<span class="brand-bar">/</span></span><span><b>SCRAPLINE</b><small>BUILT AFTER DARK</small></span></div>
-      <div class="build-tag"><span class="live-dot"></span>PLAYABLE BUILD <span class="hide-narrow">• ALPHA 0.28</span></div>
+      <div class="build-tag"><span class="live-dot"></span>PLAYABLE BUILD <span class="build-version">• ALPHA 0.29</span></div>
     </header>
     <div id="garage-ui"><div class="car-label"><span class="eyebrow">THE GARAGE / 001</span><h1 id="car-heading">GOLF <em>MK1</em></h1><p id="model-tag">Loading 3D model…</p><div id="vehicle-picker" class="vehicle-picker" role="group" aria-label="Choose your car"></div></div>
     <div class="view-controls" aria-label="Camera angles"><button data-view="front">FRONT</button><button data-view="side">SIDE</button><button data-view="rear">REAR</button><button data-view="top">TOP</button></div>
@@ -34,7 +34,7 @@
       <div class="editor-foot"><label for="model-file" class="upload"><span>＋</span> LOAD MY VOLKSWAGEN .GLB</label><button id="use-default-model" type="button">DETAILED GOLF</button><button id="restore-saved-model" type="button">RESTORE SAVED MODEL</button><input id="model-file" type="file" accept=".glb,model/gltf-binary" hidden><span class="local-note" id="model-note">Use your own uploaded Golf model</span></div>
     </section>
     </div>
-    <div class="race-launch" id="race-launch"><button id="race-start" class="primary-race-btn"><span>↗</span> RACE THE STRIP <span>→</span></button><button id="friend-open" class="friend-open" type="button">RACE A FRIEND</button><label class="race-distance-choice">DISTANCE <select id="race-distance-choice" aria-label="Race distance"><option value="402.336">¼ mile (402 m)</option><option value="201.168">⅛ mile (201 m)</option></select></label><small>SOLO OR PRIVATE FRIEND RACE</small></div>
+    <div class="race-launch" id="race-launch"><button id="race-start" class="primary-race-btn"><span>↗</span> RACE THE STRIP <span>→</span></button><button id="friend-open" class="friend-open" type="button">RACE A FRIEND</button><div class="race-distance-choice" role="group" aria-label="Race distance"><input type="hidden" id="race-distance-choice" value="402.336"><button id="distance-quarter" type="button" aria-pressed="true">¼ MILE · 402 m</button><button id="distance-long" type="button" aria-pressed="false">800 METRES</button></div><small>SOLO OR PRIVATE FRIEND RACE</small></div>
     <section id="race-ui" class="race-ui" aria-label="Drag racing controls" hidden>
       <div class="race-topbar"><button class="back-race" id="back-garage">‹ GARAGE</button><span class="race-title">SCRAPLINE <b id="race-distance-title">¼ MILE</b><strong class="compact-clock"><span id="compact-race-timer">0.00</span> s</strong></span><div class="race-actions"><button id="sound-toggle" class="sound-toggle" type="button">SOUND ON</button><button class="back-race" id="reset-race">↻ RESTART</button></div></div>
       <div class="race-hud" id="race-hud"><div><span class="race-caption">SPEED</span><strong><span id="speed-value">0</span><small>KM/H</small></strong></div><div><span class="race-caption">GEAR</span><strong id="gear-value">1</strong></div><div><span class="race-caption">RPM</span><strong id="rpm-value">1100</strong></div><div><span class="race-caption">RACE TIME</span><strong><span id="race-timer">0.00</span><small>S</small></strong></div></div>
