@@ -1,10 +1,11 @@
 import * as THREE from "three";
 import { decorateTrack3D, buildStripBuildings } from "./world.js";
 import { QUARTER_MILE, PERFECT_SHIFT_MIN, PERFECT_SHIFT_MAX, newVehicle, beginLaunch, shift, advanceVehicle, advanceFreeRev, launchQuality } from "./racePhysics.js";
+import { spinWheel } from "./carDetails.js";
 import { RaceClock } from "./raceClock.js";
 import { batchStaticScenery } from "./staticBatching.js";
 import { vehicleProfile,canAutoShift,readGearbox } from "./vehicles.js";
-import { buildTachometer,rpmAngle } from "./tachometer.js";
+import { buildTachometer,buildSpeedometer,rpmAngle } from "./tachometer.js";
 import { RaceAudio } from "./raceAudio.js";
 
 // One scene unit is one metre, matching the normalized 4.15m car.
@@ -195,6 +196,7 @@ export class DragRace {
     this.manual=!allowed;this.ui.auto.checked=allowed;this.ui.auto.disabled=!allowed;
     this.ui.auto.closest('label').hidden=!allowed;
     this.dial=buildTachometer(document.querySelector('.tach-inner'),this.profile);
+    buildSpeedometer(document.querySelector('.speed-inner'),this.profile);
     this.audio.setProfile(this.profile.audio);this.audio.unlock();
     this.clock.reset();
     if(this.player) {this.track.remove(this.player);this.track.remove(this.aiCar);}
@@ -242,7 +244,7 @@ export class DragRace {
     this.track.visible=true;this.controls.enabled=false;
     document.body.classList.add("in-race");
     this.treeBulbs.forEach(b=>b.material.emissive.set("#231509"));
-    this.updateGauge(1100);
+    this.updateGauge(1100);this.updateSpeedometer(0,1);
     this.frameCamera(.5,true);
     this.updateShiftButton();
     this.notice("Hold 3400–4000 RPM. On GREEN, tap LAUNCH. Drag down the pedal to hold revs.");
@@ -263,12 +265,7 @@ export class DragRace {
     return car;
   }
   findWheels(vehicle){
-    const wheels=[];
-    vehicle.traverse(node=>{
-      if(!node.isMesh && /^Tire(?:\.\d+)?$/i.test(node.name||""))
-        wheels.push(node);
-    });
-    return wheels;
+    const wheels=[];vehicle.traverse(node=>{if(node.name.startsWith('WheelSpin_')&&node.userData.spinAxis)wheels.push(node);});return wheels;
   }
   exit(){
     this.phase="garage";this.throttle=false;
@@ -276,6 +273,7 @@ export class DragRace {
     this.track.visible=false;this.audio.stop();
     if(this.previousFog)this.scene.fog=this.previousFog;
     if(this.previousBackground)this.scene.background=this.previousBackground;
+    this.camera.clearViewOffset();
     this.camera.fov=this.previousFov||42;this.camera.updateProjectionMatrix();
     this.garageObjects.forEach(o=>o.visible=true);
     if(this.getCar())this.getCar().visible=true;
@@ -334,6 +332,12 @@ export class DragRace {
     this.ui.tachHint.dataset.zone=perfect?'perfect':rpm>range.max?'late':'normal';
     const legend=document.getElementById('tach-legend');
     if(legend)legend.textContent=launch?'GREEN = LAUNCH REVS':'GREEN = PRECISE SHIFT';
+  }
+  updateSpeedometer(kmh,gear){
+    const needle=document.getElementById('speed-needle'),readout=document.getElementById('speed-readout');
+    if(needle)needle.style.transform='translateX(-50%) rotate('+rpmAngle(kmh,this.profile.speedometer?.maxKmh||240).toFixed(2)+'deg)';
+    if(readout)readout.textContent=String(Math.round(kmh));
+    const display=document.getElementById('cluster-gear');if(display)display.textContent='GEAR '+gear;
   }
   makeSmoke(amount=1) {
     for(let j=0;j<amount;j++){
@@ -394,10 +398,8 @@ export class DragRace {
     if(this.ui.signal.style.opacity!=="0"&&this.elapsed>(this.launchMessageUntil||1.1))this.ui.signal.style.opacity="0";
     this.player.position.z=4-p.distance*METERS_TO_WORLD;
     this.aiCar.position.z=4-a.distance*METERS_TO_WORLD;
-    const playerRotation=(p.speed/.30+(p.spinLeft>0?24:0))*dt;
-    const aiRotation=(a.speed/.30+(a.spinLeft>0?18:0))*dt;
-    for(const wheel of this.playerWheels)wheel.rotateZ(playerRotation);
-    for(const wheel of this.aiWheels)wheel.rotateZ(aiRotation);
+    for(const wheel of this.playerWheels)spinWheel(wheel,p.speed*dt,p.spinLeft>0?24*dt:0);
+    for(const wheel of this.aiWheels)spinWheel(wheel,a.speed*dt,a.spinLeft>0?18*dt:0);
     const acceleration=(p.speed-(p.previousSpeed??p.speed))/Math.max(.001,dt);
     this.player.rotation.x=clamp(acceleration*.004,-.025,.025);p.previousSpeed=p.speed;
     if(p.spinLeft>0&&this.smoke.length<12&&Math.random()<Math.min(1,dt*8))this.makeSmoke(1);
@@ -408,7 +410,8 @@ export class DragRace {
       if(particle.life>1.25){particle.mesh.removeFromParent();particle.mesh.geometry.dispose();particle.mesh.material.dispose();this.smoke.splice(i,1);}
     }
     this.updateShiftButton();this.updateGauge(p.rpm);this.ui.rpm.textContent=String(Math.round(p.rpm));
-    this.ui.speed.textContent=String(Math.round(p.speed*3.6));this.ui.gear.textContent=String(p.gear);
+    this.ui.speed.textContent=String(Math.round(p.speed*3.6));
+    this.updateSpeedometer(p.speed*3.6,p.gear);this.ui.gear.textContent=String(p.gear);
     this.ui.timer.textContent=(this.finishTime||this.elapsed).toFixed(2);
     this.ui.distance.textContent=String(Math.floor(p.distance));
     this.ui.player.style.width=(p.distance/QUARTER_MILE*100).toFixed(2)+"%";
@@ -439,6 +442,9 @@ export class DragRace {
     this.camera.lookAt(target);
     const fov=this.cameraMode==="hood"?74:clamp(62+speed*.24,62,78);
     this.camera.fov+= (fov-this.camera.fov)*smoothing;
+    // Keep the car above the bottom binnacle on portrait phones.
+    const width=window.innerWidth,height=window.innerHeight;
+    this.camera.setViewOffset(width,height,0,height*(width<700?.11:.035),width,height);
     this.camera.updateProjectionMatrix();
   }
   finish(){

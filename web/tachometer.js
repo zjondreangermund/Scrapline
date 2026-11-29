@@ -19,3 +19,19 @@ export function buildTachometer(container,profile){
   container.prepend(svg);
   return {setBand(min,max){band.setAttribute('d',bandPath(min,max,profile.tach.maxRpm));}};
 }
+
+export function buildSpeedometer(container,profile){
+  container.querySelector('.vehicle-dial')?.remove();
+  const max=profile.speedometer?.maxKmh||240;
+  const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 200 200');svg.setAttribute('class','vehicle-dial');svg.setAttribute('aria-hidden','true');
+  const add=(tag,attrs,text)=>{const el=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);if(text)el.textContent=text;svg.append(el);};
+  add('circle',{cx:100,cy:100,r:96,fill:'#111312',stroke:'#77786f','stroke-width':2});
+  for(let speed=0;speed<=max;speed+=10){
+    const major=speed%20===0,a=point(speed,max,major?73:81),b=point(speed,max,90);
+    add('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:'#f2efdb','stroke-width':major?2:1});
+    if(major){const c=point(speed,max,59);add('text',{x:c[0],y:c[1]+3,fill:'#ecead8','text-anchor':'middle','font-size':11,'font-family':'Arial'},String(speed));}
+  }
+  add('text',{x:100,y:134,fill:'#d9d8bd','text-anchor':'middle','font-size':10},'km/h');
+  add('text',{x:100,y:182,fill:'#b4b3a2','text-anchor':'middle','font-size':8},profile.tach.label);
+  container.prepend(svg);
+}

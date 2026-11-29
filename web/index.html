@@ -13,7 +13,7 @@
     <div class="vignette"></div>
     <header class="top">
       <div class="brand"><span class="brand-icon">S<span class="brand-bar">/</span></span><span><b>SCRAPLINE</b><small>BUILT AFTER DARK</small></span></div>
-      <div class="build-tag"><span class="live-dot"></span>PLAYABLE BUILD <span class="hide-narrow">• ALPHA 0.7</span></div>
+      <div class="build-tag"><span class="live-dot"></span>PLAYABLE BUILD <span class="hide-narrow">• ALPHA 0.8</span></div>
     </header>
     <div id="garage-ui"><div class="car-label"><span class="eyebrow">THE GARAGE / 001</span><h1>GOLF <em>MK1</em></h1><p id="model-tag">Loading 3D model…</p></div>
     <div class="view-controls" aria-label="Camera angles"><button data-view="front">FRONT</button><button data-view="side">SIDE</button><button data-view="rear">REAR</button><button data-view="top">TOP</button></div>
@@ -44,7 +44,9 @@
         </div>
         <button id="sound-toggle" class="sound-toggle" type="button">SOUND ON</button>
       </div>
-      <div class="tach-ui" aria-label="Tachometer with perfect-shift zone">
+      <div class="race-signal" id="race-signal" data-signal="staging">STAGING</div>
+      <div class="race-bottom"><div class="race-progress"><div class="progress-head"><span>YOUR GOLF</span><span><span id="distance-value">0</span> / 402 M</span></div><div class="progress-bar"><div id="player-progress"></div></div><div class="progress-head opponent-label"><span>AI CHALLENGER</span><span>OPPONENT</span></div><div class="progress-bar ai-progress"><div id="opponent-progress"></div></div></div>
+      <div class="instrument-cluster" aria-label="Vehicle instruments">      <div class="tach-ui" aria-label="Tachometer with perfect-shift zone">
         <div class="tach-ring"><div class="tach-inner"><span class="tach-label" hidden>RPM ×1000</span>
           <div class="tach-needle" id="tach-needle"></div><i class="tach-pivot"></i>
           <strong id="tach-readout">1.1</strong>
@@ -52,8 +54,7 @@
         </div></div>
         <div id="shift-hint" class="shift-hint" data-zone="normal">BUILD REVS</div>
         <small class="tach-legend" id="tach-legend">GREEN = LAUNCH REVS</small>
-      </div><div class="race-signal" id="race-signal" data-signal="staging">STAGING</div>
-      <div class="race-bottom"><div class="race-progress"><div class="progress-head"><span>YOUR GOLF</span><span><span id="distance-value">0</span> / 402 M</span></div><div class="progress-bar"><div id="player-progress"></div></div><div class="progress-head opponent-label"><span>AI CHALLENGER</span><span>OPPONENT</span></div><div class="progress-bar ai-progress"><div id="opponent-progress"></div></div></div>
+      </div><div class="speed-ui"><div class="speed-ring"><div class="speed-inner"><div class="speed-needle" id="speed-needle"></div><i class="speed-pivot"></i><strong id="speed-readout">0</strong></div></div><span id="cluster-gear">GEAR 1</span></div></div>
       <div class="race-controls"><label class="auto-label"><input type="checkbox" id="auto-shift"> AUTO SHIFT</label><button id="shift" class="shift-button">LAUNCH</button><button id="throttle" class="throttle-button" aria-label="Hold throttle; drag down to reduce revs"><span class="pedal-grip" aria-hidden="true"></span><strong>THROTTLE</strong><small class="pedal-tip">DRAG DOWN TO HOLD REVS</small><span class="pedal-arrow">▲</span></button></div><div class="race-best">BEST ¼ MILE: <b id="best-time">--.--</b></div></div>
       <div class="race-result" id="race-result" hidden><div class="result-panel"><div class="eyebrow">DRAG STRIP RESULTS</div><h2 data-result-title>RACE COMPLETE</h2><div class="result-times"><p>YOUR GOLF <strong data-result-player>--</strong></p><p>AI CHALLENGER <strong data-result-ai>--</strong></p></div><button class="retry-btn" onclick="document.getElementById('reset-race').click()">RACE AGAIN ↻</button><button class="retry-secondary" onclick="document.getElementById('back-garage').click()">BACK TO GARAGE</button></div></div>
     </section>

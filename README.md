@@ -107,3 +107,13 @@ The sphere-like backdrop hills intersecting the full-size road have been removed
 A CC0 **real Golf GTI recording** replaces the oscillator when loaded, with RPM-controlled playback and a brief gear-change volume interruption. See `web/audio/CREDITS.md` for source, license and processing. **The source does not verify Mk1 generation.** The game identifies this limitation in the garage; the synthesized fallback remains for failed audio loading. Authentic Mk1 idle/load/deceleration sample sets remain pending.
 
 `npm test` covers manual/auto gating, smooth staging, launch outcomes, limiter/shift behavior, the narrow shift boundaries and audio routing, alongside frame-rate invariance and scenery clearance. No on-device FPS or audio audition is claimed by these automated checks.
+
+## Dry engine sound, wheel axles, trim and bottom instruments (v0.8)
+
+The short Golf GTI pass-by loop is no longer the default because its repeating ambient character sounded hollow. The Golf now uses original dry inline-four synthesis with a quieter wind layer and existing gear-change cut. This is a synthesized substitute, not an authentic Mk1 recording. The previous CC0 source remains available for optional recorded profiles and its credits are retained.
+
+Imported wheels now get a centred spin pivot and an axle inferred from transformed tyre vertices, preserving fitted camber/toe and mesh orientation. This replaces rotation about an arbitrary GLB origin/local Z and removes the previous blanket pivot inset. The included GLB's separately exported tyre/spoke/tread meshes are collected into four assemblies. Unsupported wheel names remain static rather than rotating unrelated body geometry.
+
+Exterior bumper/moulding parts receive satin black trim materials. Imports without separate trim get narrow bumper and door moulding strips anchored to surface ray hits, while body paint remains customizable. Matching RPM/km/h dials, digital speed and gear now occupy a bottom instrument binnacle, leaving the middle road view open.
+
+Validation: npm test includes rotated/off-centre wheel fitment and full-rotation axle checks, clone metadata, all four included wheel assemblies, body-paint preservation and dry waveform signal checks. A DOM integration check verifies both bottom dials and that lower speed/gear match race telemetry through launch/driving. Real-phone audio audition, visual inspection of the user's device-local model and phone FPS remain pending.

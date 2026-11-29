@@ -1,16 +1,24 @@
-// Real CC0 Golf GTI loop with an explicitly synthetic fallback; see audio/CREDITS.md.
+import { dryInlineFourWave } from "./engineWave.js";
+// Dry synthesis by default; optional licensed recordings remain supported.
 export class RaceAudio {
   constructor(){this.ctx=null;this.muted=false;this.osc=null;this.gain=null;this.lastPitch=1100;this.windGain=null;this.sample=null;this.sampleSource=null;this.sampleGain=null;this.profile=null;this.shiftUntil=0;}
   setProfile(profile){
-    if(this.profile?.url===profile?.url)return;
+    if(this.profile&&this.profile.url===profile?.url&&this.profile.mode===profile?.mode)return;
     this.profile=profile;this.sample=null;this.sampleSource?.stop();this.sampleSource=null;
     if(this.ctx)this.loadSample();
   }
   async loadSample(){
-    const profile=this.profile;if(!profile?.url||!this.ctx)return;
+    const profile=this.profile;if(!profile||!this.ctx)return;
     try{
-      const response=await fetch(profile.url);if(!response.ok)throw new Error('Engine recording unavailable');
-      const buffer=await this.ctx.decodeAudioData(await response.arrayBuffer());
+      let buffer;
+      if(profile.mode==='dry-inline-four'){
+        const wave=dryInlineFourWave(this.ctx.sampleRate,profile.baseRpm||3000);
+        buffer=this.ctx.createBuffer(1,wave.length,this.ctx.sampleRate);buffer.getChannelData(0).set(wave);
+      }else{
+        if(!profile.url)return;
+        const response=await fetch(profile.url);if(!response.ok)throw new Error('Engine recording unavailable');
+        buffer=await this.ctx.decodeAudioData(await response.arrayBuffer());
+      }
       if(this.profile!==profile)return;
       this.sample=buffer;const source=this.ctx.createBufferSource();source.buffer=buffer;source.loop=true;
       this.sampleGain=this.ctx.createGain();this.sampleGain.gain.value=0;
@@ -53,7 +61,7 @@ export class RaceAudio {
     }
     this.osc.frequency.setTargetAtTime(Math.max(40,rpm/42),now,.07);
     this.gain.gain.setTargetAtTime(this.sampleSource?0:level,now,.025);
-    this.windGain?.gain.setTargetAtTime(active&&!this.muted?Math.min(.018,(speed/60)**2*.018):0,now,.15);
+    this.windGain?.gain.setTargetAtTime(active&&!this.muted?Math.min(.005,(speed/60)**2*.005):0,now,.15);
   }
   chirp(perfect){
     if(!this.ctx||this.muted)return;

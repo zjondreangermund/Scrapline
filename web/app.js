@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { vehicleProfile,readGearbox,canAutoShift } from "./vehicles.js";
+import { rigWheels,installBlackTrim } from "./carDetails.js";
 import { DragRace } from "./race.js";
 
 import { batchStaticScenery } from "./staticBatching.js";
@@ -157,6 +158,7 @@ function setModel(model,title,custom) {
   const center = bounds.getCenter(new THREE.Vector3());
   currentCar.position.set(-center.x,-bounds.min.y,-center.z);
   if(custom&&!hasCabin(currentCar))installInterior(currentCar);
+  installBlackTrim(currentCar);rigWheels(currentCar);
   importedUserFile = custom;
   if(race && race.phase!=="garage") race.exit();
   modelTag.textContent=title;
