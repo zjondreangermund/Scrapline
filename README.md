@@ -145,3 +145,7 @@ One tyre-feedback event now drives squeal duration, visible driven-wheel spin an
 The dry engine waveform gains a modest richer exhaust harmonic/gain mix for more roar. It is still synthesis, not authenticated recorded Mk1 audio.
 
 Validation: the full test suite covers displayed-green latency, launch pedal detent, perfect/late grip-to-audio/smoke linkage, power/gear thresholds, tyre envelope attack and stop, and driven-axle smoke. A DOM integration check exercises the actual pedal → rendered-green → launch/shift feedback path and a late launch with smoke. Phone audio audition and GPU performance remain pending. See docs/ASSET_CANDIDATES.md for the user-referenced Sketchfab Golf, which is not installed.
+
+## Expanded garage (Alpha 0.19)
+
+The live browser garage now has eight selectable cars: Golf Mk1, Supra Mk4, BMW M3 E92, Porsche GT3 RS, BMW E39, BMW M4 F82, Skyline GT-R R33 and BMW E36. The four additions have optimized user-uploaded models, original model-inspired RPM/km/h gauges, manual gearboxes, per-car records/customization and labelled substitute recorded audio. Exact-generation sounds for the four additions remain pending. Rapid car switching can no longer start stale overlapping engine voices. See [additional fleet details and validation](docs/ADDITIONAL_FLEET.md).

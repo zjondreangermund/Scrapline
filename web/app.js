@@ -348,13 +348,17 @@ function updateGearbox(){
   $("gearbox-upgrade").hidden=["automatic","dsg"].includes(profile.factoryGearbox);
   $("audio-status").textContent=profile.audio?.label||"Synthesized engine fallback";
   const soundCredit={
+    'bmw-e39':['Substitute M3 sound: ikbenraar · CC BY 4.0 · edited','https://freesound.org/people/ikbenraar/sounds/415276/'],
+    'bmw-m4-f82':['Substitute turbo-six: editboy23 · CC0 · edited','https://freesound.org/people/editboy23/sounds/496171/'],
+    'skyline-r33':['Substitute turbo-six: editboy23 · CC0 · edited','https://freesound.org/people/editboy23/sounds/496171/'],
+    'bmw-e36':['Substitute six-cylinder: editboy23 · CC0 · edited','https://freesound.org/people/editboy23/sounds/496171/'],
     'golf-mk1':['Golf GTI sound: EverydaySounds · CC0 · RPM layers','https://freesound.org/people/EverydaySounds/sounds/268623/'],
     'supra-mk4':['Supra sound: editboy23 · CC0','https://freesound.org/people/editboy23/sounds/496171/'],
     'bmw-m3-e92':['M3 sound: ikbenraar · CC BY 4.0 · cropped and looped','https://freesound.org/people/ikbenraar/sounds/415276/'],
     'porsche-gt3-rs':['911 sound: jerry.berumen · CC BY 4.0; high layer: mmplisskin · CC0 · edited','https://freesound.org/people/jerry.berumen/sounds/772802/']
   }[profile.id];
   $('audio-credit').replaceChildren();
-  if(soundCredit){const link=document.createElement('a');link.href=soundCredit[1];link.textContent=soundCredit[0];link.target='_blank';link.rel='noopener';$('audio-credit').appendChild(link);if(['bmw-m3-e92','porsche-gt3-rs'].includes(profile.id)){const license=document.createElement('a');license.href='https://creativecommons.org/licenses/by/4.0/';license.textContent=' · License';license.target='_blank';license.rel='noopener';$('audio-credit').appendChild(license);}}
+  if(soundCredit){const link=document.createElement('a');link.href=soundCredit[1];link.textContent=soundCredit[0];link.target='_blank';link.rel='noopener';$('audio-credit').appendChild(link);if(['bmw-m3-e92','bmw-e39','porsche-gt3-rs'].includes(profile.id)){const license=document.createElement('a');license.href='https://creativecommons.org/licenses/by/4.0/';license.textContent=' · License';license.target='_blank';license.rel='noopener';$('audio-credit').appendChild(license);}}
 
   $("gearbox-status").textContent=equipped==='automatic-conversion'?'AUTO CONVERSION':profile.gearboxLabel||(canAutoShift(profile,equipped)?'AUTO GEARBOX FITTED':'5-SPEED MANUAL');
   $("gearbox-upgrade").textContent=equipped==='automatic-conversion'?'RESTORE MANUAL GEARBOX':'FIT AUTO CONVERSION';

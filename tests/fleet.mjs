@@ -19,7 +19,7 @@ for(const entry of VEHICLE_CATALOG.slice(1)){
  const p=vehicleProfile(entry.id),t=tuneVehicle(p.drivetrain);
  let count=0,triangles=0,maps=0,paints=0,bonnet=car.getObjectByName('Bonnet');
  car.traverse(o=>{if(o.isMesh){count++;triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;if(o.material.map)maps++;if(o.material.name==='BodyPaint')paints++;}});
- assert.ok(count<=110&&triangles<130000&&maps>0&&paints>0,{count,triangles,maps,paints});assert.ok(bonnet?.children.length);
+ assert.ok(count<=110&&triangles<130000&&(entry.id==='skyline-r33'?maps===0:maps>0)&&paints>0,{count,triangles,maps,paints});if(entry.bonnet!==false)assert.ok(bonnet?.children.length);else assert.equal(bonnet,undefined);
  const size=new THREE.Box3().setFromObject(car).getSize(new THREE.Vector3());car.scale.multiplyScalar(entry.length/Math.max(size.x,size.z));car.updateWorldMatrix(true,true);rigWheels(car);groundVehicle(car,.06);
  const wheels=[];car.traverse(o=>{if(o.name.startsWith('WheelSpin_'))wheels.push(o)});assert.equal(wheels.length,4,entry.id+' wheel count');
  const positions=wheels.map(w=>w.getWorldPosition(new THREE.Vector3()));assert.equal(positions.filter(v=>v.x<0).length,2);assert.equal(positions.filter(v=>v.x>0).length,2);
@@ -41,7 +41,7 @@ for(const entry of VEHICLE_CATALOG.slice(1)){
  // Every configured gear, including 6 and 7, must be reachable and finite.
  v.shiftBlend=0;v.started=true;while(v.gear<t.gears.length-1){v.rpm=(p.shift.min+p.shift.max)/2;assert.equal(shift(v,true,p.shift.min,p.shift.max,p.traction),'perfect');v.shiftBlend=0;}
  assert.equal(shift(v,true),'max');assert.ok(Number.isFinite(v.rpm));
- const d=Object.create(DragRace.prototype);d.profile=p;assert.ok(d.bestKey().endsWith(entry.id));
+ const d=Object.create(DragRace.prototype);d.profile=p;assert.equal(d.drivenWheels(wheels).size,entry.id==='skyline-r33'?4:2);assert.ok(d.bestKey().endsWith(entry.id));
  const wav=readFileSync('.'+p.audio.url);assert.equal(wav.toString('ascii',0,4),'RIFF');const start=wav.indexOf(Buffer.from('data'));const frames=wav.subarray(start+8);let peak=0,energy=0;for(let i=0;i<frames.length;i+=2){const x=frames.readInt16LE(i)/32768;peak=Math.max(peak,Math.abs(x));energy+=x*x;}assert.ok(peak<.9&&Math.sqrt(energy/(frames.length/2))>.1);assert.ok(Math.abs(frames.readInt16LE(0)-frames.readInt16LE(frames.length-2))<16,'Engine loop clicks');
  const fallback=dryEngineWave(24000,p.audio);assert.ok(fallback.every(Number.isFinite));
  console.log('FLEET_MODEL_OK',entry.id,{count,triangles,maps,wheels:wheels.length,gears:t.gears.length-1});
