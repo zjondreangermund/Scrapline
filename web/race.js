@@ -5,7 +5,7 @@ import {drivingAudioProfile} from './drivingAudio.js';
 import {trimOpponentInterior} from "./racePerformance.js";
 import * as THREE from "three";
 import { decorateTrack3D, buildStripBuildings } from "./world.js";
-import { QUARTER_MILE, EIGHTH_MILE, raceDistance, PERFECT_SHIFT_MIN, PERFECT_SHIFT_MAX, newVehicle, beginLaunch, shift, advanceVehicle, advanceFreeRev, launchQuality, pedalThrottle, tuneVehicle, brakeRunout, advanceSteering } from "./racePhysics.js";
+import { QUARTER_MILE, LONG_RACE, raceDistance, PERFECT_SHIFT_MIN, PERFECT_SHIFT_MAX, newVehicle, beginLaunch, shift, advanceVehicle, advanceFreeRev, launchQuality, pedalThrottle, tuneVehicle, brakeRunout, advanceSteering } from "./racePhysics.js";
 import { launchLampState } from "./launchLights.js";
 import { spinWheel,groundVehicle } from "./carDetails.js";
 import { RaceClock } from "./raceClock.js";
@@ -59,13 +59,13 @@ export class DragRace {
     const metal=new THREE.MeshStandardMaterial({color:0x566b77,roughness:.62,metalness:.42});
     const far=106;
     const courseZ=4-QUARTER_MILE*METERS_TO_WORLD;
-    const earth=this.object(new THREE.PlaneGeometry(800,1100),grass,0,-.02,-340);earth.rotation.x=-Math.PI/2;
-    const road=this.object(new THREE.PlaneGeometry(12,740),asphalt,0,.02,-340);road.rotation.x=-Math.PI/2;
+    const earth=this.object(new THREE.PlaneGeometry(800,1500),grass,0,-.02,-600);earth.rotation.x=-Math.PI/2;
+    const road=this.object(new THREE.PlaneGeometry(12,1260),asphalt,0,.02,-600);road.rotation.x=-Math.PI/2;
     for(const x of [-5.65,0,5.65]){
-      const line=this.object(new THREE.PlaneGeometry(.1,740),x===0?gold:white,x,.065,-340);
+      const line=this.object(new THREE.PlaneGeometry(.1,1260),x===0?gold:white,x,.065,-600);
       line.rotation.x=-Math.PI/2;
     }
-    for(let z=5;z>-700;z-=10){
+    for(let z=5;z>-1220;z-=10){
       for(const x of [-2.8,2.8]){
         const marking=this.object(new THREE.PlaneGeometry(.12,3),white,x,.065,z);
         marking.rotation.x=-Math.PI/2;
@@ -80,8 +80,8 @@ export class DragRace {
     }
     // Barriers and visible roadside motion cues.
     for(const x of [-6.2,6.2]){
-      this.object(new THREE.BoxGeometry(.17,.2,740),silver,x,.52,-340);
-      for(let z=8;z>-700;z-=6)
+      this.object(new THREE.BoxGeometry(.17,.2,1260),silver,x,.52,-600);
+      for(let z=8;z>-1220;z-=6)
         this.object(new THREE.BoxGeometry(.14,.88,.14),metal,x,.44,z);
     }
     this.treeBulbs=[];
@@ -122,15 +122,15 @@ export class DragRace {
       tachHint:"shift-hint",mute:"sound-toggle",zoom:"camera-zoom",height:"camera-height",cameraLock:"camera-lock",robot:"launch-robot",compactTimer:"compact-race-timer"})){
       this.ui[key]=$(id);
     }
-    const quarter=$('distance-quarter'),eighth=$('distance-eighth'),distanceChoice=$('race-distance-choice');
+    const quarter=$('distance-quarter'),long=$('distance-long'),distanceChoice=$('race-distance-choice');
     const chooseDistance=value=>{
       if(!distanceChoice)return;
       distanceChoice.value=String(value);
       quarter?.setAttribute('aria-pressed',String(value===QUARTER_MILE));
-      eighth?.setAttribute('aria-pressed',String(value===EIGHTH_MILE));
+      long?.setAttribute('aria-pressed',String(value===LONG_RACE));
     };
     quarter?.addEventListener('click',()=>chooseDistance(QUARTER_MILE));
-    eighth?.addEventListener('click',()=>chooseDistance(EIGHTH_MILE));
+    long?.addEventListener('click',()=>chooseDistance(LONG_RACE));
     this.ui.raceBtn.addEventListener("click",()=>this.enter());
     this.ui.back.addEventListener("click",()=>this.exit());
     this.ui.reset.addEventListener("click",()=>this.enter());
@@ -251,8 +251,8 @@ export class DragRace {
     return p.length===2?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):0;
   }
   getBest(){try{return Number(localStorage.getItem(this.bestKey()))||0}catch{return 0}}
-  bestKey(){const key=this.raceDistance===EIGHTH_MILE?'scrapline-best-eighth-mile':'scrapline-best-quarter-mile';return this.profile.id==='golf-mk1'?key:key+'-'+this.profile.id;}
-  selectDistance(value){this.raceDistance=raceDistance(value);if(this.finishGate)this.finishGate.position.z=4-this.raceDistance*METERS_TO_WORLD;const label=this.raceDistance===EIGHTH_MILE?'⅛ MILE':'¼ MILE';for(const id of ['race-distance-title','best-distance-label']){const el=document.getElementById(id);if(el)el.textContent=label;}const total=document.getElementById('race-distance-total');if(total)total.textContent=String(Math.round(this.raceDistance));}
+  bestKey(){const key=this.raceDistance===LONG_RACE?'scrapline-best-800m':'scrapline-best-quarter-mile';return this.profile.id==='golf-mk1'?key:key+'-'+this.profile.id;}
+  selectDistance(value){this.raceDistance=raceDistance(value);if(this.finishGate)this.finishGate.position.z=4-this.raceDistance*METERS_TO_WORLD;const label=this.raceDistance===LONG_RACE?'800 M':'¼ MILE';for(const id of ['race-distance-title','best-distance-label']){const el=document.getElementById(id);if(el)el.textContent=label;}const total=document.getElementById('race-distance-total');if(total)total.textContent=String(Math.round(this.raceDistance));}
   renderBest(){this.ui.best.textContent=this.best?this.best.toFixed(2)+"s":"--.--"}
   saveBest(time) {
     if(this.best>0 && time>=this.best)return;
@@ -507,7 +507,7 @@ export class DragRace {
       }
     }
     const pDone=this.finishTime&&p.speed===0,aDone=this.aiFinishTime&&a.speed===0;
-    if(pDone&&aDone||pDone&&!this.aiFinishTime&&this.elapsed-this.finishTime>15||aDone&&!p.started&&this.elapsed-this.aiFinishTime>3)this.finish();
+    if(pDone&&aDone||pDone&&!this.aiFinishTime&&this.elapsed-this.finishTime>(this.raceDistance===LONG_RACE?25:15)||aDone&&!p.started&&this.elapsed-this.aiFinishTime>3)this.finish();
   }
   present(dt){
     const p=this.playerVehicle,a=this.aiVehicle;

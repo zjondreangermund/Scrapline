@@ -128,19 +128,19 @@ export function decorateGarage3D(scene) {
 
 export function decorateTrack3D(track) {
   const world=new THREE.Group();world.name="DragStrip3DWorld";track.add(world);
-  const tarmac=decalTexture("tarmac");tarmac.repeat.set(4,76);
+  const tarmac=decalTexture("tarmac");tarmac.repeat.set(4,130);
   const asphalt=new THREE.MeshStandardMaterial({map:tarmac,roughness:.92,metalness:.02,polygonOffset:true,polygonOffsetFactor:-2});
-  const surface=new THREE.Mesh(new THREE.PlaneGeometry(11.25,740),asphalt);
-  surface.rotation.x=-Math.PI/2;surface.position.set(0,.053,-340);world.add(surface);
+  const surface=new THREE.Mesh(new THREE.PlaneGeometry(11.25,1260),asphalt);
+  surface.rotation.x=-Math.PI/2;surface.position.set(0,.053,-600);world.add(surface);
   const grass=m("#51664c",.98), dry=m("#a29a70",1), steel=m("#a6b7c4",.4,.6),
     concrete=m("#9ea2a0",.9), dark=m("#19242a",.88), white=new THREE.MeshBasicMaterial({color:"#e3ecea"});
   for(const x of [-10,10]){
-    const verge=new THREE.Mesh(new THREE.PlaneGeometry(6,740),grass);
-    verge.rotation.x=-Math.PI/2;verge.position.set(x,.044,-340);world.add(verge);
-    const edge=new THREE.Mesh(new THREE.PlaneGeometry(.4,740),concrete);
-    edge.rotation.x=-Math.PI/2;edge.position.set(Math.sign(x)*5.95,.071,-340);world.add(edge);
-    const dirt=new THREE.Mesh(new THREE.PlaneGeometry(2.7,740),dry);
-    dirt.rotation.x=-Math.PI/2;dirt.position.set(Math.sign(x)*8.55,.045,-340);world.add(dirt);
+    const verge=new THREE.Mesh(new THREE.PlaneGeometry(6,1260),grass);
+    verge.rotation.x=-Math.PI/2;verge.position.set(x,.044,-600);world.add(verge);
+    const edge=new THREE.Mesh(new THREE.PlaneGeometry(.4,1260),concrete);
+    edge.rotation.x=-Math.PI/2;edge.position.set(Math.sign(x)*5.95,.071,-600);world.add(edge);
+    const dirt=new THREE.Mesh(new THREE.PlaneGeometry(2.7,1260),dry);
+    dirt.rotation.x=-Math.PI/2;dirt.position.set(Math.sign(x)*8.55,.045,-600);world.add(dirt);
     for(const z of [1,-11,-24,-37,-50,-63]){
       const banner=box(world,[.12,1.7,2.8],[Math.sign(x)*7.5,1.35,z],dark);
       banner.rotation.y=x>0?Math.PI/2:-Math.PI/2;
@@ -187,7 +187,7 @@ export function decorateTrack3D(track) {
     dummy.position.set(x,2.15,z);dummy.scale.set(.8+(i%3)*.08,.9+(i%4)*.07,.8);dummy.updateMatrix();canopies.setMatrixAt(i,dummy.matrix);
   }
   trunks.instanceMatrix.needsUpdate=true;canopies.instanceMatrix.needsUpdate=true;world.add(trunks,canopies);
-  // No backdrop terrain in the quarter-mile road corridor.
+  // No backdrop terrain in the race road corridor.
   return world;
 }
 
@@ -259,7 +259,7 @@ export function buildStripBuildings(track) {
   const asphalt=m("#465258",1,.05);
   for(let i=0;i<40;i++){
     const side=i%2===0?-1:1;
-    const z=6-Math.floor(i/2)*25;
+    const z=6-Math.floor(i/2)*48;
     const x=side*(21+(i%3)*2.3);
     const width=7+(i%3)*1.25;
     const depth=6+(i%4)*1.3;

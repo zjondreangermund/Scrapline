@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import {newVehicle,brakeRunout,advanceSteering,EIGHTH_MILE,QUARTER_MILE} from '../web/racePhysics.js';
+import {newVehicle,brakeRunout,advanceSteering,LONG_RACE,QUARTER_MILE} from '../web/racePhysics.js';
 import {RaceSimulation} from '../multiplayer/RaceSimulation.js';
 import {FinishReplay} from '../web/finishReplay.js';
 import {RivalAudio} from '../web/rivalAudio.js';
-for(const distance of [EIGHTH_MILE,QUARTER_MILE]){
+for(const distance of [LONG_RACE,QUARTER_MILE]){
  const sim=new RaceSimulation(distance);for(const id of ['a','b'])sim.add(id,{car:'golf-mk1'});
  sim.phase='running';sim.elapsed=10;
  for(const p of sim.players){p.vehicle.started=true;p.vehicle.speed=42;p.vehicle.distance=distance-.1;p.throttle=1;p.lastInput=0;}
@@ -20,3 +20,16 @@ const v=newVehicle();v.started=true;v.speed=35;for(let i=0;i<600;i++)advanceStee
 for(let i=0;i<1000;i++)brakeRunout(v,1/120);assert.equal(v.speed,0);assert.ok(v.distance>0);
 const owner={ctx:null,muted:false,pageActive:true};const voice=new RivalAudio(owner,{synthesis:{}});await voice.prepare();assert.equal(voice.ctx,owner.ctx);voice.clearEngine();
 console.log('FINISH_RUNOUT_OK fixed ET, braking, both distances, bounded steering, slow-motion history and shared audio context');
+
+// Complete the long course with actual server-driven physics, not a jump to the finish.
+const longRace=new RaceSimulation(LONG_RACE);
+for(const id of ['a','b'])longRace.add(id,{car:'golf-mk1',gearbox:'automatic-conversion'});
+longRace.ready('a');longRace.ready('b');
+let seq=0;
+for(let i=0;i<120*100&&longRace.phase!=='complete';i++){
+ if(i%6===0){seq++;for(const p of longRace.players)longRace.input(p.id,{seq,throttle:longRace.phase==='countdown'?.43:1,shift:longRace.phase==='running'&&!p.vehicle.started});}
+ longRace.step(1/120);
+}
+assert.equal(longRace.phase,'complete');assert.ok(longRace.players.every(p=>p.finish>0&&p.vehicle.distance>800&&p.vehicle.speed===0));
+assert.equal(longRace.snapshot().distance,800);
+assert.ok(longRace.players.every(p=>p.vehicle.distance<1234),'runout exceeds road');
