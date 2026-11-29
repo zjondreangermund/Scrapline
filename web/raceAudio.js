@@ -1,6 +1,6 @@
 // Small, original synthesized effects: no copyrighted audio assets or downloads.
 export class RaceAudio {
-  constructor(){this.ctx=null;this.muted=false;this.osc=null;this.gain=null;this.lastPitch=1100;}
+  constructor(){this.ctx=null;this.muted=false;this.osc=null;this.gain=null;this.lastPitch=1100;this.windGain=null;}
   unlock(){
     if(this.muted)return;
     const Ctor=window.AudioContext||window.webkitAudioContext;
@@ -13,15 +13,24 @@ export class RaceAudio {
         this.gain=this.ctx.createGain();this.gain.gain.value=.0001;
         this.osc.connect(filter);filter.connect(this.gain);this.gain.connect(this.ctx.destination);
         this.osc.start();
+        // Quiet airflow grows with road speed, independently of engine RPM.
+        const noise=this.ctx.createBuffer(1,this.ctx.sampleRate*2,this.ctx.sampleRate);
+        const samples=noise.getChannelData(0);let seed=2291;
+        for(let i=0;i<samples.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;samples[i]=seed/2147483648-1;}
+        const wind=this.ctx.createBufferSource();wind.buffer=noise;wind.loop=true;
+        const air=this.ctx.createBiquadFilter();air.type="lowpass";air.frequency.value=1500;
+        this.windGain=this.ctx.createGain();this.windGain.gain.value=0;
+        wind.connect(air);air.connect(this.windGain);this.windGain.connect(this.ctx.destination);wind.start();
       }
       this.ctx.resume();
     }catch(error){console.warn("Audio unavailable",error);this.muted=true;}
   }
-  tick(rpm,throttle,active){
+  tick(rpm,throttle,active,speed=0){
     if(!this.ctx||!this.osc||!this.gain)return;
     const now=this.ctx.currentTime, level=active&&!this.muted?.012+Math.min(1,throttle)*.024:0;
     this.osc.frequency.setTargetAtTime(Math.max(40,rpm/42),now,.07);
     this.gain.gain.setTargetAtTime(level,now,.06);
+    this.windGain?.gain.setTargetAtTime(active&&!this.muted?Math.min(.018,(speed/60)**2*.018):0,now,.15);
   }
   chirp(perfect){
     if(!this.ctx||this.muted)return;

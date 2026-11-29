@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { DragRace } from "./race.js";
-import { Reflector } from "three/addons/objects/Reflector.js";
+
+import { batchStaticScenery } from "./staticBatching.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { enhanceMaterials, decorateGarage3D, installInterior } from "./world.js";
 
@@ -20,6 +21,9 @@ const paints = [...document.querySelectorAll("[data-paint]")];
 const loader = new GLTFLoader();
 let renderer, scene, camera, controls, currentCar = null, bonnet = null, race = null;
 let garageObjects = [];
+const mobileDevice=matchMedia("(pointer:coarse)").matches;
+let resolutionScale=Math.min(devicePixelRatio||1,mobileDevice?1:1.5);
+let frameCost=0,qualityFrames=0,qualityStarted=0;
 let paintMaterials = [], wheelMaterials = [], lightPairs = [];
 let paintColor = "#dfded8", wheelDark = false, fourLights = true, bonnetOpen = false;
 let importedUserFile = false;
@@ -35,12 +39,12 @@ function setLoading(text) { loading.hidden = false; loading.style.display = "fle
 function clearLoading() { loading.style.display = "none"; }
 function init() {
   try {
-    renderer = new THREE.WebGLRenderer({antialias: window.innerWidth > 520, alpha: true, powerPreference: "high-performance"});
+    renderer = new THREE.WebGLRenderer({antialias: true, alpha: true, powerPreference: "high-performance"});
   } catch (e) {
     clearLoading(); $("unsupported").hidden = false; console.error(e); return false;
   }
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, window.innerWidth < 700 ? 1.35 : 1.8));
-  renderer.shadowMap.enabled = window.innerWidth >= 700;
+  renderer.setPixelRatio(resolutionScale);
+  renderer.shadowMap.enabled = false;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = .95;
@@ -65,7 +69,7 @@ function init() {
   scene.background = new THREE.Color("#090b12");
   scene.fog = new THREE.Fog("#090b12", 14, 32);
   camera = new THREE.PerspectiveCamera(window.innerWidth<700?44:36, 1, 0.03, 180);
-  camera.position.set(...(window.innerWidth<700?[7.9,2.5,6.8]:[6.3,1.9,5.6]));
+  camera.position.set(...(window.innerWidth<700?[8.6,1.9,7.4]:[6.3,1.6,5.6]));
   controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(0, window.innerWidth<700?.65:.75, 0);
   controls.enableDamping = true;
@@ -83,6 +87,7 @@ function init() {
   makeGarage();
   decorateGarage3D(scene);
   garageObjects = scene.children.slice(garageStart);
+  garageObjects.forEach(object=>{if(object.isGroup)batchStaticScenery(object);});
   race = new DragRace({scene,camera,controls,getCar:()=>currentCar,garageObjects,onNotice:message});
   const resize = () => {
     if (!renderer) return;
@@ -92,28 +97,34 @@ function init() {
   };
   window.addEventListener("resize", resize);
   resize();
-  let last = 0;
   let previousFrame = performance.now();
+  document.addEventListener("visibilitychange",()=>{previousFrame=performance.now();race?.clock.reset();});
   function frame(now) {
     requestAnimationFrame(frame);
-    if (document.hidden) { previousFrame = now; return; }
-    if (now - last < (window.innerWidth < 700 ? 33 : 16)) return;
-    const dt = Math.min((now - previousFrame)/1000,0.08);
-    previousFrame = now;
-    last = now;
+    const dt=Math.max(0,(now-previousFrame)/1000);previousFrame=now;
+    if(document.hidden)return;
     if (race) race.tick(dt);
-    if(!race || race.phase==="garage") controls.update();
+    if(!race || race.phase==="garage") controls.update(dt);
+    const start=performance.now();
     renderer.render(scene,camera);
+    // Reduce pixel work only after sustained slow frames, including GPU/CPU stalls.
+    frameCost+=Math.max(performance.now()-start,dt*1000);qualityFrames++;
+    if(!qualityStarted)qualityStarted=now;
+    if(now-qualityStarted>2500){
+      if(frameCost/qualityFrames>27&&resolutionScale>.75){
+        resolutionScale=Math.max(.75,resolutionScale-.15);
+        renderer.setPixelRatio(resolutionScale);resize();
+      }
+      frameCost=0;qualityFrames=0;qualityStarted=now;
+    }
   }
   requestAnimationFrame(frame);
   return true;
 }
 function makeGarage() {
-  // One planar reflection pass; bounded resolution keeps the garage affordable.
-  const floor=new Reflector(new THREE.PlaneGeometry(32,32),{
-    color:0x555866,textureWidth:window.innerWidth<700?256:512,
-    textureHeight:window.innerWidth<700?256:512,clipBias:.003
-  });
+  // Rough, environment-lit floor avoids a second full scene render on phones.
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(32,32),
+    new THREE.MeshStandardMaterial({color:0x16151c,roughness:.38,metalness:.22}));
   floor.rotation.x=-Math.PI/2;floor.position.y=-.035;scene.add(floor);
   // Soft contact shadow is transparent and mobile-friendly (no expensive shadow map required).
   const shadowCanvas=document.createElement("canvas");shadowCanvas.width=128;shadowCanvas.height=128;
@@ -129,6 +140,7 @@ function loadPrefs() {
   try {const p=JSON.parse(localStorage.getItem(key)||"{}");paintColor=p.paintColor||paintColor;wheelDark=!!p.wheelDark;fourLights=p.fourLights!==false;}catch(e){}
   paints.forEach(el=>el.classList.toggle("active",el.dataset.paint===paintColor));
 }
+function hasCabin(model){let found=false;model.traverse(o=>{if(/seat|interior|dashboard/i.test(o.name))found=true;});return found;}
 function setModel(model,title,custom) {
   if(currentCar) { scene.remove(currentCar); }
   currentCar = model;
@@ -143,11 +155,11 @@ function setModel(model,title,custom) {
   const bounds = new THREE.Box3().setFromObject(currentCar);
   const center = bounds.getCenter(new THREE.Vector3());
   currentCar.position.set(-center.x,-bounds.min.y,-center.z);
-  if(custom) installInterior(currentCar);
+  if(custom&&!hasCabin(currentCar))installInterior(currentCar);
   importedUserFile = custom;
   if(race && race.phase!=="garage") race.exit();
   modelTag.textContent=title;
-  modelNote.textContent=custom?"YOUR MODEL • SAVED ON THIS DEVICE":"ORIGINAL HATCHBACK • WORK IN PROGRESS";
+  modelNote.textContent=custom?"SAVED GOLF MODEL • GEOMETRY FROM YOUR FILE":"ORIGINAL HATCHBACK • WORK IN PROGRESS";
   setupParts();
   applyCustomization();
   controls.target.set(0,window.innerWidth<700?.65:.75,0);controls.update();
@@ -156,19 +168,21 @@ function setModel(model,title,custom) {
 function setupParts() {
   paintMaterials = [];wheelMaterials=[];lightPairs=[];bonnet=null;bonnetOpen=false;
   const paintsSeen = new Set(), wheelsSeen = new Set();
+  const materialCopies=new Map();
   currentCar.traverse(obj=>{
     if(!obj.isMesh)return;
     obj.frustumCulled = true;
     const mats = Array.isArray(obj.material)?obj.material:[obj.material];
     const changed = mats.map(m=>{
       if (!m) return m;
-      const copy = m.clone();
+      let copy=materialCopies.get(m);
+      if(!copy){copy=m.clone();materialCopies.set(m,copy);}
       const materialName=(m.name||"").toLowerCase();
       const objectName=obj.name.toLowerCase();
       const isPaint= /bodypaint|body.paint|carpaint/.test(materialName) || (importedUserFile && materialName==="metal");
       const isWheel= /alloy|wheelhub|wheelout/.test(materialName+" "+objectName);
-      if(isPaint && copy.color){paintMaterials.push(copy);paintsSeen.add(copy);}
-      if(isWheel && copy.color){wheelMaterials.push(copy);wheelsSeen.add(copy);}
+      if(isPaint && copy.color&&!paintsSeen.has(copy)){paintMaterials.push(copy);paintsSeen.add(copy);}
+      if(isWheel && copy.color&&!wheelsSeen.has(copy)){wheelMaterials.push(copy);wheelsSeen.add(copy);}
       return copy;
     });
     obj.material=Array.isArray(obj.material)?changed:changed[0];

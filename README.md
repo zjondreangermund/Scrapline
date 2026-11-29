@@ -85,3 +85,13 @@ A first step toward an original street-racing presentation: a dark studio with r
 The floor reflection renders an additional scene pass at 256² on narrow screens and 512² on wider screens. These are render-target limits, not measured performance guarantees. Phone GPU/FPS and heat checks are still required before visual milestone acceptance. Imported GLBs remain device-local and retain the existing naming requirements for paint and parts.
 
 Validation: JavaScript syntax/UI wiring smoke checks and race physics simulation pass. Corrected an existing smoke assertion to check the quarter-mile constant in its actual source module. Blender export succeeds. Interactive browser verification was blocked in the editing environment (missing Chromium executable; browser download denied; remote browser cannot reach the local server). Do not treat automated checks as visual acceptance.
+
+## Real-time racing and phone rendering fixes (v0.6)
+
+Race physics now runs at a fixed 120 Hz independently of rendering. Previously both the race and vehicle update clamped long frames to 50 ms, so slow devices discarded elapsed time and drove in slow motion. The new clock consumes visible frame time in small steps; switching tabs pauses the race without catch-up. GPU rendering is no longer deliberately capped to 30 FPS on narrow screens. A conservative pixel ratio and automatic resolution reductions respond to sustained slow frames.
+
+Track units now match the 4.15m normalized car: one metre of travel is one scene unit, with a full-size quarter-mile road, closer/lower chase camera and speed-dependent field of view/airflow. The previous 0.18 scene-units-per-metre scale reduced the visual movement to 18% of the indicated road speed.
+
+The mirror floor has been replaced with a rough environment-lit material, removing its extra scene render and oversized sharp duplicate car. Static geometry is combined by shared material; the full strip uses 64 drawable meshes (previous strip: 444), despite the longer road and additional distant buildings. Imported material copies are shared and a generated cabin is added only when recognizable cabin parts are absent.
+
+Run `npm ci && npm test`. Tests exercise actual race countdown/AI/finish simulation at 5–120 FPS and mixed 200/450ms frames, plus static batching bounds and scene drawables. These checks do not measure GPU FPS, real-phone heat, or visual quality. The saved Volkswagen in the user's screenshots is a device-local model and has not been replaced or geometrically rebuilt by this fix.
