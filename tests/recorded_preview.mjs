@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {RECORDED_BANKS} from '../web/recordedBanks.js';
+import {recordedSample} from '../web/recordedResampler.js';
+import {recordedTone} from '../web/recordedTone.js';
 import {RecordedEngine} from '../web/recordedEngineCore.js';
 import {RaceAudio} from '../web/raceAudio.js';
 import {vehicleProfile} from '../web/vehicles.js';
@@ -38,3 +40,13 @@ let resolve;const rapid=new RaceAudio();rapid.ctx={...ctx,audioWorklet:{addModul
 globalThis.fetch=originalFetch;delete globalThis.AudioWorkletNode;
 assert.equal(readFileSync('game/assets/audio/references/m4-original.mp3').length,4740576,'M4 reference was truncated again');
 console.log('RECORDED_PREVIEW_OK: real PCM, steady single-bank playback, variable blocks, recorded node wiring, shift/stop, module reuse and stale-load rejection');
+
+// Downsampling must suppress frequencies that would fold back as harsh aliases.
+function resampledEnergy(hz){const pcm=Float32Array.from({length:48000},(_,i)=>Math.sin(2*Math.PI*hz*i/48000));let sum=0;for(let i=0;i<16000;i++){const x=recordedSample(pcm,(i*3)%pcm.length,3);sum+=x*x;}return sum/16000;}
+const aliasDb=10*Math.log10(resampledEnergy(10000)/resampledEnergy(1000));
+assert.ok(aliasDb < -25,'high-rev alias rejection '+aliasDb);
+function toneEnergy(hz){const tone=recordedTone(48000);let sum=0;for(let i=0;i<48000;i++){const x=tone.tick(Math.sin(2*Math.PI*hz*i/48000));if(i>24000)sum+=x*x;}return sum/23999;}
+assert.ok(toneEnergy(30)<toneEnergy(1000)*.1,'sub-bass obscures engine');
+assert.ok(toneEnergy(4000)>toneEnergy(1000),'clarity shelf absent');
+assert.ok(toneEnergy(4000)<1,'excessive tone gain');
+console.log('RECORDED_CLARITY_OK alias rejection',aliasDb.toFixed(1),'dB');

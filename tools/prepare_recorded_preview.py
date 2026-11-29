@@ -13,7 +13,7 @@ banks={};manifest=[]
 for vid,name,cylinders,regions in configs:
  path=pathlib.Path('game/assets/audio/references',name+'-original.mp3');raw=subprocess.check_output(['ffmpeg','-v','error','-i',str(path),'-f','f32le','-ac','1','-ar',str(sr),'-']);a=np.frombuffer(raw,'<f4').astype(float)
  if name=='m4':assert len(a)/sr>200,'M4 source is truncated'
- filtered=sosfiltfilt(butter(4,[35,8000 if name=='golf' else 5000],fs=sr,btype='bandpass',output='sos'),a)
+ filtered=sosfiltfilt(butter(4,[35,10000],fs=sr,btype='bandpass',output='sos'),a)
  banks[vid]=[]
  for i,(start,duration,rpm) in enumerate(regions):
   n=round(sr*.012);begin=round(start*sr);length=round(duration*sr);head=filtered[begin:begin+n]
