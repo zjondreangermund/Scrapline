@@ -13,7 +13,7 @@
     <div class="vignette"></div>
     <header class="top">
       <div class="brand"><span class="brand-icon">S<span class="brand-bar">/</span></span><span><b>SCRAPLINE</b><small>BUILT AFTER DARK</small></span></div>
-      <div class="build-tag"><span class="live-dot"></span>PLAYABLE BUILD <span class="hide-narrow">• ALPHA 0.21</span></div>
+      <div class="build-tag"><span class="live-dot"></span>PLAYABLE BUILD <span class="hide-narrow">• ALPHA 0.22</span></div>
     </header>
     <div id="garage-ui"><div class="car-label"><span class="eyebrow">THE GARAGE / 001</span><h1 id="car-heading">GOLF <em>MK1</em></h1><p id="model-tag">Loading 3D model…</p><div id="vehicle-picker" class="vehicle-picker" role="group" aria-label="Choose your car"></div></div>
     <div class="view-controls" aria-label="Camera angles"><button data-view="front">FRONT</button><button data-view="side">SIDE</button><button data-view="rear">REAR</button><button data-view="top">TOP</button></div>
@@ -44,7 +44,7 @@
           <label>ZOOM <input type="range" id="camera-zoom" min="4" max="12" step=".5" value="6" aria-label="Race camera distance"></label>
           <label>HEIGHT <input type="range" id="camera-height" min="1.2" max="4.5" step=".1" value="1.7" aria-label="Race camera height"></label>
         </div>
-        <button id="camera-lock" class="camera-mode" type="button">SET CAMERA ✓</button>
+        <button id="camera-lock" aria-pressed="false" class="camera-mode" type="button">LOCK CAMERA</button>
       </div>
       <div id="launch-robot" class="launch-robot" role="status" aria-label="Red: stage" data-state="red"><i class="robot-red"></i><i class="robot-amber"></i><i class="robot-green"></i></div>
       <div class="race-signal" id="race-signal" data-signal="staging">STAGING</div>

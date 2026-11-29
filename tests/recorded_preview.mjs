@@ -54,3 +54,9 @@ console.log('RECORDED_CLARITY_OK alias rejection',aliasDb.toFixed(1),'dB');
 // New M4 banks keep loaded high revs near their prepared native pitch.
 const m4p=vehicleProfile('bmw-m4-f82'),m4engine=new RecordedEngine(48000,actual[m4p.id],6);
 for(let rpm=2400;rpm<=7600;rpm+=50){m4engine.active=m4engine.choose(rpm);assert.ok(rpm/actual[m4p.id][m4engine.active].baseRpm<1.4,'M4 high revs require excessive runtime speed-up');}
+
+// The race's M4 body EQ remains bounded across a full loaded RPM sweep.
+const {drivingAudioProfile}=await import('../web/drivingAudio.js');
+const m4tone=drivingAudioProfile(m4p).recordedTone,m4body=new RecordedEngine(48000,actual[m4p.id],6,m4tone);let bodyPeak=0;
+for(let i=0;i<48000*5;i+=128){const out=new Float32Array(128);m4body.render(out,850+(i/(48000*5))*6750,1,.42);for(const x of out){assert.ok(Number.isFinite(x));bodyPeak=Math.max(bodyPeak,Math.abs(x));}}
+assert.ok(bodyPeak<.65,'M4 body EQ clips');console.log('M4_BODY_EQ_OK peak',bodyPeak.toFixed(3));

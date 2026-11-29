@@ -3,8 +3,8 @@ import {recordedTone} from './recordedTone.js';
 // Playback of actual recorded PCM. One bank remains active at a steady RPM;
 // a second bank is audible only during a short, phase-aligned range transition.
 export class RecordedEngine{
- constructor(sampleRate,layers,cylinders=4){
-  this.sr=sampleRate;this.layers=layers;this.cylinders=cylinders;this.positions=new Float64Array(layers.length);this.active=0;this.previous=-1;this.fade=0;this.cooldown=0;this.rpm=850;this.load=0;this.level=0;this.phase=0;this.low=0;this.tone=recordedTone(sampleRate);
+ constructor(sampleRate,layers,cylinders=4,tone={}){
+  this.sr=sampleRate;this.layers=layers;this.cylinders=cylinders;this.positions=new Float64Array(layers.length);this.active=0;this.previous=-1;this.fade=0;this.cooldown=0;this.rpm=850;this.load=0;this.level=0;this.phase=0;this.low=0;this.tone=recordedTone(sampleRate,tone);this.outletHz=tone.outletHz??12000;
   this.rpmAlpha=1-Math.exp(-1/(sampleRate*.025));this.loadAlpha=1-Math.exp(-1/(sampleRate*.025));this.levelAlpha=1-Math.exp(-1/(sampleRate*.009));this.fadeFrames=Math.round(sampleRate*.025);
  }
  choose(rpm){
@@ -31,7 +31,7 @@ export class RecordedEngine{
    if(this.previous>=0){const u=Math.min(1,this.fade++/this.fadeFrames),w=u*u*(3-2*u);value=this.sample(this.previous,this.rpm)*(1-w)+value*w;if(u>=1)this.previous=-1;}
    if(this.cooldown>0)this.cooldown--;
    // A closed throttle softens the recording without manufacturing an engine tone.
-   const cutoff=Math.min(this.sr*.45,5000+this.load*7000),alpha=1-Math.exp(-2*Math.PI*cutoff/this.sr);this.low+=alpha*(value-this.low);
+   const cutoff=Math.min(this.sr*.45,this.outletHz,5000+this.load*7000),alpha=1-Math.exp(-2*Math.PI*cutoff/this.sr);this.low+=alpha*(value-this.low);
    output[i]=this.tone.tick(this.low)*this.level*(.55+.45*Math.sqrt(this.load));
   }
  }
