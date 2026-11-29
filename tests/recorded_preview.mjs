@@ -34,7 +34,7 @@ globalThis.AudioWorkletNode=class{constructor(ctx,name,options){assert.equal(nam
 let modules=0;const ctx={currentTime:1,destination:{},audioWorklet:{addModule(url){assert.ok(String(url).endsWith('recordedEngineWorklet.js'));modules++;return Promise.resolve()}},async decodeAudioData(bytes){const b=Buffer.from(bytes);let at=12;while(b.toString('ascii',at,at+4)!=='data')at+=8+b.readUInt32LE(at+4);const pcm=Float32Array.from({length:b.readUInt32LE(at+4)/2},(_,i)=>b.readInt16LE(at+8+i*2)/32768);return {sampleRate:24000,getChannelData:()=>pcm}}};
 const audio=new RaceAudio();audio.ctx=ctx;
 for(const [id,recordedBank] of Object.entries(RECORDED_BANKS)){const p=vehicleProfile(id);audio.setProfile({...p.audio,recordedBank});await audio.loadSample();assert.equal(audio.sample.recorded,true);assert.equal(audio.engineVoices.length,0);assert.equal(audio.synthNode.layers.length,recordedBank.length);audio.tick(p.shift.min,1,true);const node=audio.synthNode;audio.gearChange(p.shift.min,p.shift.min*.65);ctx.currentTime+=.06;audio.tick(p.shift.min*.65,1,true);assert.ok(node.parameters.get('rpm').value<p.shift.min);assert.ok(node.parameters.get('level').value<.42);audio.stop();assert.equal(node.parameters.get('level').value,0);}
-assert.equal(modules,1);assert.ok(nodes[0].closed&&nodes[0].disconnected);assert.equal(requests.length,7);
+assert.equal(modules,1);assert.ok(nodes[0].closed&&nodes[0].disconnected);assert.equal(requests.length,Object.values(RECORDED_BANKS).reduce((n,b)=>n+b.length,0));
 // Module-load races still obey the generation lease.
 let resolve;const rapid=new RaceAudio();rapid.ctx={...ctx,audioWorklet:{addModule:()=>new Promise(r=>{resolve=r})}};const a={...vehicleProfile().audio,recordedBank:RECORDED_BANKS['golf-mk1']},b={...vehicleProfile('bmw-m4-f82').audio,recordedBank:RECORDED_BANKS['bmw-m4-f82']};const count=nodes.length;rapid.setProfile(a);const first=rapid.loadSample();rapid.setProfile(b);const second=rapid.loadSample();rapid.setProfile(a);const last=rapid.loadSample();resolve();await Promise.all([first,second,last]);assert.equal(nodes.length,count+1);
 globalThis.fetch=originalFetch;delete globalThis.AudioWorkletNode;
@@ -50,3 +50,7 @@ assert.ok(toneEnergy(30)<toneEnergy(1000)*.1,'sub-bass obscures engine');
 assert.ok(toneEnergy(4000)>toneEnergy(1000),'clarity shelf absent');
 assert.ok(toneEnergy(4000)<1,'excessive tone gain');
 console.log('RECORDED_CLARITY_OK alias rejection',aliasDb.toFixed(1),'dB');
+
+// New M4 banks keep loaded high revs near their prepared native pitch.
+const m4p=vehicleProfile('bmw-m4-f82'),m4engine=new RecordedEngine(48000,actual[m4p.id],6);
+for(let rpm=2400;rpm<=7600;rpm+=50){m4engine.active=m4engine.choose(rpm);assert.ok(rpm/actual[m4p.id][m4engine.active].baseRpm<1.4,'M4 high revs require excessive runtime speed-up');}

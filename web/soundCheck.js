@@ -4,7 +4,7 @@ import {RaceAudio} from './raceAudio.js';
 import {VEHICLE_CATALOG} from './vehicleCatalog.js';
 import {vehicleProfile} from './vehicles.js';
 const $=id=>document.getElementById(id),audio=new RaceAudio(),recorded=document.body.dataset.mode==='recorded';
-function getProfile(id='golf-mk1'){const p=vehicleProfile(id);return recorded?{...p,audio:{...p.audio,synthesis:null,steady:null,recordedBank:RECORDED_BANKS[id]}}:p;}
+function getProfile(id='golf-mk1'){const p=vehicleProfile(id);return recorded?{...p,audio:{...p.audio,synthesis:null,steady:null,recordedBank:RECORDED_BANKS[id],gearClick:id==='golf-mk1'}}:p;}
 function readyText(){return recorded?'Recorded engine ready. Hold to rev.':audio.synthNode?'Engine ready. Hold to rev.':'Compatibility sound active on this browser.';}
 let profile=getProfile(),rpm=850,target=850,gear=1,running=false,holding=false,previous=performance.now(),selection=0,shiftLeft=0;
 for(const car of VEHICLE_CATALOG.filter(c=>!recorded||RECORDED_BANKS[c.id])){const option=document.createElement('option');option.value=car.id;option.textContent=car.title;$('car').append(option);}
@@ -27,7 +27,7 @@ $('shift').addEventListener('click',()=>{
  }else{const next=Math.max(850,rpm*.65);audio.gearChange(rpm,next,profile.factoryGearbox==='dsg');rpm=next;gear=gear%(profile.drivetrain?.gears.length-1||5)+1;}
  $('gear').textContent=gear;
 });
-$('reset-drive')?.addEventListener('click',()=>{holding=false;gear=1;shiftLeft=0;rpm=850;setTarget(850);$('gear').textContent=gear;$('rpm').textContent='850';audio.shiftState=null;$('status').textContent=running?readyText():'Ready when you are.';});
+$('reset-drive')?.addEventListener('click',()=>{holding=false;gear=1;shiftLeft=0;rpm=850;setTarget(850);$('gear').textContent=gear;$('rpm').textContent='850';audio.shiftState=null;audio.stopShiftClicks();$('status').textContent=running?readyText():'Ready when you are.';});
 $('target').addEventListener('input',()=>setTarget($('target').value));
 $('full-revs')?.addEventListener('click',()=>{holding=false;setTarget(target===profile.tach.redline?850:profile.tach.redline);$('status').textContent=target===850?readyText():'Full throttle toward '+target.toLocaleString()+' RPM. Change gear near the redline; tap FULL THROTTLE again to lift.';});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){selection++;stop();audio.setPageActive(false);}else audio.setPageActive(true);});

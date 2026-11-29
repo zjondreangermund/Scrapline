@@ -1,3 +1,4 @@
+import {gearClickPcm} from './gearClick.js';
 import {engineLayerMix,lockedEngineMix,shiftEnvelope} from "./engineMix.js";
 import {steadyEngineLoop} from "./engineLoop.js";
 import { dryEngineWave } from "./engineWave.js";
@@ -5,7 +6,7 @@ import { dryEngineWave } from "./engineWave.js";
 // compatibility fallback for browsers without AudioWorklet.
 const workletLoads=new WeakMap(),recordedWorkletLoads=new WeakMap();
 export class RaceAudio {
-  constructor(){this.ctx=null;this.synthNode=null;this.muted=false;this.osc=null;this.gain=null;this.lastPitch=1100;this.windGain=null;this.sample=null;this.sampleSource=null;this.sampleGain=null;this.profile=null;this.engineLoadVersion=0;this.engineVoices=[];this.engineFilter=null;this.engineBus=null;this.shiftState=null;this.lastThrottle=0;this.launchTone=null;this.shiftUntil=0;this.tyreVoices=new Set();this.tyreBuffer=null;this.tyreLoading=null;this.pageActive=true;this.ownerChannel=null;
+  constructor(){this.ctx=null;this.synthNode=null;this.muted=false;this.osc=null;this.gain=null;this.lastPitch=1100;this.windGain=null;this.sample=null;this.sampleSource=null;this.sampleGain=null;this.profile=null;this.engineLoadVersion=0;this.engineVoices=[];this.engineFilter=null;this.engineBus=null;this.shiftState=null;this.lastThrottle=0;this.launchTone=null;this.shiftUntil=0;this.shiftVoices=new Set();this.shiftClickBuffer=null;this.tyreVoices=new Set();this.tyreBuffer=null;this.tyreLoading=null;this.pageActive=true;this.ownerChannel=null;
     if(typeof window!=='undefined'&&typeof window.BroadcastChannel==='function'){
       this.ownerChannel=new window.BroadcastChannel('scrapline-engine-owner');
       this.ownerChannel.onmessage=e=>{if(e.data?.type==='claim')this.setPageActive(false);};
@@ -17,6 +18,7 @@ export class RaceAudio {
     if(this.ctx)this.loadSample();
   }
   clearEngine(){
+    this.stopShiftClicks();
     this.engineLoadVersion++;
     if(this.synthNode){this.synthNode.port.postMessage({type:"dispose"});this.synthNode.disconnect();this.synthNode.port.close();this.synthNode=null;}
     for(const voice of this.engineVoices){voice.source.stop();voice.source.disconnect();voice.gain.disconnect();}
@@ -98,6 +100,21 @@ export class RaceAudio {
   gearChange(from=null,to=null,fast=false){
     const now=this.ctx?.currentTime||0,duration=fast?.065:.14;
     this.shiftUntil=now+duration;this.shiftState={start:now,end:now+duration,from,to};
+    if(this.profile?.gearClick&&Number.isFinite(from)&&Number.isFinite(to)&&to<from)this.playShiftClick(duration);
+  }
+  playShiftClick(duration){
+    const ctx=this.ctx;if(!ctx||this.muted||!this.pageActive||ctx.state!=='running')return;
+    // The click belongs to gear engagement, just before torque returns.
+    const start=ctx.currentTime+duration*.6;
+    if(!this.shiftClickBuffer){const pcm=gearClickPcm(ctx.sampleRate);this.shiftClickBuffer=ctx.createBuffer(1,pcm.length,ctx.sampleRate);this.shiftClickBuffer.getChannelData(0).set(pcm);}
+    this.stopShiftClicks();
+    const source=ctx.createBufferSource(),gain=ctx.createGain();source.buffer=this.shiftClickBuffer;source.loop=false;gain.gain.value=.32;
+    source.connect(gain);gain.connect(ctx.destination);const voice={source,gain};this.shiftVoices.add(voice);
+    source.onended=()=>{this.shiftVoices.delete(voice);source.disconnect();gain.disconnect();};source.start(start);source.stop(start+this.shiftClickBuffer.duration);
+  }
+  stopShiftClicks(){
+    for(const voice of this.shiftVoices){try{voice.source.stop();}catch{}voice.source.disconnect();voice.gain.disconnect();}
+    this.shiftVoices.clear();
   }
   claimOwnership(){this.ownerChannel?.postMessage({type:'claim'});}
   setPageActive(active){
@@ -206,6 +223,7 @@ export class RaceAudio {
     source.start(start,.12);source.stop(start+duration+.01);
   }
   stop(){
+    this.stopShiftClicks();
     this.tick(1100,0,false);const now=this.ctx?.currentTime||0;
     for(const voice of this.tyreVoices){
       voice.gain.gain.cancelScheduledValues(now);voice.gain.gain.setTargetAtTime(0,now,.012);

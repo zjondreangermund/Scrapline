@@ -30,12 +30,32 @@ export const RECORDED_BANKS={
     },
     {
       "url": "/game/assets/audio/recorded-preview/m4-1.wav",
-      "baseRpm": 1900,
+      "baseRpm": 1600,
       "role": "load"
     },
     {
       "url": "/game/assets/audio/recorded-preview/m4-2.wav",
-      "baseRpm": 2350,
+      "baseRpm": 2400,
+      "role": "load"
+    },
+    {
+      "url": "/game/assets/audio/recorded-preview/m4-3.wav",
+      "baseRpm": 3400,
+      "role": "load"
+    },
+    {
+      "url": "/game/assets/audio/recorded-preview/m4-4.wav",
+      "baseRpm": 4600,
+      "role": "load"
+    },
+    {
+      "url": "/game/assets/audio/recorded-preview/m4-5.wav",
+      "baseRpm": 6000,
+      "role": "load"
+    },
+    {
+      "url": "/game/assets/audio/recorded-preview/m4-6.wav",
+      "baseRpm": 7600,
       "role": "load"
     }
   ]

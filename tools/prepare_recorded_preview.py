@@ -29,4 +29,7 @@ for vid,name,cylinders,regions in configs:
   banks[vid].append(dict(url='/'+str(dest),baseRpm=rpm,role='idle' if i==0 else 'load'))
   manifest.append(dict(vehicle=vid,path=str(dest),source=str(path),sourceSha256=hashlib.sha256(path.read_bytes()).hexdigest(),sourceStart=start,sourceEnd=end/sr,overlapFrames=n,gain=gain,seamCorrelation=best[2],baseRpm=rpm,frames=len(loop),rms=float(np.sqrt(np.mean(loop*loop))),peak=float(max(abs(loop)))))
 pathlib.Path('web/recordedBanks.js').write_text('// Real PCM from the user-approved references; estimated RPM calibration.\nexport const RECORDED_BANKS='+json.dumps(banks,indent=2)+';\n')
-root.joinpath('provenance.json').write_text(json.dumps(manifest,indent=2)+'\n');print(json.dumps(manifest,indent=2))
+root.joinpath('provenance.json').write_text(json.dumps(manifest,indent=2)+'\n')
+# M4 uses drift-corrected, formant-preserved banks; keep this the full rebuild entry point.
+subprocess.run(['python','tools/prepare_m4_recording.py'],check=True)
+print(root.joinpath('provenance.json').read_text())
