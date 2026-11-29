@@ -1,7 +1,3 @@
-import {RECORDED_BANKS} from './recordedBanks.js';
-export function drivingAudioProfile(profile){
- const turbo=['supra-mk4','skyline-r33','bmw-m4-f82'].includes(profile.id);
- const bank=RECORDED_BANKS[profile.id];
- return {...profile.audio,shiftStyle:'race',turboRelease:turbo,
-  ...(bank?{synthesis:null,steady:null,recordedBank:bank}:{})};
-}
+// Restore the exact race profile selection used before challenger audio.
+// The standalone recording comparison keeps its own explicit profile overrides.
+export function drivingAudioProfile(profile){return profile.audio;}
