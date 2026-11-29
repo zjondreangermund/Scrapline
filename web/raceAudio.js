@@ -1,9 +1,11 @@
 import {engineLayerMix,lockedEngineMix,shiftEnvelope} from "./engineMix.js";
 import {steadyEngineLoop} from "./engineLoop.js";
 import { dryEngineWave } from "./engineWave.js";
-// Dry synthesis by default; optional licensed recordings remain supported.
+// Original combustion audio runs on the audio thread. Legacy recordings are a
+// compatibility fallback for browsers without AudioWorklet.
+const workletLoads=new WeakMap();
 export class RaceAudio {
-  constructor(){this.ctx=null;this.muted=false;this.osc=null;this.gain=null;this.lastPitch=1100;this.windGain=null;this.sample=null;this.sampleSource=null;this.sampleGain=null;this.profile=null;this.engineLoadVersion=0;this.engineVoices=[];this.engineFilter=null;this.engineBus=null;this.shiftState=null;this.lastThrottle=0;this.launchTone=null;this.shiftUntil=0;this.tyreVoices=new Set();this.tyreBuffer=null;this.tyreLoading=null;this.pageActive=true;this.ownerChannel=null;
+  constructor(){this.ctx=null;this.synthNode=null;this.muted=false;this.osc=null;this.gain=null;this.lastPitch=1100;this.windGain=null;this.sample=null;this.sampleSource=null;this.sampleGain=null;this.profile=null;this.engineLoadVersion=0;this.engineVoices=[];this.engineFilter=null;this.engineBus=null;this.shiftState=null;this.lastThrottle=0;this.launchTone=null;this.shiftUntil=0;this.tyreVoices=new Set();this.tyreBuffer=null;this.tyreLoading=null;this.pageActive=true;this.ownerChannel=null;
     if(typeof window!=='undefined'&&typeof window.BroadcastChannel==='function'){
       this.ownerChannel=new window.BroadcastChannel('scrapline-engine-owner');
       this.ownerChannel.onmessage=e=>{if(e.data?.type==='claim')this.setPageActive(false);};
@@ -16,6 +18,7 @@ export class RaceAudio {
   }
   clearEngine(){
     this.engineLoadVersion++;
+    if(this.synthNode){this.synthNode.port.postMessage({type:"dispose"});this.synthNode.disconnect();this.synthNode.port.close();this.synthNode=null;}
     for(const voice of this.engineVoices){voice.source.stop();voice.source.disconnect();voice.gain.disconnect();}
     this.engineVoices=[];this.engineFilter?.disconnect();this.engineBus?.disconnect();
     this.engineFilter=null;this.engineBus=null;this.sampleSource=null;this.sampleGain=null;
@@ -23,7 +26,21 @@ export class RaceAudio {
   loadSample(){
     if(!this.profile||!this.ctx)return Promise.resolve();
     if(this.sampleLoading)return this.sampleLoading;
-    this.sampleLoading=this.loadEngineProfile(this.profile);return this.sampleLoading;
+    this.sampleLoading=this.profile.synthesis&&this.ctx.audioWorklet&&typeof AudioWorkletNode!=='undefined'?this.loadSynthProfile(this.profile):this.loadEngineProfile(this.profile);return this.sampleLoading;
+  }
+  async loadSynthProfile(profile){
+    const ctx=this.ctx,version=this.engineLoadVersion;
+    try{
+      let ready=workletLoads.get(ctx);
+      if(!ready){ready=ctx.audioWorklet.addModule(new URL('./combustionWorklet.js',import.meta.url));workletLoads.set(ctx,ready);ready.catch(()=>workletLoads.delete(ctx));}
+      await ready;
+      if(this.profile!==profile||this.ctx!==ctx||version!==this.engineLoadVersion)return;
+      const node=new AudioWorkletNode(ctx,'scrapline-combustion',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[1],processorOptions:{config:profile.synthesis}});
+      node.connect(ctx.destination);this.synthNode=node;this.sample={procedural:true};
+    }catch(error){
+      console.warn('Combustion worklet unavailable; compatibility sound active',error);
+      if(this.profile===profile&&this.ctx===ctx&&version===this.engineLoadVersion)return this.loadEngineProfile(profile);
+    }
   }
   async loadEngineProfile(profile){
     const version=this.engineLoadVersion,ctx=this.ctx,descriptors=profile.steady?[profile.steady]:profile.layers||[{url:profile.url,baseRpm:profile.baseRpm||3000}];
@@ -104,9 +121,17 @@ export class RaceAudio {
     }catch(error){console.warn("Audio unavailable",error);this.muted=true;}
   }
   tick(rpm,throttle,active,speed=0){
-    if(!this.ctx||!this.osc||!this.gain||!this.pageActive)return;
+    if(!this.ctx||!this.pageActive)return;
     const now=this.ctx.currentTime,live=active&&!this.muted;
     const shift=shiftEnvelope(now,this.shiftState),audibleRpm=shift.rpm??rpm;
+    if(this.synthNode){
+      this.synthNode.parameters.get('rpm').setTargetAtTime(Math.max(0,audibleRpm),now,.018);
+      this.synthNode.parameters.get('throttle').setTargetAtTime(Math.max(0,Math.min(1,throttle))*shift.torque,now,.012);
+      this.synthNode.parameters.get('level').setTargetAtTime(live?.42*shift.torque:0,now,live?.012:.005);
+      this.windGain?.gain.setTargetAtTime(live?Math.min(.004,(speed/60)**2*.004):0,now,.15);
+      this.lastPitch=rpm;this.lastThrottle=throttle;return;
+    }
+    if(!this.osc||!this.gain)return;
     if(this.engineVoices.length){
       const mix=this.profile?.steady?lockedEngineMix(audibleRpm,this.engineVoices,{weights:[1]}):this.launchTone?lockedEngineMix(audibleRpm,this.engineVoices,this.launchTone):engineLayerMix(audibleRpm,throttle,this.engineVoices);
       for(let i=0;i<this.engineVoices.length;i++){
