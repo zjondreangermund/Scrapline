@@ -174,13 +174,7 @@ export function decorateTrack3D(track) {
     dummy.position.set(x,2.15,z);dummy.scale.set(.8+(i%3)*.08,.9+(i%4)*.07,.8);dummy.updateMatrix();canopies.setMatrixAt(i,dummy.matrix);
   }
   trunks.instanceMatrix.needsUpdate=true;canopies.instanceMatrix.needsUpdate=true;world.add(trunks,canopies);
-  // Rounded distant ridgelines instead of obvious pyramid-shaped mountains.
-  for(let i=0;i<14;i++){
-    const x=-83+i*13;
-    const hill=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),m(i%2?"#72878a":"#889898",1));
-    hill.scale.set(12+(i%3)*3,4+(i%4)*1.4,9+(i%3));
-    hill.position.set(x,-.8,-118-(i%2)*8);world.add(hill);
-  }
+  // No backdrop terrain in the quarter-mile road corridor.
   return world;
 }
 

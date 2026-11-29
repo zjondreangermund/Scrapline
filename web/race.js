@@ -1,8 +1,10 @@
 import * as THREE from "three";
 import { decorateTrack3D, buildStripBuildings } from "./world.js";
-import { QUARTER_MILE, PERFECT_SHIFT_MIN, PERFECT_SHIFT_MAX, newVehicle, beginLaunch, shift, advanceVehicle } from "./racePhysics.js";
+import { QUARTER_MILE, PERFECT_SHIFT_MIN, PERFECT_SHIFT_MAX, newVehicle, beginLaunch, shift, advanceVehicle, advanceFreeRev, launchQuality } from "./racePhysics.js";
 import { RaceClock } from "./raceClock.js";
 import { batchStaticScenery } from "./staticBatching.js";
+import { vehicleProfile,canAutoShift,readGearbox } from "./vehicles.js";
+import { buildTachometer,rpmAngle } from "./tachometer.js";
 import { RaceAudio } from "./raceAudio.js";
 
 // One scene unit is one metre, matching the normalized 4.15m car.
@@ -21,7 +23,9 @@ export class DragRace {
     this.audio=new RaceAudio();
     this.phase="garage";
     this.throttle=false;
-    this.manual=false;
+    this.manual=true;
+    this.throttleValue=0;
+    this.profile=vehicleProfile();
     this.cameraMode="chase";
     this.cameraDistance=6.0;
     this.cameraHeight=1.7;
@@ -118,23 +122,25 @@ export class DragRace {
       if(event?.pointerId!=null && th.setPointerCapture)th.setPointerCapture(event.pointerId);
       this.audio.unlock();
       this.throttle=true;th.classList.add("pressed");
-      if(this.phase==="countdown")this.earlyThrottle=true;
-      else if(this.phase==="running"&&!this.playerVehicle.started){
-        const reaction=this.elapsed;
-        this.launch(reaction<=.28?"perfect":"late");
-      }
+      this.throttleValue=1;
+      this.pedalStartY=event?.clientY;
     };
-    const release=()=>{this.throttle=false;th.classList.remove("pressed")};
+    const release=()=>{this.throttle=false;this.throttleValue=0;th.classList.remove("pressed")};
+    th.addEventListener("pointermove",event=>{
+      if(!this.throttle||this.pedalStartY==null)return;
+      this.throttleValue=clamp(1+(this.pedalStartY-event.clientY)/100,0,1);
+    });
     th.addEventListener("pointerdown",press);
     th.addEventListener("pointerup",release);
     th.addEventListener("pointercancel",release);
     th.addEventListener("lostpointercapture",release);
     this.ui.shift.addEventListener("click",()=>this.shiftGear());
     this.ui.auto.addEventListener("change",e=>{
-      this.manual=!e.target.checked;this.ui.shift.disabled=!this.manual;
-      this.ui.shift.textContent=this.manual?"SHIFT ▲":"AUTO";
+      const equipped=readGearbox(this.profile,localStorage);
+      this.manual=!canAutoShift(this.profile,equipped)||!e.target.checked;
+      e.target.checked=!this.manual;this.updateShiftButton();
     });
-    this.ui.shift.disabled=true;
+    this.ui.shift.disabled=false;
     window.addEventListener("keydown",e=>{
       if(this.phase==="garage")return;
       if(["ArrowUp","Space"].includes(e.code)){
@@ -184,7 +190,12 @@ export class DragRace {
   enter() {
     const source=this.getCar();
     if(!source){this.notice("Choose a Golf first.");return;}
-    this.audio.unlock();
+    this.profile=vehicleProfile(source.userData.vehicleId||'golf-mk1');
+    const allowed=canAutoShift(this.profile,readGearbox(this.profile,localStorage));
+    this.manual=!allowed;this.ui.auto.checked=allowed;this.ui.auto.disabled=!allowed;
+    this.ui.auto.closest('label').hidden=!allowed;
+    this.dial=buildTachometer(document.querySelector('.tach-inner'),this.profile);
+    this.audio.setProfile(this.profile.audio);this.audio.unlock();
     this.clock.reset();
     if(this.player) {this.track.remove(this.player);this.track.remove(this.aiCar);}
     this.player=this.cloneCar(source,-2.85);
@@ -214,7 +225,7 @@ export class DragRace {
     this.playerVehicle=newVehicle(1);
     this.aiVehicle=newVehicle(.94+Math.random()*.10);
     this.aiDelay=.30+Math.random()*.28;
-    this.phase="countdown";this.countdown=3.2;this.elapsed=0;this.throttle=false;
+    this.phase="countdown";this.countdown=3.2;this.elapsed=0;this.throttle=false;this.throttleValue=0;
     this.earlyThrottle=false;this.finishTime=0;this.aiFinishTime=0;
     this.smoke.forEach(p=>this.track.remove(p.mesh));this.smoke=[];
     this.ui.throttle.classList.remove("pressed");
@@ -233,7 +244,8 @@ export class DragRace {
     this.treeBulbs.forEach(b=>b.material.emissive.set("#231509"));
     this.updateGauge(1100);
     this.frameCamera(.5,true);
-    this.notice("Press the throttle as GREEN appears for a perfect launch!");
+    this.updateShiftButton();
+    this.notice("Hold 3400–4000 RPM. On GREEN, tap LAUNCH. Drag down the pedal to hold revs.");
   }
   cloneCar(source,x){
     const car=new THREE.Group();
@@ -278,17 +290,30 @@ export class DragRace {
     this.audio.chirp(kind==="perfect");
     if(kind==="perfect"){this.showSignal("PERFECT LAUNCH!","go");}
     else if(kind==="spin"){this.showSignal("WHEELSPIN!","spin");}
+    else if(kind==="bog"){this.showSignal("LOW REVS","late");}
     else {this.showSignal("SLOW REACTION","late");}
-    this.notice(kind==="perfect"?"Perfect grip!":kind==="spin"?"Wheelspin — traction lost.":"Late launch.");
+    this.notice(kind==="perfect"?"Perfect grip!":kind==="spin"?"Wheelspin — revs too high.":kind==="bog"?"Low revs — engine bogged.":"Late launch.");
+    this.updateShiftButton();
     this.launchMessageUntil=this.elapsed+1.25;
   }
   showSignal(message,type) {
     this.ui.signal.textContent=message;this.ui.signal.dataset.signal=type;
     this.ui.signal.style.opacity="1";
   }
+  updateShiftButton(){
+    const waiting=!this.playerVehicle?.started;
+    this.ui.shift.textContent=waiting?'LAUNCH':this.manual?'SHIFT ▲':'AUTO';
+    this.ui.shift.disabled=waiting?this.phase!=="running":!this.manual;
+  }
   shiftGear(){
-    if(!this.manual||this.phase!=="running"||!this.playerVehicle.started)return;
-    const q=shift(this.playerVehicle,true);
+    if(this.phase!=="running")return;
+    if(!this.playerVehicle.started){
+      this.launch(launchQuality(this.playerVehicle.rpm,this.elapsed,this.profile));return;
+    }
+    if(!this.manual)return;
+    const q=shift(this.playerVehicle,true,this.profile.shift.min,this.profile.shift.max);
+    if(q==="busy")return;
+    if(q!=="max")this.audio.gearChange();
     if(q==="perfect"){
       this.showSignal("PERFECT SHIFT!","go");this.launchMessageUntil=this.elapsed+.75;
       this.notice("Perfect shift — boost!");
@@ -297,13 +322,18 @@ export class DragRace {
     }
   }
   updateGauge(rpm) {
-    const ratio=clamp(rpm/8000,0,1);
-    const angle=-128+ratio*256;
-    this.ui.tach.style.transform="translateX(-50%) rotate("+angle.toFixed(1)+"deg)";
+    const profile=this.profile||vehicleProfile();
+    const launch=!this.playerVehicle?.started;
+    const range=launch?profile.launch:profile.shift;
+    this.ui.tach.style.transform="translateX(-50%) rotate("+rpmAngle(rpm,profile.tach.maxRpm).toFixed(2)+"deg)";
     this.ui.tachReadout.textContent=(rpm/1000).toFixed(1);
-    const perfect=rpm>=PERFECT_SHIFT_MIN&&rpm<=PERFECT_SHIFT_MAX;
-    this.ui.tachHint.textContent=perfect?"PERFECT SHIFT":rpm>7000?"SHIFT NOW":rpm<2600?"BUILD REVS":"POWER BAND";
-    this.ui.tachHint.dataset.zone=perfect?"perfect":rpm>7000?"late":"normal";
+    if(this.bandMode!==launch){this.dial?.setBand(range.min,range.max);this.bandMode=launch;}
+    const perfect=rpm>=range.min&&rpm<=range.max;
+    this.ui.tachHint.textContent=launch?(perfect?'HOLD REVS · LAUNCH ON GREEN':rpm>range.max?'EASE THROTTLE':'BUILD LAUNCH REVS'):
+      perfect?'PERFECT SHIFT':rpm>range.max?'SHIFT NOW':'POWER BAND';
+    this.ui.tachHint.dataset.zone=perfect?'perfect':rpm>range.max?'late':'normal';
+    const legend=document.getElementById('tach-legend');
+    if(legend)legend.textContent=launch?'GREEN = LAUNCH REVS':'GREEN = PRECISE SHIFT';
   }
   makeSmoke(amount=1) {
     for(let j=0;j<amount;j++){
@@ -321,17 +351,19 @@ export class DragRace {
   simulate(dt){
     if(this.phase==="complete")return;
     if(this.phase==="countdown"){
+      advanceFreeRev(this.playerVehicle,dt,this.throttle?this.throttleValue:0);
       this.countdown-=dt;
       if(this.countdown<=0){
         this.phase="running";this.showSignal("GO!","go");
-        if(this.throttle)this.launch("spin");
+        this.updateShiftButton();
       }
       return;
     }
     this.elapsed+=dt;
     const p=this.playerVehicle,a=this.aiVehicle;
+    if(!p.started)advanceFreeRev(p,dt,this.throttle?this.throttleValue:0);
     if(p.started&&!this.finishTime){
-      advanceVehicle(p,dt,this.throttle?1:0,!this.manual);
+      advanceVehicle(p,dt,this.throttle?this.throttleValue:0,!this.manual);
       if(p.distance>=QUARTER_MILE){
         this.finishTime=this.elapsed-(p.distance-QUARTER_MILE)/Math.max(1,p.speed);
         p.distance=QUARTER_MILE;
@@ -339,7 +371,8 @@ export class DragRace {
     }
     if(this.elapsed>=this.aiDelay&&!a.started)beginLaunch(a,Math.random()<.23?"spin":"perfect");
     if(a.started&&!this.aiFinishTime){
-      advanceVehicle(a,dt,1,true);
+      if(a.rpm>=6450&&a.gear<5)shift(a,true,this.profile.shift.min,this.profile.shift.max);
+      advanceVehicle(a,dt,1,false);
       if(a.distance>=QUARTER_MILE){
         this.aiFinishTime=this.elapsed-(a.distance-QUARTER_MILE)/Math.max(1,a.speed);
         a.distance=QUARTER_MILE;
@@ -353,8 +386,8 @@ export class DragRace {
     if(this.phase==="countdown"){
       const n=Math.ceil(this.countdown);
       this.treeBulbs.forEach((bulb,i)=>bulb.material.emissive.set(i<3&&n<=3-i&&n>0?"#ffae18":"#27180d"));
-      const rpm=this.throttle?4500:1200;this.updateGauge(rpm);this.ui.rpm.textContent=String(rpm);
-      this.audio.tick(rpm,this.throttle?1:.1,true);
+      const rpm=p.rpm;this.updateGauge(rpm);this.ui.rpm.textContent=String(Math.round(rpm));
+      this.audio.tick(rpm,this.throttle?this.throttleValue:0,true);
       this.showSignal(n===4?"STAGE":String(Math.max(1,n)),"staging");this.frameCamera(dt);return;
     }
     this.treeBulbs[3].material.emissive.set("#21ff71");
@@ -374,13 +407,13 @@ export class DragRace {
       particle.mesh.material.opacity=Math.max(0,.25-particle.life*.2);
       if(particle.life>1.25){particle.mesh.removeFromParent();particle.mesh.geometry.dispose();particle.mesh.material.dispose();this.smoke.splice(i,1);}
     }
-    this.updateGauge(p.rpm);this.ui.rpm.textContent=String(Math.round(p.rpm));
+    this.updateShiftButton();this.updateGauge(p.rpm);this.ui.rpm.textContent=String(Math.round(p.rpm));
     this.ui.speed.textContent=String(Math.round(p.speed*3.6));this.ui.gear.textContent=String(p.gear);
     this.ui.timer.textContent=(this.finishTime||this.elapsed).toFixed(2);
     this.ui.distance.textContent=String(Math.floor(p.distance));
     this.ui.player.style.width=(p.distance/QUARTER_MILE*100).toFixed(2)+"%";
     this.ui.opponent.style.width=(a.distance/QUARTER_MILE*100).toFixed(2)+"%";
-    this.audio.tick(p.started?p.rpm:this.throttle?3500:1100,this.throttle?1:.2,this.phase!=="complete",p.speed);
+    this.audio.tick(p.rpm,this.throttle?this.throttleValue:0,this.phase!=="complete",p.speed);
     this.frameCamera(dt);
   }
   frameCamera(dt,teleport=false){

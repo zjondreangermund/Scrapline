@@ -2,16 +2,26 @@ import assert from 'node:assert/strict';
 import { RaceClock } from '../web/raceClock.js';
 import { DragRace } from '../web/race.js';
 import { beginLaunch,newVehicle } from '../web/racePhysics.js';
+import { vehicleProfile } from '../web/vehicles.js';
 
 // Exercise the actual race state machine (countdown, AI, finish interpolation),
 // substituting only presentation/audio/DOM. Low FPS must not slow simulation.
 function run(frames) {
   const race=Object.create(DragRace.prototype);
   Object.assign(race,{clock:new RaceClock(),phase:'countdown',countdown:3.2,
-    elapsed:0,throttle:true,manual:false,playerVehicle:newVehicle(),aiVehicle:newVehicle(),
+    elapsed:0,throttle:true,throttleValue:2600/6100,manual:true,profile:vehicleProfile(),playerVehicle:newVehicle(),aiVehicle:newVehicle(),
     aiDelay:.4,finishTime:0,aiFinishTime:0,presented:0,
-    showSignal(){},launch(kind){beginLaunch(this.playerVehicle,kind)},
+    showSignal(){},notice(){},audio:{gearChange(){}},ui:{shift:{}},launch(kind){beginLaunch(this.playerVehicle,kind)},
     present(){this.presented++},finish(){this.phase='complete'}});
+  // A deterministic manual driver releases the clutch on green and shifts at 6450 RPM.
+  const simulate=DragRace.prototype.simulate;
+  race.simulate=function(dt){
+    if(this.phase==='running'){
+      if(!this.playerVehicle.started){this.shiftGear();this.throttleValue=1;}
+      else if(this.playerVehicle.rpm>=6450)this.shiftGear();
+    }
+    simulate.call(this,dt);
+  };
   let wall=0,index=0;
   while(race.phase!=='complete'&&wall<40){
     const dt=frames[index++%frames.length];race.tick(dt);wall+=dt;

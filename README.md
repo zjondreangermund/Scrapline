@@ -95,3 +95,15 @@ Track units now match the 4.15m normalized car: one metre of travel is one scene
 The mirror floor has been replaced with a rough environment-lit material, removing its extra scene render and oversized sharp duplicate car. Static geometry is combined by shared material; the full strip uses 64 drawable meshes (previous strip: 444), despite the longer road and additional distant buildings. Imported material copies are shared and a generated cabin is added only when recognizable cabin parts are absent.
 
 Run `npm ci && npm test`. Tests exercise actual race countdown/AI/finish simulation at 5–120 FPS and mixed 200/450ms frames, plus static batching bounds and scene drawables. These checks do not measure GPU FPS, real-phone heat, or visual quality. The saved Volkswagen in the user's screenshots is a device-local model and has not been replaced or geometrically rebuilt by this fix.
+
+## Manual gearbox, launch control and vehicle dial (v0.7)
+
+The Golf starts with a five-speed manual. Its race auto toggle is hidden/disabled unless the selected vehicle has a factory DSG/automatic profile or an automatic conversion has been explicitly fitted in the garage. Conversion fitment is a local prototype upgrade with no currency charge; it is stored per vehicle. Unknown vehicle profiles default to manual. The AI now makes manual-driver shift decisions too.
+
+At staging, hold the pedal to raise revs continuously; drag down to reduce throttle and hold the green 3400–4000 RPM launch band. On green, tap **LAUNCH** (keyboard E/Shift) to release the clutch. The same button then changes to **SHIFT**. High revs cause spin, low revs bog, and a reaction beyond 250 ms loses a perfect launch. Needle movement follows engine inertia, including a short clutch engagement/shift RPM transition. The manual rev limiter prevents accelerating indefinitely in first gear. Perfect shifts require 6375–6525 RPM, a 150 RPM interval; the rendered band derives from the same profile values. The original SVG dial is Mk1-inspired rather than a photo-exact OEM reproduction. Vehicle profiles own the dial limits, bands and audio.
+
+The sphere-like backdrop hills intersecting the full-size road have been removed. A downward-triangle road-clearance regression covers both lanes and the centre for the whole quarter mile, excluding the overhead finish gantry. Garage controls are explicitly hidden while racing.
+
+A CC0 **real Golf GTI recording** replaces the oscillator when loaded, with RPM-controlled playback and a brief gear-change volume interruption. See `web/audio/CREDITS.md` for source, license and processing. **The source does not verify Mk1 generation.** The game identifies this limitation in the garage; the synthesized fallback remains for failed audio loading. Authentic Mk1 idle/load/deceleration sample sets remain pending.
+
+`npm test` covers manual/auto gating, smooth staging, launch outcomes, limiter/shift behavior, the narrow shift boundaries and audio routing, alongside frame-rate invariance and scenery clearance. No on-device FPS or audio audition is claimed by these automated checks.

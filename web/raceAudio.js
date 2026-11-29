@@ -1,6 +1,23 @@
-// Small, original synthesized effects: no copyrighted audio assets or downloads.
+// Real CC0 Golf GTI loop with an explicitly synthetic fallback; see audio/CREDITS.md.
 export class RaceAudio {
-  constructor(){this.ctx=null;this.muted=false;this.osc=null;this.gain=null;this.lastPitch=1100;this.windGain=null;}
+  constructor(){this.ctx=null;this.muted=false;this.osc=null;this.gain=null;this.lastPitch=1100;this.windGain=null;this.sample=null;this.sampleSource=null;this.sampleGain=null;this.profile=null;this.shiftUntil=0;}
+  setProfile(profile){
+    if(this.profile?.url===profile?.url)return;
+    this.profile=profile;this.sample=null;this.sampleSource?.stop();this.sampleSource=null;
+    if(this.ctx)this.loadSample();
+  }
+  async loadSample(){
+    const profile=this.profile;if(!profile?.url||!this.ctx)return;
+    try{
+      const response=await fetch(profile.url);if(!response.ok)throw new Error('Engine recording unavailable');
+      const buffer=await this.ctx.decodeAudioData(await response.arrayBuffer());
+      if(this.profile!==profile)return;
+      this.sample=buffer;const source=this.ctx.createBufferSource();source.buffer=buffer;source.loop=true;
+      this.sampleGain=this.ctx.createGain();this.sampleGain.gain.value=0;
+      source.connect(this.sampleGain);this.sampleGain.connect(this.ctx.destination);source.start();this.sampleSource=source;
+    }catch(error){console.warn('Engine recording unavailable; synthesized fallback active',error);}
+  }
+  gearChange(){this.shiftUntil=(this.ctx?.currentTime||0)+.11;}
   unlock(){
     if(this.muted)return;
     const Ctor=window.AudioContext||window.webkitAudioContext;
@@ -12,7 +29,7 @@ export class RaceAudio {
         const filter=this.ctx.createBiquadFilter();filter.type="lowpass";filter.frequency.value=450;
         this.gain=this.ctx.createGain();this.gain.gain.value=.0001;
         this.osc.connect(filter);filter.connect(this.gain);this.gain.connect(this.ctx.destination);
-        this.osc.start();
+        this.osc.start();this.loadSample();
         // Quiet airflow grows with road speed, independently of engine RPM.
         const noise=this.ctx.createBuffer(1,this.ctx.sampleRate*2,this.ctx.sampleRate);
         const samples=noise.getChannelData(0);let seed=2291;
@@ -27,9 +44,15 @@ export class RaceAudio {
   }
   tick(rpm,throttle,active,speed=0){
     if(!this.ctx||!this.osc||!this.gain)return;
-    const now=this.ctx.currentTime, level=active&&!this.muted?.012+Math.min(1,throttle)*.024:0;
+    const now=this.ctx.currentTime;
+    const live=active&&!this.muted,cut=now<this.shiftUntil?.18:1;
+    const level=live?(.012+Math.min(1,throttle)*.024)*cut:0;
+    if(this.sampleSource){
+      this.sampleSource.playbackRate.setTargetAtTime(Math.max(.35,rpm/(this.profile?.baseRpm||3000)),now,.025);
+      this.sampleGain.gain.setTargetAtTime(live?(.12+throttle*.14)*cut:0,now,.025);
+    }
     this.osc.frequency.setTargetAtTime(Math.max(40,rpm/42),now,.07);
-    this.gain.gain.setTargetAtTime(level,now,.06);
+    this.gain.gain.setTargetAtTime(this.sampleSource?0:level,now,.025);
     this.windGain?.gain.setTargetAtTime(active&&!this.muted?Math.min(.018,(speed/60)**2*.018):0,now,.15);
   }
   chirp(perfect){

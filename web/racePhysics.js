@@ -1,8 +1,8 @@
 // Scrapline tuned arcade physics: SI units (metres, seconds, m/s), no fake progress.
 export const QUARTER_MILE = 402.336;
 export const GEAR_TOP_KMH = [0, 53, 94, 138, 179, 228];
-export const PERFECT_SHIFT_MIN = 6050;
-export const PERFECT_SHIFT_MAX = 6750;
+export const PERFECT_SHIFT_MIN = 6375;
+export const PERFECT_SHIFT_MAX = 6525;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 export function engineRpm(speed, gear, throttle=1) {
@@ -14,32 +14,46 @@ export function newVehicle(power=1) {
   return {power, speed:0, distance:0, gear:1, rpm:1100, spinLeft:0,
     shiftPenalty:0, shiftBoost:0, launchBoost:0, started:false, launchKind:"", shiftQuality:""};
 }
+export function advanceFreeRev(v,dt,throttle){
+  const target=1100+Math.max(0,Math.min(1,throttle))*6100;
+  const rate=target>v.rpm?4200:3500;
+  v.rpm+=Math.max(-rate*dt,Math.min(rate*dt,target-v.rpm));
+  return v.rpm;
+}
+export function launchQuality(rpm,reaction,profile){
+  if(rpm>profile.launch.max)return 'spin';
+  if(rpm<profile.launch.min)return 'bog';
+  return reaction<=profile.launch.reaction?'perfect':'late';
+}
 export function beginLaunch(v, kind) {
+  v.launchRpm=v.rpm;v.launchAge=0;
   v.started=true;
   v.launchKind=kind;
   v.spinLeft=kind==="spin"?1.4:kind==="late"?.8:0;
   v.launchBoost=kind==="perfect"?1.15:0;
-  v.shiftPenalty=kind==="late"?.26:0;
+  v.shiftPenalty=kind==="bog"?.5:kind==="late"?.26:0;
 }
-export function shift(v, manual=false) {
+export function shift(v, manual=false, perfectMin=PERFECT_SHIFT_MIN, perfectMax=PERFECT_SHIFT_MAX) {
   if(!v.started || v.gear>=5)return "max";
+  if(v.shiftBlend>0)return "busy";
   const rpm=v.rpm;
   let quality="normal";
   if(manual) {
-    if(rpm>=PERFECT_SHIFT_MIN&&rpm<=PERFECT_SHIFT_MAX) {
+    if(rpm>=perfectMin&&rpm<=perfectMax) {
       quality="perfect";v.shiftBoost=0.85;v.shiftPenalty=.035;
     } else if(rpm<4000){quality="early";v.shiftPenalty=.45;}
     else if(rpm>7000){quality="late";v.shiftPenalty=.35;}
     else v.shiftPenalty=.15;
   } else v.shiftPenalty=.08;
+  v.shiftFromRpm=v.rpm;v.shiftBlend=.1;
   v.gear++;
   v.rpm=engineRpm(v.speed,v.gear);
   v.shiftQuality=quality;
   return quality;
 }
-export function advanceVehicle(v, dt, throttle, auto=true) {
+export function advanceVehicle(v, dt, throttle, auto=false) {
   dt=clamp(dt,0,0.05);
-  if (!v.started) {v.rpm=1100;return v;}
+  if (!v.started) {advanceFreeRev(v,dt,throttle);return v;}
   const kmh=v.speed*3.6;
   v.rpm=engineRpm(v.speed,v.gear,throttle);
   if(auto && v.rpm>=6600 && v.gear<5)shift(v,false);
@@ -47,6 +61,9 @@ export function advanceVehicle(v, dt, throttle, auto=true) {
   const powerCurve=clamp(1-.43*(kmh/225),.48,1);
   const gearDrive=[0,1.12,1.02,.96,.89,.83][v.gear];
   let acceleration=7.0*v.power*powerCurve*gearDrive*highRpmPenalty*clamp(throttle,0,1);
+  // The rev limiter must constrain road speed in the selected gear.
+  const coupledRpm=1100+(kmh/GEAR_TOP_KMH[v.gear])*5600;
+  acceleration*=clamp((7500-coupledRpm)/300,0,1);
   if(v.launchBoost>0)acceleration*=1.18;
   if(v.shiftBoost>0)acceleration*=1.15;
   if(v.spinLeft>0)acceleration*=.38;  // wheelspin sounds fast but goes nowhere
@@ -59,6 +76,12 @@ export function advanceVehicle(v, dt, throttle, auto=true) {
   v.launchBoost=Math.max(0,v.launchBoost-dt);
   v.shiftBoost=Math.max(0,v.shiftBoost-dt);
   v.shiftPenalty=Math.max(0,v.shiftPenalty-dt);
-  v.rpm=engineRpm(v.speed,v.gear,throttle);
+  v.launchAge=(v.launchAge||0)+dt;
+  v.shiftBlend=Math.max(0,(v.shiftBlend||0)-dt);
+  const roadRpm=engineRpm(v.speed,v.gear,throttle);
+  const launchMix=Math.max(0,1-v.launchAge/.35);
+  const shiftMix=(v.shiftBlend||0)/.1;
+  v.rpm=roadRpm+((v.shiftFromRpm||roadRpm)-roadRpm)*shiftMix;
+  if(launchMix>0)v.rpm=roadRpm+((v.launchRpm||roadRpm)-roadRpm)*launchMix;
   return v;
 }
