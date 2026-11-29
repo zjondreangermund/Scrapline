@@ -157,3 +157,7 @@ All eight cars now use one phase-stabilized, recording-derived engine tone throu
 ## Original combustion sound (Alpha 0.21)
 
 All eight cars now have original engine-layout-inspired sound generated on the audio thread, with per-car firing/bank patterns, exhaust/intake response, turbo air and shift cuts. This replaces the flattened loops as the default. No paid audio pack is required. [Sound check](https://scrapline-web-production.up.railway.app/sound-check.html) lets you rev and shift every car without the 3D scene. These are coded approximations; exact recording fidelity and phone sound/performance still require review. See [implementation and verification](docs/COMBUSTION_AUDIO.md).
+
+## Recorded Golf and M4 comparison
+
+[Try the playable real-recording comparison](https://scrapline-web-production.up.railway.app/recorded-drive.html): idle, held revving, lift-off and gear-change response for Golf and M4, using the accepted real references. This is a listening comparison before fleet rollout. The full M4 preview has also been recovered after the previous transfer was found truncated. See [source preparation, playback and validation](docs/RECORDED_DRIVE_PREVIEW.md).

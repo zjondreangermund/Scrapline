@@ -11,4 +11,9 @@ Two real recordings have now been acquired from the exact public preview URLs in
 
 The source pages identify Golf GTI and BMW M4 respectively. The Golf is not verified as Mk1; the M4 generation is not independently verified. The M4 page describes startup and revving near the end, so its player initially points to 170 seconds. Original WAV download availability is separate from these MP3 previews. CC0: https://creativecommons.org/publicdomain/zero/1.0/ . Credits and limitations appear on the page.
 
-FFprobe decodes both candidates: Golf 53.088 seconds / 1,224,576 bytes; M4 203.856 seconds / 2,646,016 bytes. Signal measurements or browser playback checks do not establish subjective approval. The next sound implementation should preserve the accepted real recording character and avoid claiming authenticity where model generation is unknown.
+FFprobe decodes both candidates: Golf 53.088 seconds / 1,224,576 bytes; M4 203.818 decoded seconds / 4,740,576 bytes. Signal measurements or browser playback checks do not establish subjective approval. The next sound implementation should preserve the accepted real recording character and avoid claiming authenticity where model generation is unknown.
+
+
+## M4 source recovery
+
+The first M4 transfer was incomplete at 2,646,016 bytes. Its MP3 header reported the full duration, but a complete decode stopped at 114.31 seconds. The full public preview has now been recovered and validated at 4,740,576 bytes and 203.818 decoded seconds. Its initial bytes exactly match the previously supplied/approved upload. User-uploaded files remain untouched. The actual final revs are now available for the recorded preview. Do not use header duration alone as a completeness check.

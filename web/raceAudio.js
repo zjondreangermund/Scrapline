@@ -3,7 +3,7 @@ import {steadyEngineLoop} from "./engineLoop.js";
 import { dryEngineWave } from "./engineWave.js";
 // Original combustion audio runs on the audio thread. Legacy recordings are a
 // compatibility fallback for browsers without AudioWorklet.
-const workletLoads=new WeakMap();
+const workletLoads=new WeakMap(),recordedWorkletLoads=new WeakMap();
 export class RaceAudio {
   constructor(){this.ctx=null;this.synthNode=null;this.muted=false;this.osc=null;this.gain=null;this.lastPitch=1100;this.windGain=null;this.sample=null;this.sampleSource=null;this.sampleGain=null;this.profile=null;this.engineLoadVersion=0;this.engineVoices=[];this.engineFilter=null;this.engineBus=null;this.shiftState=null;this.lastThrottle=0;this.launchTone=null;this.shiftUntil=0;this.tyreVoices=new Set();this.tyreBuffer=null;this.tyreLoading=null;this.pageActive=true;this.ownerChannel=null;
     if(typeof window!=='undefined'&&typeof window.BroadcastChannel==='function'){
@@ -26,7 +26,21 @@ export class RaceAudio {
   loadSample(){
     if(!this.profile||!this.ctx)return Promise.resolve();
     if(this.sampleLoading)return this.sampleLoading;
-    this.sampleLoading=this.profile.synthesis&&this.ctx.audioWorklet&&typeof AudioWorkletNode!=='undefined'?this.loadSynthProfile(this.profile):this.loadEngineProfile(this.profile);return this.sampleLoading;
+    this.sampleLoading=this.profile.recordedBank?this.loadRecordedProfile(this.profile):this.profile.synthesis&&this.ctx.audioWorklet&&typeof AudioWorkletNode!=='undefined'?this.loadSynthProfile(this.profile):this.loadEngineProfile(this.profile);return this.sampleLoading;
+  }
+  async loadRecordedProfile(profile){
+    const ctx=this.ctx,version=this.engineLoadVersion;
+    if(!ctx.audioWorklet||typeof AudioWorkletNode==='undefined')throw new Error('Recorded engine preview requires AudioWorklet');
+    let ready=recordedWorkletLoads.get(ctx);
+    if(!ready){ready=ctx.audioWorklet.addModule(new URL('./recordedEngineWorklet.js',import.meta.url));recordedWorkletLoads.set(ctx,ready);ready.catch(()=>recordedWorkletLoads.delete(ctx));}
+    const [layers]=await Promise.all([Promise.all(profile.recordedBank.map(async layer=>{
+      const response=await fetch(layer.url);if(!response.ok)throw new Error('Recorded engine range unavailable');
+      const buffer=await ctx.decodeAudioData(await response.arrayBuffer());
+      return {...layer,pcm:new Float32Array(buffer.getChannelData(0)),sampleRate:buffer.sampleRate};
+    })),ready]);
+    if(this.profile!==profile||this.ctx!==ctx||version!==this.engineLoadVersion)return;
+    const node=new AudioWorkletNode(ctx,'scrapline-recorded-engine',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[1],processorOptions:{layers,cylinders:profile.cylinders}});
+    node.connect(ctx.destination);this.synthNode=node;this.sample={recorded:true,worklet:true};
   }
   async loadSynthProfile(profile){
     const ctx=this.ctx,version=this.engineLoadVersion;
