@@ -13,7 +13,7 @@ for(const file of ["web/app.js","web/race.js","web/world.js","web/racePhysics.js
 for(const id of ["garage-ui","race-start","race-ui","camera-mode","tach-needle","tach-readout","shift-hint","camera-zoom","camera-height","sound-toggle","race-result","back-garage","reset-race","throttle","shift","speed-value","gear-value","rpm-value","race-timer","race-signal","player-progress","opponent-progress","distance-value","best-time","auto-shift"]){
   assert.ok(html.includes(`id="${id}"`),`Missing UI element ${id}`);
 }
-assert.match(app,/new DragRace\(/);
+assert.match(html,/id="distance-quarter"[^>]*aria-pressed="true"/);assert.match(html,/id="distance-eighth"[^>]*aria-pressed="false"/);const css=readFileSync("web/style.css","utf8");assert.match(css,/\.race-distance-choice button\{[^}]*pointer-events:auto/);assert.match(app,/new DragRace\(/);
 assert.match(app,/if\s*\(race\)\s*race.tick\(dt\)/);
 assert.match(physics,/QUARTER_MILE\s*=\s*402\.336/);
 assert.match(race,/localStorage\.setItem\(this\.bestKey\(\)/);

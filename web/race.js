@@ -122,6 +122,15 @@ export class DragRace {
       tachHint:"shift-hint",mute:"sound-toggle",zoom:"camera-zoom",height:"camera-height",cameraLock:"camera-lock",robot:"launch-robot",compactTimer:"compact-race-timer"})){
       this.ui[key]=$(id);
     }
+    const quarter=$('distance-quarter'),eighth=$('distance-eighth'),distanceChoice=$('race-distance-choice');
+    const chooseDistance=value=>{
+      if(!distanceChoice)return;
+      distanceChoice.value=String(value);
+      quarter?.setAttribute('aria-pressed',String(value===QUARTER_MILE));
+      eighth?.setAttribute('aria-pressed',String(value===EIGHTH_MILE));
+    };
+    quarter?.addEventListener('click',()=>chooseDistance(QUARTER_MILE));
+    eighth?.addEventListener('click',()=>chooseDistance(EIGHTH_MILE));
     this.ui.raceBtn.addEventListener("click",()=>this.enter());
     this.ui.back.addEventListener("click",()=>this.exit());
     this.ui.reset.addEventListener("click",()=>this.enter());
