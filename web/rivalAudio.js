@@ -1,0 +1,43 @@
+// The player's RaceAudio and its profile remain unchanged. A single quiet
+// opponent voice uses the same combustion processor on the player's context.
+import {gearClickPcm} from './gearClick.js';
+export class RivalAudio {
+ constructor(owner,profile){this.owner=owner;this.profile=profile;this.muted=false;this.pageActive=true;this.generation=0;this.shiftUntil=0;}
+ get ctx(){return this.owner.ctx;}
+ async prepare(){
+  const ctx=this.ctx;if(this.node||this.loading||!ctx?.audioWorklet||!this.profile?.synthesis||typeof AudioWorkletNode==='undefined')return;
+  const version=this.generation;this.loading=true;
+  try{
+   await this.owner.loadSample(); // primary registers the existing worklet
+   if(version!==this.generation||this.ctx!==ctx)return;
+   if(!this.owner.synthNode)await ctx.audioWorklet.addModule(new URL('./combustionWorklet.js',import.meta.url));
+   if(version!==this.generation)return;
+   const node=new AudioWorkletNode(ctx,'scrapline-combustion',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[1],processorOptions:{config:this.profile.synthesis}});
+   const gain=ctx.createGain();gain.gain.value=0;const pan=ctx.createStereoPanner?.();node.connect(gain);if(pan){gain.connect(pan);pan.connect(ctx.destination);pan.pan.value=.45;}else gain.connect(ctx.destination);
+   this.node=node;this.outputBus=gain;this.pan=pan;
+  }catch{ /* unsupported audio: keep the player engine, fail silently */ }
+  finally{this.loading=false;}
+ }
+ beginStaging(){this.shiftUntil=0;this.prepare();}
+ tick(rpm,throttle,active,speed=0,separation=0){
+  if(!this.node){if(active)this.prepare();return;}
+  const now=this.ctx.currentTime,live=active&&this.pageActive&&!this.muted&&!this.owner.muted&&this.owner.pageActive;
+  const torque=now<this.shiftUntil?.22:1;
+  const level=live?.42*torque:0;
+  this.node.parameters.get('rpm').setTargetAtTime(Math.max(0,rpm||0),now,.10);
+  this.node.parameters.get('throttle').setTargetAtTime(Math.max(0,Math.min(1,throttle||0))*torque,now,.08);
+  this.node.parameters.get('level').setTargetAtTime(level,now,.06);
+  this.outputBus.gain.setTargetAtTime(live?.22/(1+Math.abs(separation)/30):0,now,.22);
+ }
+ gearChange(){
+  if(!this.node||this.owner.muted||!this.owner.pageActive)return;
+  const ctx=this.ctx;this.shiftUntil=ctx.currentTime+.12;
+  if(this.click)return;
+  if(!this.clickBuffer){const pcm=gearClickPcm(ctx.sampleRate);this.clickBuffer=ctx.createBuffer(1,pcm.length,ctx.sampleRate);this.clickBuffer.getChannelData(0).set(pcm);}
+  const source=ctx.createBufferSource(),gain=ctx.createGain();source.buffer=this.clickBuffer;gain.gain.value=.045;source.connect(gain);gain.connect(this.outputBus);this.click=source;
+  source.onended=()=>{source.disconnect();gain.disconnect();if(this.click===source)this.click=null;};source.start();
+ }
+ tyreSqueal(){} // never duplicate the player's tyre/wind loops
+ stop(){if(this.node)this.tick(1100,0,false);}
+ clearEngine(){this.generation++;this.stop();if(this.click){try{this.click.stop();}catch{}this.click=null;}this.node?.port.postMessage({type:'dispose'});this.node?.disconnect();this.outputBus?.disconnect();this.pan?.disconnect();this.node=this.outputBus=this.pan=null;}
+}

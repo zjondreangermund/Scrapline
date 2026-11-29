@@ -101,3 +101,23 @@ export function advanceVehicle(v, dt, throttle, auto=false) {
   if(launchMix>0)v.rpm=roadRpm+((v.launchRpm||roadRpm)-roadRpm)*launchMix;
   return v;
 }
+
+// Separate timed crossing from physical braking. Never modify the recorded ET.
+export function brakeRunout(v,dt){
+  dt=Math.max(0,Math.min(.05,dt));const old=v.speed;
+  v.speed=Math.max(0,old-(8+.13*old)*dt);
+  if(v.speed<.025)v.speed=0;
+  v.distance+=(old+v.speed)*.5*dt;
+  v.rpm=engineRpm(v.speed,v.gear,0,v.tune);
+  v.tyreSpinLeft=0;v.smokeLeft=0;v.shiftBlend=0;
+  return v;
+}
+// Lane-contained lateral movement; steering cannot change longitudinal ET.
+export function advanceSteering(v,dt,input=0){
+  const steer=clamp(Number.isFinite(input)?input:0,-1,1);
+  const target=v.started&&v.speed>.5?steer*1.25:0;
+  v.lateralVelocity=(v.lateralVelocity||0)+(target-(v.lateralVelocity||0))*(1-Math.exp(-8*dt));
+  v.lateral=clamp((v.lateral||0)+v.lateralVelocity*dt,-1.25,1.25);
+  if(Math.abs(v.lateral)>=1.25&&Math.sign(v.lateralVelocity)===Math.sign(v.lateral))v.lateralVelocity=0;
+  return v;
+}

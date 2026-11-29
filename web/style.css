@@ -283,3 +283,5 @@
 /* Compact distance selector, native touch-friendly control. */
 .race-distance-choice{display:flex;align-items:center;justify-content:center;gap:.5rem;font-size:.72rem;font-weight:700;color:#dce3ec;}
 .race-distance-choice select{background:#15202c;color:#fff;border:1px solid #536477;border-radius:6px;padding:.35rem .5rem;font:inherit;}
+
+.steer-controls{display:flex;gap:6px;justify-content:center;pointer-events:auto}.steer-controls button{min-width:44px;min-height:38px;touch-action:none;user-select:none;background:#17202c;color:#fff;border:1px solid #657489;border-radius:7px;font-size:18px}.steer-controls button:active{background:#46576b}

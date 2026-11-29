@@ -1,9 +1,9 @@
-import {newVehicle,advanceVehicle,advanceFreeRev,shift,beginLaunch,launchQuality,raceDistance,QUARTER_MILE} from './racePhysics.js';
+import {newVehicle,advanceVehicle,advanceFreeRev,shift,beginLaunch,launchQuality,raceDistance,QUARTER_MILE,advanceSteering,brakeRunout} from './racePhysics.js';
 import {vehicleProfile,canAutoShift} from './vehicles.js';
 const STEP=1/120;
 export class PredictedCar{
- constructor(config,distance=QUARTER_MILE){this.distanceLimit=raceDistance(distance);this.config=config;this.profile=vehicleProfile(config.car);this.auto=canAutoShift(this.profile,config.gearbox);this.vehicle=newVehicle(this.profile.engine?.power||1,this.profile.drivetrain);this.frames=[];this.seq=0;this.throttle=0;this.action=false;this.remainder=0;this.offset=0;this.rpmOffset=0;this.lastDistance=0;this.paused=true;}
- command(seq,throttle,action=false){if(!Number.isInteger(seq))return;this.seq=seq;this.throttle=throttle;if(action)this.action={seq};}
+ constructor(config,distance=QUARTER_MILE){this.distanceLimit=raceDistance(distance);this.config=config;this.profile=vehicleProfile(config.car);this.auto=canAutoShift(this.profile,config.gearbox);this.vehicle=newVehicle(this.profile.engine?.power||1,this.profile.drivetrain);this.frames=[];this.seq=0;this.throttle=0;this.steer=0;this.action=false;this.remainder=0;this.offset=0;this.rpmOffset=0;this.lastDistance=0;this.paused=true;}
+ command(seq,throttle,action=false,steer=0){if(!Number.isInteger(seq))return;this.seq=seq;this.throttle=throttle;this.steer=steer;if(action)this.action={seq};}
  integrate(frame,notify){const v=this.vehicle,p=this.profile;let result=null;
   if(frame.action&&frame.phase==='running'){
    if(!v.started){beginLaunch(v,launchQuality(v.rpm,frame.elapsed,p),p.traction);result={type:'launch',gear:1};}
@@ -11,21 +11,21 @@ export class PredictedCar{
   }
   const gear=v.gear;if(frame.phase==='countdown')advanceFreeRev(v,STEP,frame.throttle);else if(frame.phase==='running')advanceVehicle(v,STEP,frame.throttle,this.auto);
   if(v.gear!==gear)result={type:'shift',gear:v.gear,from:v.shiftFromRpm,to:v.rpm};
-  v.distance=Math.min(this.distanceLimit,v.distance);if(result&&notify)notify(result);
+  if(frame.phase==='running')advanceSteering(v,STEP,frame.steer);v.distance=Math.min(this.distanceLimit,v.distance);if(result&&notify)notify(result);
  }
  reconcile(player,snapshot){const previousDistance=this.vehicle.distance,previousRpm=this.vehicle.rpm,previousGear=this.vehicle.gear,wasStarted=this.vehicle.started;
-  Object.assign(this.vehicle,player.vehicle);this.paused=snapshot.paused||player.restoring||!player.connected||player.dnf||player.finish!=null;
-  if(this.paused){this.throttle=0;this.action=false;this.seq=0;this.remainder=0;this.lastDistance=this.vehicle.distance;}
+  Object.assign(this.vehicle,player.vehicle);this.finished=player.finish!=null;this.paused=snapshot.paused||player.restoring||!player.connected||player.dnf||this.finished;
+  if(this.paused){this.throttle=0;this.steer=0;this.action=false;this.seq=0;this.remainder=0;this.lastDistance=this.vehicle.distance;}
   const ack=player.ack??player.seq;this.frames=this.paused?[]:this.frames.filter(f=>f.seq>ack).slice(-48).map(f=>f.action&&f.actionSeq<=ack?{...f,action:false}:f);
   for(const frame of this.frames)this.integrate(frame);
   if(!this.paused&&wasStarted&&this.vehicle.started)this.offset=Math.max(-3,Math.min(3,previousDistance+this.offset-this.vehicle.distance));else this.offset=0;
   this.rpmOffset=!this.paused&&previousGear===this.vehicle.gear?Math.max(-700,Math.min(700,previousRpm+this.rpmOffset-this.vehicle.rpm)):0;
  }
  advance(dt,phase,elapsed,notify){if(this.paused||!['running','countdown'].includes(phase))return this.vehicle;
-  this.remainder+=Math.min(.2,Math.max(0,dt));while(this.remainder+1e-9>=STEP){const f={seq:this.seq,throttle:this.throttle,action:!!this.action,actionSeq:this.action?.seq,phase,elapsed};this.action=false;this.integrate(f,notify);this.frames.push(f);if(this.frames.length>240)this.frames.shift();this.remainder-=STEP;}
+  this.remainder+=Math.min(.2,Math.max(0,dt));while(this.remainder+1e-9>=STEP){const f={seq:this.seq,throttle:this.throttle,steer:this.steer,action:!!this.action,actionSeq:this.action?.seq,phase,elapsed};this.action=false;this.integrate(f,notify);this.frames.push(f);if(this.frames.length>240)this.frames.shift();this.remainder-=STEP;}
   this.offset*=Math.exp(-dt*12);this.rpmOffset*=Math.exp(-dt*18);return this.vehicle;
  }
- distance(){const d=Math.max(0,Math.min(this.distanceLimit,this.vehicle.distance+this.offset));this.lastDistance=this.vehicle.started?Math.max(this.lastDistance,d):d;return this.lastDistance;}
+ distance(){if(this.finished)return this.vehicle.distance;const d=Math.max(0,Math.min(this.distanceLimit,this.vehicle.distance+this.offset));this.lastDistance=this.vehicle.started?Math.max(this.lastDistance,d):d;return this.lastDistance;}
  rpm(){return Math.max(this.vehicle.tune.idle,Math.min(this.vehicle.tune.limiter,this.vehicle.rpm+this.rpmOffset));}
  reset(){this.frames=[];this.action=false;this.remainder=0;this.offset=0;this.rpmOffset=0;this.lastDistance=0;}
 }
@@ -34,14 +34,14 @@ export class OpponentBuffer{
  push(player,snapshot,now){const time=snapshot.serverTime??snapshot.elapsed,previous=this.samples.at(-1);if(previous&&time<previous.time)return;
   if(previous){const variation=Math.abs((now-previous.at)-(time-previous.time));this.jitter+=.15*(Math.min(.2,variation)-this.jitter);}
   const measured=now-time;this.offsets.push(measured);if(this.offsets.length>12)this.offsets.shift();this.offset=Math.min(...this.offsets);
-  const entry={time,at:now,frozen:snapshot.paused||snapshot.phase==='complete'||player.finish!=null,vehicle:{...player.vehicle}};if(previous?.time===time)this.samples[this.samples.length-1]=entry;else this.samples.push(entry);if(this.samples.length>24)this.samples.shift();
+  const entry={time,at:now,frozen:snapshot.paused||snapshot.phase==='complete'||player.vehicle.speed===0,finished:player.finish!=null,vehicle:{...player.vehicle}};if(previous?.time===time)this.samples[this.samples.length-1]=entry;else this.samples.push(entry);if(this.samples.length>24)this.samples.shift();
  }
  sample(now,out){if(!this.samples.length)return out;const delay=.06+Math.min(.12,this.jitter*2),target=Math.max(this.lastTarget,now-this.offset-delay);this.lastTarget=target;
   const first=this.samples[0],last=this.samples.at(-1);let a=first,b=first;
   for(const sample of this.samples){if(sample.time<=target)a=sample;if(sample.time>=target){b=sample;break;}b=last;}
   Object.assign(out,a.vehicle);
-  if(b.time>a.time){const t=Math.max(0,Math.min(1,(target-a.time)/(b.time-a.time)));for(const key of ['distance','speed'])out[key]=a.vehicle[key]+(b.vehicle[key]-a.vehicle[key])*t;if(a.vehicle.gear===b.vehicle.gear)out.rpm=a.vehicle.rpm+(b.vehicle.rpm-a.vehicle.rpm)*t;}
-  else if(target>last.time&&last.vehicle.started&&!last.frozen){Object.assign(out,last.vehicle);out.distance=Math.min(this.distanceLimit,last.vehicle.distance+last.vehicle.speed*Math.min(.15,target-last.time));}
+  if(b.time>a.time){const t=Math.max(0,Math.min(1,(target-a.time)/(b.time-a.time)));for(const key of ['distance','speed','lateral'])out[key]=(a.vehicle[key]||0)+((b.vehicle[key]||0)-(a.vehicle[key]||0))*t;if(a.vehicle.gear===b.vehicle.gear)out.rpm=a.vehicle.rpm+(b.vehicle.rpm-a.vehicle.rpm)*t;}
+  else if(target>last.time&&last.vehicle.started&&!last.frozen){Object.assign(out,last.vehicle);if(last.finished)brakeRunout(out,Math.min(.05,target-last.time));else out.distance=Math.min(this.distanceLimit,last.vehicle.distance+last.vehicle.speed*Math.min(.15,target-last.time));}
   return out;
  }
 }

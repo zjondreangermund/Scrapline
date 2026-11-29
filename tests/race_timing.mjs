@@ -23,7 +23,7 @@ function run(frames,raceDistance=QUARTER_MILE) {
     simulate.call(this,dt);
   };
   let wall=0,index=0;
-  while(race.phase!=='complete'&&wall<40){
+  while(race.phase!=='complete'&&wall<65){
     const dt=frames[index++%frames.length];race.tick(dt);wall+=dt;
   }
   assert.equal(race.phase,'complete');
