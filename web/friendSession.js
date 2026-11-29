@@ -13,7 +13,7 @@ export class FriendSession{
   room.onError(()=>this.onStatus('Connection error. Trying to restore the room…'));
   room.send('sync');this.onStatus('Connected. Share your room code.');
  }
- input(throttle,shift=false){if(!this.room||this.dropped)return;this.room.send('input',{seq:++this.seq,throttle:Math.max(0,Math.min(1,throttle||0)),shift:!!shift});}
+ input(throttle,shift=false){if(!this.room||this.dropped)return;const seq=++this.seq;this.room.send('input',{seq,throttle:Math.max(0,Math.min(1,throttle||0)),shift:!!shift});return seq;}
  ready(){if(this.room&&!this.dropped)this.room.send('ready');}
  resume(){if(this.room&&!this.dropped)this.room.send('resume');}
  clearToken(){try{this.storage?.removeItem('scrapline-friend-token');}catch{}}

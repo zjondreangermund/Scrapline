@@ -131,12 +131,12 @@ export class DragRace {
       this.audio.unlock();
       this.throttle=true;th.classList.add("pressed");
       this.throttleValue=1;
-      this.pedalStartY=event?.clientY;
+      this.pedalStartY=event?.clientY;this.onThrottleInput?.();
     };
-    const release=()=>{this.throttle=false;this.throttleValue=0;th.classList.remove("pressed")};
+    const release=()=>{this.throttle=false;this.throttleValue=0;th.classList.remove("pressed");this.onThrottleInput?.()};
     th.addEventListener("pointermove",event=>{
       if(!this.throttle||this.pedalStartY==null)return;
-      this.throttleValue=pedalThrottle(1+(this.pedalStartY-event.clientY)/100,!this.playerVehicle?.started,this.profile);
+      this.throttleValue=pedalThrottle(1+(this.pedalStartY-event.clientY)/100,!this.playerVehicle?.started,this.profile);this.onThrottleInput?.();
     });
     th.addEventListener("pointerdown",press);
     th.addEventListener("pointerup",release);
