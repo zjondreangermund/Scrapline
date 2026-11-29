@@ -206,23 +206,12 @@ export class DragRace {
     canvas.addEventListener("pointerup",end);canvas.addEventListener("pointercancel",end);canvas.addEventListener("lostpointercapture",end);
     window.addEventListener("blur",()=>this.contacts.clear());
   }
-  prepareRivalAudio(profile){
-    if(!this.audio.ctx)return;
-    this.rivalAudio??=new RaceAudio({ownership:false});this.rivalAudio.stop();
-    this.rivalAudio.ctx=this.audio.ctx;this.rivalAudio.setMix(.22,.55);
-    this.rivalAudio.beginStaging();this.rivalAudio.setProfile({...profile,effectsOnly:true});
-    this.rivalAudio.tyreBuffer=this.audio.tyreBuffer;
-    this.rivalAudio.loadSample().catch(error=>{console.warn('Rival sound cues unavailable',error);});
+  prepareRivalAudio(){
+    // Full pre-challenger rollback: no second controller, context, voice or cues.
+    this.rivalAudio?.stop();this.rivalAudio?.clearEngine();this.rivalAudio?.ownerChannel?.close();this.rivalAudio=null;
   }
   setAudioActive(active){if(!active)this.rivalAudio?.stop();this.audio.setPageActive(active);if(this.rivalAudio)this.rivalAudio.pageActive=active;}
-  presentRivalAudio(){
-    const rival=this.rivalAudio,a=this.aiVehicle;if(!rival||!a)return;
-    rival.muted=this.audio.muted;rival.pageActive=this.audio.pageActive;rival.tyreBuffer=this.audio.tyreBuffer;
-    const separation=Math.abs((this.playerVehicle?.distance||0)-a.distance);
-    // Adjacent-lane challenger, quieter and to the right; fades with separation.
-    const level=.24/(1+separation/24);rival.outputBus?.gain.setTargetAtTime(level,rival.ctx.currentTime,.09);
-    rival.tick(a.rpm,a.started?1:(this.aiStageThrottle??.55),!this.aiFinishTime&&this.phase!=='complete',a.speed);
-  }
+  presentRivalAudio(){}
   pinchDistance() {
     const p=[...this.contacts.values()];
     return p.length===2?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):0;

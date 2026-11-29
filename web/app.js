@@ -358,19 +358,19 @@ function updateGearbox(){
   const profile=vehicleProfile(currentCar?.userData.vehicleId||'golf-mk1');
   const equipped=readGearbox(profile,localStorage);
   $("gearbox-upgrade").hidden=["automatic","dsg"].includes(profile.factoryGearbox);
-  $("audio-status").textContent=(['golf-mk1','bmw-m4-f82'].includes(profile.id)?'Real engine recording · racing shift effects':profile.audio?.label)||'Engine audio';
+  $("audio-status").textContent=profile.audio?.label||"Synthesized engine fallback";
   const soundCredit={
     'bmw-e39':['Substitute M3 sound: ikbenraar · CC BY 4.0 · periodic resynthesis','https://freesound.org/people/ikbenraar/sounds/415276/'],
-    'bmw-m4-f82':['M4 reference: Andreabarata · CC0 · pitch processed','https://freesound.org/people/Andreabarata/sounds/335345/'],
+    'bmw-m4-f82':['Substitute turbo-six: editboy23 · CC0 · edited','https://freesound.org/people/editboy23/sounds/496171/'],
     'skyline-r33':['Substitute turbo-six: editboy23 · CC0 · edited','https://freesound.org/people/editboy23/sounds/496171/'],
     'bmw-e36':['Substitute six-cylinder: editboy23 · CC0 · edited','https://freesound.org/people/editboy23/sounds/496171/'],
-    'golf-mk1':['Golf GTI reference: EverydaySounds · CC0 · trimmed loops','https://freesound.org/people/EverydaySounds/sounds/268623/'],
+    'golf-mk1':['Golf GTI sound: EverydaySounds · CC0 · periodic resynthesis','https://freesound.org/people/EverydaySounds/sounds/268623/'],
     'supra-mk4':['Supra sound: editboy23 · CC0','https://freesound.org/people/editboy23/sounds/496171/'],
     'bmw-m3-e92':['M3 sound: ikbenraar · CC BY 4.0 · periodic resynthesis','https://freesound.org/people/ikbenraar/sounds/415276/'],
     'porsche-gt3-rs':['911 sound: jerry.berumen · CC BY 4.0 · periodic resynthesis','https://freesound.org/people/jerry.berumen/sounds/772802/']
   }[profile.id];
   $('audio-credit').replaceChildren();
-  if(['golf-mk1','bmw-m4-f82'].includes(profile.id)){$('audio-credit').textContent='CC0 engine reference · ';}else if(profile.audio?.synthesis){$('audio-credit').textContent='Original engine sound · compatibility recording credits: ';}
+  if(profile.audio?.synthesis){$('audio-credit').textContent='Original engine sound · compatibility recording credits: ';}
   if(soundCredit){const link=document.createElement('a');link.href=soundCredit[1];link.textContent=soundCredit[0];link.target='_blank';link.rel='noopener';$('audio-credit').appendChild(link);if(['bmw-m3-e92','bmw-e39','porsche-gt3-rs'].includes(profile.id)){const license=document.createElement('a');license.href='https://creativecommons.org/licenses/by/4.0/';license.textContent=' · License';license.target='_blank';license.rel='noopener';$('audio-credit').appendChild(license);}}
 
   $("gearbox-status").textContent=equipped==='automatic-conversion'?'AUTO CONVERSION':profile.gearboxLabel||(canAutoShift(profile,equipped)?'AUTO GEARBOX FITTED':'5-SPEED MANUAL');
