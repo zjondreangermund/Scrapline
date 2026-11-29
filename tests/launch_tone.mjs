@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import {RaceAudio} from '../web/raceAudio.js';
 import {vehicleProfile} from '../web/vehicles.js';
+import {VEHICLE_CATALOG} from '../web/vehicleCatalog.js';
 import {DragRace} from '../web/race.js';
 import {newVehicle} from '../web/racePhysics.js';
 const param=()=>({value:0,setTargetAtTime(v){this.value=v}});
-for(const id of ['golf-mk1','supra-mk4','bmw-m3-e92','porsche-gt3-rs']){
+for(const {id} of VEHICLE_CATALOG){
  const p=vehicleProfile(id),audio=new RaceAudio();audio.profile=p.audio;audio.ctx={currentTime:2};
  audio.osc={frequency:param()};audio.gain={gain:param()};audio.engineBus={gain:param()};audio.engineFilter={frequency:param()};
  audio.engineVoices=p.audio.layers.map(layer=>({...layer,source:{playbackRate:param()},gain:{gain:param()}}));
@@ -25,3 +26,24 @@ for(const id of ['golf-mk1','supra-mk4','bmw-m3-e92','porsche-gt3-rs']){
 }
 const race=Object.create(DragRace.prototype),calls=[];Object.assign(race,{profile:vehicleProfile(),playerVehicle:newVehicle(),throttle:true,throttleValue:.65,elapsed:0,showSignal(){},notice(){},updateShiftButton(){},audio:{lockLaunchTone(...args){calls.push(args)},tyreSqueal(){}}});race.playerVehicle.rpm=3700;race.launch('perfect');assert.deepEqual(calls,[[3700,.65]]);
 console.log('SCRAPLINE_LAUNCH_TONE_OK: single staging recording/EQ through launch/redline/gears, pitch dips, late loading and restart reset');
+
+// Rapid A -> B -> A switches must reject the first A decode, despite identity matching.
+const originalFetch=globalThis.fetch,pending=[],starts=[];
+globalThis.fetch=async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(8)});
+const audio=new RaceAudio();
+const node=()=>({connect(){},disconnect(){}});
+audio.ctx={currentTime:1,decodeAudioData:()=>new Promise(resolve=>pending.push(resolve)),
+ createBiquadFilter:()=>({...node(),frequency:{value:0},Q:{value:0}}),
+ createGain:()=>({...node(),gain:{value:0}}),
+ createBufferSource:()=>({...node(),playbackRate:{value:0},start(t){starts.push(t)},stop(){}})};
+const a=vehicleProfile('bmw-e39').audio,b=vehicleProfile('bmw-e36').audio;
+audio.setProfile(a);const first=audio.sampleLoading;
+audio.setProfile(b);const second=audio.sampleLoading;
+audio.setProfile(a);const latest=audio.sampleLoading;
+await new Promise(resolve=>setImmediate(resolve));assert.equal(pending.length,12);
+for(const resolve of pending)resolve({numberOfChannels:0});
+await Promise.all([first,second,latest]);
+assert.equal(audio.engineVoices.length,4,'Stale A decode created overlapping engines');
+assert.equal(starts.length,4);assert.ok(starts.every(t=>t===starts[0]),'Engine layers started out of phase');
+globalThis.fetch=originalFetch;
+console.log('SCRAPLINE_AUDIO_SWITCH_OK: stale same-car decodes rejected and layer starts synchronized');

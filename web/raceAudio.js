@@ -3,7 +3,7 @@ import {steadyEngineLoop} from "./engineLoop.js";
 import { dryEngineWave } from "./engineWave.js";
 // Dry synthesis by default; optional licensed recordings remain supported.
 export class RaceAudio {
-  constructor(){this.ctx=null;this.muted=false;this.osc=null;this.gain=null;this.lastPitch=1100;this.windGain=null;this.sample=null;this.sampleSource=null;this.sampleGain=null;this.profile=null;this.engineVoices=[];this.engineFilter=null;this.engineBus=null;this.shiftState=null;this.lastThrottle=0;this.launchTone=null;this.shiftUntil=0;this.tyreVoices=new Set();this.tyreBuffer=null;this.tyreLoading=null;this.pageActive=true;this.ownerChannel=null;
+  constructor(){this.ctx=null;this.muted=false;this.osc=null;this.gain=null;this.lastPitch=1100;this.windGain=null;this.sample=null;this.sampleSource=null;this.sampleGain=null;this.profile=null;this.engineLoadVersion=0;this.engineVoices=[];this.engineFilter=null;this.engineBus=null;this.shiftState=null;this.lastThrottle=0;this.launchTone=null;this.shiftUntil=0;this.tyreVoices=new Set();this.tyreBuffer=null;this.tyreLoading=null;this.pageActive=true;this.ownerChannel=null;
     if(typeof window!=='undefined'&&typeof window.BroadcastChannel==='function'){
       this.ownerChannel=new window.BroadcastChannel('scrapline-engine-owner');
       this.ownerChannel.onmessage=e=>{if(e.data?.type==='claim')this.setPageActive(false);};
@@ -15,6 +15,7 @@ export class RaceAudio {
     if(this.ctx)this.loadSample();
   }
   clearEngine(){
+    this.engineLoadVersion++;
     for(const voice of this.engineVoices){voice.source.stop();voice.source.disconnect();voice.gain.disconnect();}
     this.engineVoices=[];this.engineFilter?.disconnect();this.engineBus?.disconnect();
     this.engineFilter=null;this.engineBus=null;this.sampleSource=null;this.sampleGain=null;
@@ -25,7 +26,7 @@ export class RaceAudio {
     this.sampleLoading=this.loadEngineProfile(this.profile);return this.sampleLoading;
   }
   async loadEngineProfile(profile){
-    const ctx=this.ctx,descriptors=profile.layers||[{url:profile.url,baseRpm:profile.baseRpm||3000}];
+    const version=this.engineLoadVersion,ctx=this.ctx,descriptors=profile.layers||[{url:profile.url,baseRpm:profile.baseRpm||3000}];
     const decoded=await Promise.all(descriptors.map(async descriptor=>{
       try{
         if(!descriptor.url)throw new Error('No engine recording configured');
@@ -41,14 +42,15 @@ export class RaceAudio {
         return {...descriptor,buffer,recorded:false};
       }
     }));
-    if(this.profile!==profile||this.ctx!==ctx)return;
+    if(this.profile!==profile||this.ctx!==ctx||version!==this.engineLoadVersion)return;
     this.engineFilter=ctx.createBiquadFilter();this.engineFilter.type='lowpass';this.engineFilter.frequency.value=2800;this.engineFilter.Q.value=.4;
     this.engineBus=ctx.createGain();this.engineBus.gain.value=0;
     this.engineFilter.connect(this.engineBus);this.engineBus.connect(ctx.destination);
+    const startAt=ctx.currentTime+.025;
     for(const [i,layer] of decoded.entries()){
       const source=ctx.createBufferSource();source.buffer=layer.buffer;source.loop=true;
       const gain=ctx.createGain();gain.gain.value=0;source.connect(gain);gain.connect(this.engineFilter);
-      source.start(ctx.currentTime+.015,0);this.engineVoices.push({...layer,source,gain});
+      source.start(startAt,0);this.engineVoices.push({...layer,source,gain});
     }
     this.sample=this.engineVoices[0]?.buffer;this.sampleSource=this.engineVoices[0]?.source;this.sampleGain=this.engineVoices[0]?.gain;
   }
