@@ -1,11 +1,11 @@
-import {engineLayerMix,shiftEnvelope} from "./engineMix.js";
+import {engineLayerMix,lockedEngineMix,shiftEnvelope} from "./engineMix.js";
 import { dryEngineWave } from "./engineWave.js";
 // Dry synthesis by default; optional licensed recordings remain supported.
 export class RaceAudio {
-  constructor(){this.ctx=null;this.muted=false;this.osc=null;this.gain=null;this.lastPitch=1100;this.windGain=null;this.sample=null;this.sampleSource=null;this.sampleGain=null;this.profile=null;this.engineVoices=[];this.engineFilter=null;this.engineBus=null;this.shiftState=null;this.lastThrottle=0;this.shiftUntil=0;this.tyreVoices=new Set();this.tyreBuffer=null;this.tyreLoading=null;}
+  constructor(){this.ctx=null;this.muted=false;this.osc=null;this.gain=null;this.lastPitch=1100;this.windGain=null;this.sample=null;this.sampleSource=null;this.sampleGain=null;this.profile=null;this.engineVoices=[];this.engineFilter=null;this.engineBus=null;this.shiftState=null;this.lastThrottle=0;this.launchTone=null;this.shiftUntil=0;this.tyreVoices=new Set();this.tyreBuffer=null;this.tyreLoading=null;}
   setProfile(profile){
     if(this.profile===profile)return;
-    this.clearEngine();this.profile=profile;this.sample=null;this.sampleLoading=null;this.shiftState=null;
+    this.clearEngine();this.profile=profile;this.sample=null;this.sampleLoading=null;this.shiftState=null;this.launchTone=null;
     if(this.ctx)this.loadSample();
   }
   clearEngine(){
@@ -42,6 +42,13 @@ export class RaceAudio {
     }
     this.sample=this.engineVoices[0]?.buffer;this.sampleSource=this.engineVoices[0]?.source;this.sampleGain=this.engineVoices[0]?.gain;
   }
+  beginStaging(){this.launchTone=null;this.shiftState=null;this.shiftUntil=0;}
+  lockLaunchTone(rpm,throttle){
+    const layers=this.profile?.layers||this.engineVoices;
+    if(!layers.length)return;
+    this.launchTone={weights:engineLayerMix(rpm,throttle,layers).map(v=>v.weight),
+      throttle,cutoff:900+throttle*4400+Math.min(1600,rpm*.2)};
+  }
   gearChange(from=null,to=null,fast=false){
     const now=this.ctx?.currentTime||0,duration=fast?.065:.14;
     this.shiftUntil=now+duration;this.shiftState={start:now,end:now+duration,from,to};
@@ -75,7 +82,7 @@ export class RaceAudio {
     const now=this.ctx.currentTime,live=active&&!this.muted;
     const shift=shiftEnvelope(now,this.shiftState),audibleRpm=shift.rpm??rpm;
     if(this.engineVoices.length){
-      const mix=engineLayerMix(audibleRpm,throttle,this.engineVoices);
+      const mix=this.launchTone?lockedEngineMix(audibleRpm,this.engineVoices,this.launchTone):engineLayerMix(audibleRpm,throttle,this.engineVoices);
       for(let i=0;i<this.engineVoices.length;i++){
         const voice=this.engineVoices[i];voice.source.playbackRate.setTargetAtTime(mix[i].rate,now,.018);
         voice.gain.gain.setTargetAtTime(mix[i].weight,now,.025);
@@ -84,7 +91,9 @@ export class RaceAudio {
       this.engineBus.gain.setTargetAtTime(live?body*shift.torque:0,now,live?.012:.02);
       // A closed throttle sounds different from a quiet open throttle. Open up
       // exhaust/intake detail under load; soften it during a real shift cut.
-      const cutoff=(900+throttle*4400+Math.min(1600,audibleRpm*.2))*(.5+.5*shift.torque);
+      const load=this.launchTone?Math.min(1,throttle/Math.max(.05,this.launchTone.throttle)):1;
+      const tone=this.launchTone?this.launchTone.cutoff*(.5+.5*load):900+throttle*4400+Math.min(1600,audibleRpm*.2);
+      const cutoff=tone*(.5+.5*shift.torque);
       this.engineFilter.frequency.setTargetAtTime(cutoff,now,.035);
     }else if(this.sampleSource){
       // Compatibility for an externally supplied single-sample engine.
