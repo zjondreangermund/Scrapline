@@ -2,7 +2,12 @@ import {engineLayerMix,lockedEngineMix,shiftEnvelope} from "./engineMix.js";
 import { dryEngineWave } from "./engineWave.js";
 // Dry synthesis by default; optional licensed recordings remain supported.
 export class RaceAudio {
-  constructor(){this.ctx=null;this.muted=false;this.osc=null;this.gain=null;this.lastPitch=1100;this.windGain=null;this.sample=null;this.sampleSource=null;this.sampleGain=null;this.profile=null;this.engineVoices=[];this.engineFilter=null;this.engineBus=null;this.shiftState=null;this.lastThrottle=0;this.launchTone=null;this.shiftUntil=0;this.tyreVoices=new Set();this.tyreBuffer=null;this.tyreLoading=null;}
+  constructor(){this.ctx=null;this.muted=false;this.osc=null;this.gain=null;this.lastPitch=1100;this.windGain=null;this.sample=null;this.sampleSource=null;this.sampleGain=null;this.profile=null;this.engineVoices=[];this.engineFilter=null;this.engineBus=null;this.shiftState=null;this.lastThrottle=0;this.launchTone=null;this.shiftUntil=0;this.tyreVoices=new Set();this.tyreBuffer=null;this.tyreLoading=null;this.pageActive=true;this.ownerChannel=null;
+    if(typeof window!=='undefined'&&typeof window.BroadcastChannel==='function'){
+      this.ownerChannel=new window.BroadcastChannel('scrapline-engine-owner');
+      this.ownerChannel.onmessage=e=>{if(e.data?.type==='claim')this.setPageActive(false);};
+    }
+  }
   setProfile(profile){
     if(this.profile===profile)return;
     this.clearEngine();this.profile=profile;this.sample=null;this.sampleLoading=null;this.shiftState=null;this.launchTone=null;
@@ -46,15 +51,29 @@ export class RaceAudio {
   lockLaunchTone(rpm,throttle){
     const layers=this.profile?.layers||this.engineVoices;
     if(!layers.length)return;
-    this.launchTone={weights:engineLayerMix(rpm,throttle,layers).map(v=>v.weight),
+    const mix=engineLayerMix(rpm,throttle,layers);
+    const selected=mix.reduce((best,v,i)=>v.weight>mix[best].weight?i:best,0);
+    const level=Math.sqrt(mix.reduce((sum,v)=>sum+v.weight*v.weight,0));
+    this.launchTone={weights:mix.map((v,i)=>i===selected?level:0),selected,
       throttle,cutoff:900+throttle*4400+Math.min(1600,rpm*.2)};
   }
   gearChange(from=null,to=null,fast=false){
     const now=this.ctx?.currentTime||0,duration=fast?.065:.14;
     this.shiftUntil=now+duration;this.shiftState={start:now,end:now+duration,from,to};
   }
+  claimOwnership(){this.ownerChannel?.postMessage({type:'claim'});}
+  setPageActive(active){
+    if(this.pageActive===active)return;
+    if(!active){
+      this.stop();this.pageActive=false;this.ctx?.suspend?.()?.catch?.(()=>{});
+    }else{
+      this.pageActive=true;
+      if(this.ctx&&!this.muted){this.ctx.resume?.()?.catch?.(()=>{});this.claimOwnership();}
+    }
+  }
   unlock(){
-    if(this.muted)return;
+    if(this.muted||typeof document!=='undefined'&&document.hidden)return;
+    this.pageActive=true;this.claimOwnership();
     const Ctor=window.AudioContext||window.webkitAudioContext;
     if(!Ctor)return;
     try {
@@ -78,14 +97,14 @@ export class RaceAudio {
     }catch(error){console.warn("Audio unavailable",error);this.muted=true;}
   }
   tick(rpm,throttle,active,speed=0){
-    if(!this.ctx||!this.osc||!this.gain)return;
+    if(!this.ctx||!this.osc||!this.gain||!this.pageActive)return;
     const now=this.ctx.currentTime,live=active&&!this.muted;
     const shift=shiftEnvelope(now,this.shiftState),audibleRpm=shift.rpm??rpm;
     if(this.engineVoices.length){
       const mix=this.launchTone?lockedEngineMix(audibleRpm,this.engineVoices,this.launchTone):engineLayerMix(audibleRpm,throttle,this.engineVoices);
       for(let i=0;i<this.engineVoices.length;i++){
         const voice=this.engineVoices[i];voice.source.playbackRate.setTargetAtTime(mix[i].rate,now,.018);
-        voice.gain.gain.setTargetAtTime(mix[i].weight,now,.025);
+        voice.gain.gain.setTargetAtTime(mix[i].weight,now,this.launchTone&&mix[i].weight===0?.003:.025);
       }
       const body=.13+Math.sqrt(Math.max(0,throttle))*.23;
       this.engineBus.gain.setTargetAtTime(live?body*shift.torque:0,now,live?.012:.02);
