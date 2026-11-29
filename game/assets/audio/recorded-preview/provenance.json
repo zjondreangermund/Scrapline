@@ -79,29 +79,125 @@
     "path": "game/assets/audio/recorded-preview/m4-1.wav",
     "source": "game/assets/audio/references/m4-original.mp3",
     "sourceSha256": "9db39568d7b37cdf461bcecc45c48ffd263bb60f4243e0c756c175a1f2a5f22f",
-    "sourceStart": 164.45,
-    "sourceEnd": 164.83975,
-    "overlapFrames": 288,
-    "gain": 0.8680748954944233,
-    "seamCorrelation": 0.47944384239125487,
-    "baseRpm": 1900,
-    "frames": 9066,
-    "rms": 0.22000000000000003,
-    "peak": 0.6913209122151357
+    "sourceStart": 184.2,
+    "sourceEnd": 184.62,
+    "baseRpm": 1600,
+    "sourceBaseRpm": 2400,
+    "pitchRatio": 0.6666666666666666,
+    "processing": "quadratic firing-phase drift correction; Rubber Band formant-preserved offline pitch bank; seam overlap; constant gain",
+    "trackedHz": [
+      103.17861526085329,
+      128.6853344144155
+    ],
+    "gain": 1.0723606920597113,
+    "frames": 15516,
+    "rms": 0.21447464360322924,
+    "peak": 0.7499999999999999,
+    "seamCorrelation": 0.5582319010629211
   },
   {
     "vehicle": "bmw-m4-f82",
     "path": "game/assets/audio/recorded-preview/m4-2.wav",
     "source": "game/assets/audio/references/m4-original.mp3",
     "sourceSha256": "9db39568d7b37cdf461bcecc45c48ffd263bb60f4243e0c756c175a1f2a5f22f",
-    "sourceStart": 185.4,
-    "sourceEnd": 185.7605,
-    "overlapFrames": 288,
-    "gain": 1.1450261667163795,
-    "seamCorrelation": 0.8025782419223021,
-    "baseRpm": 2350,
-    "frames": 8364,
+    "sourceStart": 184.2,
+    "sourceEnd": 184.62,
+    "baseRpm": 2400,
+    "sourceBaseRpm": 2400,
+    "pitchRatio": 1.0,
+    "processing": "quadratic firing-phase drift correction; Rubber Band formant-preserved offline pitch bank; seam overlap; constant gain",
+    "trackedHz": [
+      103.17861526085329,
+      128.6853344144155
+    ],
+    "gain": 0.9155180364072594,
+    "frames": 14428,
     "rms": 0.22,
-    "peak": 0.6933863533671943
+    "peak": 0.6918999188567173,
+    "seamCorrelation": 0.4117626173766839
+  },
+  {
+    "vehicle": "bmw-m4-f82",
+    "path": "game/assets/audio/recorded-preview/m4-3.wav",
+    "source": "game/assets/audio/references/m4-original.mp3",
+    "sourceSha256": "9db39568d7b37cdf461bcecc45c48ffd263bb60f4243e0c756c175a1f2a5f22f",
+    "sourceStart": 184.2,
+    "sourceEnd": 184.62,
+    "baseRpm": 3400,
+    "sourceBaseRpm": 2400,
+    "pitchRatio": 1.4166666666666667,
+    "processing": "quadratic firing-phase drift correction; Rubber Band formant-preserved offline pitch bank; seam overlap; constant gain",
+    "trackedHz": [
+      103.17861526085329,
+      128.6853344144155
+    ],
+    "gain": 0.9241080418598974,
+    "frames": 14364,
+    "rms": 0.1916396208395107,
+    "peak": 0.75,
+    "seamCorrelation": 0.44619479424060693
+  },
+  {
+    "vehicle": "bmw-m4-f82",
+    "path": "game/assets/audio/recorded-preview/m4-4.wav",
+    "source": "game/assets/audio/references/m4-original.mp3",
+    "sourceSha256": "9db39568d7b37cdf461bcecc45c48ffd263bb60f4243e0c756c175a1f2a5f22f",
+    "sourceStart": 184.2,
+    "sourceEnd": 184.62,
+    "baseRpm": 4600,
+    "sourceBaseRpm": 2400,
+    "pitchRatio": 1.9166666666666667,
+    "processing": "quadratic firing-phase drift correction; Rubber Band formant-preserved offline pitch bank; seam overlap; constant gain",
+    "trackedHz": [
+      103.17861526085329,
+      128.6853344144155
+    ],
+    "gain": 0.9926431242751654,
+    "frames": 14404,
+    "rms": 0.21459676536456454,
+    "peak": 0.75,
+    "seamCorrelation": 0.486710920849506
+  },
+  {
+    "vehicle": "bmw-m4-f82",
+    "path": "game/assets/audio/recorded-preview/m4-5.wav",
+    "source": "game/assets/audio/references/m4-original.mp3",
+    "sourceSha256": "9db39568d7b37cdf461bcecc45c48ffd263bb60f4243e0c756c175a1f2a5f22f",
+    "sourceStart": 184.2,
+    "sourceEnd": 184.62,
+    "baseRpm": 6000,
+    "sourceBaseRpm": 2400,
+    "pitchRatio": 2.5,
+    "processing": "quadratic firing-phase drift correction; Rubber Band formant-preserved offline pitch bank; seam overlap; constant gain",
+    "trackedHz": [
+      103.17861526085329,
+      128.6853344144155
+    ],
+    "gain": 1.0693111006621991,
+    "frames": 16130,
+    "rms": 0.2122676951991895,
+    "peak": 0.75,
+    "seamCorrelation": 0.6094553249764664
+  },
+  {
+    "vehicle": "bmw-m4-f82",
+    "path": "game/assets/audio/recorded-preview/m4-6.wav",
+    "source": "game/assets/audio/references/m4-original.mp3",
+    "sourceSha256": "9db39568d7b37cdf461bcecc45c48ffd263bb60f4243e0c756c175a1f2a5f22f",
+    "sourceStart": 184.2,
+    "sourceEnd": 184.62,
+    "baseRpm": 7600,
+    "sourceBaseRpm": 2400,
+    "pitchRatio": 3.1666666666666665,
+    "processing": "quadratic firing-phase drift correction; Rubber Band formant-preserved offline pitch bank; seam overlap; constant gain",
+    "trackedHz": [
+      103.17861526085329,
+      128.6853344144155
+    ],
+    "gain": 1.1057151683561934,
+    "frames": 16160,
+    "rms": 0.22000000000000003,
+    "peak": 0.6604865670110126,
+    "seamCorrelation": 0.6759406227647358
   }
 ]
