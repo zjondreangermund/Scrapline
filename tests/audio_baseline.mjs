@@ -8,7 +8,7 @@ import {RaceAudio} from '../web/raceAudio.js';
 import {DragRace} from '../web/race.js';
 const baseline=JSON.parse(readFileSync('tests/audio_baseline.json','utf8'));
 for(const [path,expected] of Object.entries(baseline.files))assert.equal(createHash('sha256').update(readFileSync(path)).digest('hex'),expected,'Not the pre-challenger audio module: '+path);
-for(const entry of VEHICLE_CATALOG){const p=vehicleProfile(entry.id);assert.equal(drivingAudioProfile(p),p.audio,'race profile still overrides the previous engine path');assert.equal(drivingAudioProfile(p).recordedBank,undefined);assert.equal(drivingAudioProfile(p).shiftStyle,undefined);}
+for(const entry of VEHICLE_CATALOG){const p=vehicleProfile(entry.id);const {gearClick,...engine}=drivingAudioProfile(p);assert.equal(gearClick,true,'gearbox clack is not enabled in real races');assert.deepEqual(engine,p.audio,'race still overrides the previous engine path');assert.equal(drivingAudioProfile(p).recordedBank,undefined);assert.equal(drivingAudioProfile(p).shiftStyle,undefined);}
 // Exercise the real race setup: it must allocate no challenger audio at all.
 const race=Object.create(DragRace.prototype);race.audio=new RaceAudio();race.prepareRivalAudio(vehicleProfile().audio);assert.equal(race.rivalAudio,null);
 // Verify both previously switched cars select their historical worklet/config.
