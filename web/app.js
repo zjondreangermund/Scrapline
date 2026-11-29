@@ -67,7 +67,7 @@ function init() {
     }
     const env = pmrem.fromScene(studio,0.03);
     scene.environment = env.texture;
-    scene.environmentIntensity=0.95;
+    scene.environmentIntensity=.7;
     pmrem.dispose();studio.dispose();
   } catch(error){console.warn("Studio reflections disabled on this device",error);}
   scene.background = new THREE.Color("#090b12");
@@ -84,9 +84,9 @@ function init() {
   controls.enablePan = false;
   controls.update();
   const garageStart = scene.children.length;
-  const hemis = new THREE.HemisphereLight("#b8c9e8", "#161321", .55); scene.add(hemis);
-  const key = new THREE.DirectionalLight("#f0f5ff", 2.4); key.position.set(3, 7, 4); scene.add(key);
-  const rim = new THREE.DirectionalLight("#94d7ff", 2.0); rim.position.set(-5, 5, -3); scene.add(rim);
+  const hemis = new THREE.HemisphereLight("#b8c9e8", "#161321", .85); scene.add(hemis);
+  const key = new THREE.DirectionalLight("#f0f5ff", 1.9); key.position.set(3, 7, 4); scene.add(key);
+  const rim = new THREE.DirectionalLight("#94d7ff", 1.0); rim.position.set(-5, 5, -3); scene.add(rim);
   const warm = new THREE.PointLight("#ff1747", 24, 12); warm.position.set(4, 3, -4); scene.add(warm);
   makeGarage();
   decorateGarage3D(scene);
@@ -129,7 +129,7 @@ function init() {
 function makeGarage() {
   // Rough, environment-lit floor avoids a second full scene render on phones.
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(32,32),
-    new THREE.MeshStandardMaterial({color:0x16151c,roughness:.38,metalness:.22}));
+    new THREE.MeshStandardMaterial({color:0x16151c,roughness:.78,metalness:.04}));
   floor.rotation.x=-Math.PI/2;floor.position.y=-.005;scene.add(floor);
   // Soft contact shadow is transparent and mobile-friendly (no expensive shadow map required).
   const shadowCanvas=document.createElement("canvas");shadowCanvas.width=128;shadowCanvas.height=128;
@@ -332,12 +332,13 @@ function updateGearbox(){
   $("gearbox-upgrade").hidden=["automatic","dsg"].includes(profile.factoryGearbox);
   $("audio-status").textContent=profile.audio?.label||"Synthesized engine fallback";
   const soundCredit={
+    'golf-mk1':['Golf GTI sound: EverydaySounds · CC0 · RPM layers','https://freesound.org/people/EverydaySounds/sounds/268623/'],
     'supra-mk4':['Supra sound: editboy23 · CC0','https://freesound.org/people/editboy23/sounds/496171/'],
     'bmw-m3-e92':['M3 sound: ikbenraar · CC BY 4.0 · cropped and looped','https://freesound.org/people/ikbenraar/sounds/415276/'],
-    'porsche-gt3-rs':['Porsche sound: mmplisskin · CC0','https://freesound.org/people/mmplisskin/sounds/90404/']
+    'porsche-gt3-rs':['911 sound: jerry.berumen · CC BY 4.0; high layer: mmplisskin · CC0 · edited','https://freesound.org/people/jerry.berumen/sounds/772802/']
   }[profile.id];
   $('audio-credit').replaceChildren();
-  if(soundCredit){const link=document.createElement('a');link.href=soundCredit[1];link.textContent=soundCredit[0];link.target='_blank';link.rel='noopener';$('audio-credit').appendChild(link);if(profile.id==='bmw-m3-e92'){const license=document.createElement('a');license.href='https://creativecommons.org/licenses/by/4.0/';license.textContent=' · License';license.target='_blank';license.rel='noopener';$('audio-credit').appendChild(license);}}
+  if(soundCredit){const link=document.createElement('a');link.href=soundCredit[1];link.textContent=soundCredit[0];link.target='_blank';link.rel='noopener';$('audio-credit').appendChild(link);if(['bmw-m3-e92','porsche-gt3-rs'].includes(profile.id)){const license=document.createElement('a');license.href='https://creativecommons.org/licenses/by/4.0/';license.textContent=' · License';license.target='_blank';license.rel='noopener';$('audio-credit').appendChild(license);}}
 
   $("gearbox-status").textContent=equipped==='automatic-conversion'?'AUTO CONVERSION':profile.gearboxLabel||(canAutoShift(profile,equipped)?'AUTO GEARBOX FITTED':'5-SPEED MANUAL');
   $("gearbox-upgrade").textContent=equipped==='automatic-conversion'?'RESTORE MANUAL GEARBOX':'FIT AUTO CONVERSION';

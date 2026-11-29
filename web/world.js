@@ -1,3 +1,4 @@
+import { tunePreparedFinish } from "./materialFinish.js";
 import * as THREE from "three";
 import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -50,7 +51,7 @@ export function enhanceMaterials(model) {
   // but improve glass, tires, metallic parts and clearcoat where applicable.
   if(model.userData.preparedAsset){
     // The prepared asset has authored glass, rubber, textures and smooth normals.
-    model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});return;
+    tunePreparedFinish(model);return;
   }
   const converted=new Map(),smoothed=new Map();
   model.traverse(o=>{
@@ -70,7 +71,7 @@ export function enhanceMaterials(model) {
       const isPaint=/bodypaint|body.paint|carpaint|^metal$/.test(name);
       const mat=isPaint ? new THREE.MeshPhysicalMaterial() : original.clone();
       if(isPaint){THREE.MeshStandardMaterial.prototype.copy.call(mat,original);mat.name=original.name;
-        mat.clearcoat=1;mat.clearcoatRoughness=.045;mat.envMapIntensity=1.5;}
+        mat.clearcoat=.32;mat.clearcoatRoughness=.22;mat.envMapIntensity=.55;}
       if(isSeal){
         mat.name='WindowRubber';mat.color.set('#010102');mat.roughness=1;mat.metalness=0;mat.envMapIntensity=.015;
         mat.transparent=false;mat.opacity=1;mat.depthWrite=true;mat.map=null;mat.vertexColors=false;
@@ -88,8 +89,8 @@ export function enhanceMaterials(model) {
       } else if(/rim|chrome|wheelout|alloy/.test(name)){
         mat.metalness=.88;mat.roughness=.18;if(mat.color)mat.color.set("#454c54");
       } else if(/metal|bodypaint|body.paint|paint/.test(name)){
-        mat.metalness=.32;mat.roughness=.14;
-        if('clearcoat' in mat){mat.clearcoat=1;mat.clearcoatRoughness=.045;}
+        mat.metalness=.2;mat.roughness=.34;
+        if('clearcoat' in mat){mat.clearcoat=.32;mat.clearcoatRoughness=.22;}
       } else if(/light|headlamp/.test(name)){
         mat.roughness=.2;
       }
@@ -251,7 +252,7 @@ export function buildStripBuildings(track) {
     m("#697683",.78,.13),m("#576675",.82,.14),
     m("#777b78",.86,.06),m("#4e6671",.77,.20)];
   const roof=m("#273640",.55,.42),door=m("#27323a",.81,.17);
-  const windowMat=new THREE.MeshStandardMaterial({color:"#7398ae",metalness:.24,roughness:.13,
+  const windowMat=new THREE.MeshStandardMaterial({color:"#7398ae",metalness:.05,roughness:.35,
     emissive:"#0c1b23",emissiveIntensity:.3});
   const trim=m("#dba252",.45,.50);
   const signMat=m("#161f29",.72,.25);
