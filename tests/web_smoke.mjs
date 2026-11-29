@@ -7,7 +7,7 @@ const race=readFileSync("web/race.js","utf8");
 const world=readFileSync("web/world.js","utf8");
 const physics=readFileSync("web/racePhysics.js","utf8");
 const audio=readFileSync("web/raceAudio.js","utf8");
-for(const file of ["web/app.js","web/race.js","web/world.js","web/racePhysics.js","web/raceAudio.js","web/raceClock.js","web/staticBatching.js","web/vehicles.js","web/tachometer.js","server.mjs"]){
+for(const file of ["web/app.js","web/race.js","web/world.js","web/racePhysics.js","web/raceAudio.js","web/raceClock.js","web/staticBatching.js","web/vehicles.js","web/tachometer.js","web/carDetails.js","web/engineWave.js","server.mjs"]){
   execFileSync(process.execPath,["--check",file],{stdio:"pipe"});
 }
 for(const id of ["garage-ui","race-start","race-ui","camera-mode","tach-needle","tach-readout","shift-hint","camera-zoom","camera-height","sound-toggle","race-result","back-garage","reset-race","throttle","shift","speed-value","gear-value","rpm-value","race-timer","race-signal","player-progress","opponent-progress","distance-value","best-time","auto-shift"]){
@@ -23,7 +23,7 @@ assert.match(race,/7\.35,1\.85,2\.4/,"Traffic light pole must not block player c
 assert.match(race,/decorateTrack3D\(this\.track\)/);
 assert.match(race,/buildStripBuildings\(this\.track\)/);
 assert.match(race,/this\.audio\.chirp\(kind==="perfect"\)/);
-assert.match(race,/wheel\.rotateZ\(playerRotation\)/);
+assert.match(race,/spinWheel\(wheel,p\.speed\*dt/);
 assert.match(race,/this\.cameraDistance=Number/);
 assert.match(app,/decorateGarage3D\(scene\)/);
 assert.match(app,/RoomEnvironment/);

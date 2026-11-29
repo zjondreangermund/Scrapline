@@ -47,4 +47,4 @@ audio.profile=profile.audio;audio.sampleSource={playbackRate:{setTargetAtTime(v)
 audio.tick(6000,1,true,30);assert.equal(rate,2);assert.equal(mutedTo,0,'Synth still mixed over real recording');
 audio.gearChange();assert.ok(audio.shiftUntil>2);audio.stop();
 const wav=readFileSync('web/audio/golf-gti-loop.wav');assert.equal(wav.toString('ascii',0,4),'RIFF');assert.equal(wav.toString('ascii',8,12),'WAVE');
-console.log('SCRAPLINE_MANUAL_LAUNCH_OK: gearbox gating, smooth staging, launch outcomes, narrow band and sampled shift audio');
+console.log('SCRAPLINE_MANUAL_LAUNCH_OK: gearbox gating, smooth staging, launch outcomes, narrow band and engine-buffer/shift audio');

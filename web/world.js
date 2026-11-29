@@ -48,10 +48,6 @@ export function enhanceMaterials(model) {
   // but improve glass, tires, metallic parts and clearcoat where applicable.
   const converted=new Map();
   model.traverse(o=>{
-    // Reduce the four imported Golf wheel groups protruding outside the arches.
-    // Only move their object pivots; never rescale the complete body or road wheels.
-    if(!o.isMesh && /^Tire(?:\.|$)/i.test(o.name||"") && Math.abs(o.position.x)>0.1)
-      o.position.x*=.90;
     if(!o.isMesh)return;
     o.castShadow=true;o.receiveShadow=true;
     const mats=Array.isArray(o.material)?o.material:[o.material];
@@ -69,7 +65,7 @@ export function enhanceMaterials(model) {
         if(mat.map)mat.map=null; // No opaque black bake hiding the interior.
         mat.transparent=true;mat.opacity=.72;mat.depthWrite=false;mat.side=THREE.DoubleSide;
         mat.needsUpdate=true;
-      } else if(/tire|rubber/.test(name)){
+      } else if(/tire|tyre|rubber/.test(name)){
         mat.metalness=.01;mat.roughness=.95;
         if(mat.color)mat.color.set("#101216");
         mat.map=null;mat.vertexColors=false;mat.needsUpdate=true;

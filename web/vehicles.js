@@ -4,8 +4,9 @@ export const VEHICLES={
   'golf-mk1':{id:'golf-mk1',name:'Golf Mk1',factoryGearbox:'manual',
     tach:{label:'GOLF MK1',maxRpm:8000,redline:6500},
     launch:{min:3400,max:4000,reaction:.25},shift:{min:6375,max:6525},
-    audio:{url:'/audio/golf-gti-loop.wav',baseRpm:3000,
-      label:'VW Golf GTI recording · generation unverified'}},
+    speedometer:{maxKmh:240},
+    audio:{mode:'dry-inline-four',baseRpm:3000,
+      label:'Dry inline-four synthesis · recorded Mk1 audio pending'}},
   generic:{id:'generic',name:'Project car',factoryGearbox:'manual',
     tach:{label:'SPORT',maxRpm:8000,redline:6500},
     launch:{min:3400,max:4000,reaction:.25},shift:{min:6375,max:6525},audio:null}
