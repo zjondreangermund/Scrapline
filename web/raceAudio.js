@@ -1,7 +1,7 @@
 import { dryInlineFourWave } from "./engineWave.js";
 // Dry synthesis by default; optional licensed recordings remain supported.
 export class RaceAudio {
-  constructor(){this.ctx=null;this.muted=false;this.osc=null;this.gain=null;this.lastPitch=1100;this.windGain=null;this.sample=null;this.sampleSource=null;this.sampleGain=null;this.profile=null;this.shiftUntil=0;}
+  constructor(){this.ctx=null;this.muted=false;this.osc=null;this.gain=null;this.lastPitch=1100;this.windGain=null;this.sample=null;this.sampleSource=null;this.sampleGain=null;this.profile=null;this.shiftUntil=0;this.tyreVoices=new Set();}
   setProfile(profile){
     if(this.profile&&this.profile.url===profile?.url&&this.profile.mode===profile?.mode)return;
     this.profile=profile;this.sample=null;this.sampleSource?.stop();this.sampleSource=null;
@@ -12,7 +12,7 @@ export class RaceAudio {
     try{
       let buffer;
       if(profile.mode==='dry-inline-four'){
-        const wave=dryInlineFourWave(this.ctx.sampleRate,profile.baseRpm||3000);
+        const wave=dryInlineFourWave(this.ctx.sampleRate,profile.baseRpm||3000,profile.roar??.35);
         buffer=this.ctx.createBuffer(1,wave.length,this.ctx.sampleRate);buffer.getChannelData(0).set(wave);
       }else{
         if(!profile.url)return;
@@ -57,25 +57,36 @@ export class RaceAudio {
     const level=live?(.012+Math.min(1,throttle)*.024)*cut:0;
     if(this.sampleSource){
       this.sampleSource.playbackRate.setTargetAtTime(Math.max(.35,rpm/(this.profile?.baseRpm||3000)),now,.025);
-      this.sampleGain.gain.setTargetAtTime(live?(.12+throttle*.14)*cut:0,now,.025);
+      this.sampleGain.gain.setTargetAtTime(live?(.13+throttle*.17)*cut:0,now,.025);
     }
     this.osc.frequency.setTargetAtTime(Math.max(40,rpm/42),now,.07);
     this.gain.gain.setTargetAtTime(this.sampleSource?0:level,now,.025);
     this.windGain?.gain.setTargetAtTime(active&&!this.muted?Math.min(.005,(speed/60)**2*.005):0,now,.15);
   }
-  chirp(perfect){
-    if(!this.ctx||this.muted)return;
-    const ctx=this.ctx, start=ctx.currentTime;
-    // Short white-noise friction burst, like rubber catching traction.
-    const buffer=ctx.createBuffer(1,Math.floor(ctx.sampleRate*(perfect?.19:.9)),ctx.sampleRate);
-    const channel=buffer.getChannelData(0);
-    let seed=331;
-    for(let i=0;i<channel.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;channel[i]=(seed/2147483648-1)*.34;}
-    const source=ctx.createBufferSource();source.buffer=buffer;
-    const filter=ctx.createBiquadFilter();filter.type="bandpass";filter.frequency.value=perfect?1750:950;filter.Q.value=.9;
-    const gain=ctx.createGain();gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(perfect?.14:.18,start+.025);
-    gain.gain.exponentialRampToValueAtTime(.0001,start+(perfect?.19:.87));
-    source.connect(filter);filter.connect(gain);gain.connect(ctx.destination);source.start(start);
+  tyreSqueal(effect){
+    if(!effect||!this.ctx||this.muted)return;
+    const ctx=this.ctx,start=ctx.currentTime,duration=effect.duration;
+    // Tonal rubber friction with a soft attack, replacing the sharp noise burst.
+    const tone=ctx.createOscillator();tone.type='sine';
+    tone.frequency.setValueAtTime(1050,start);
+    tone.frequency.linearRampToValueAtTime(1480,start+duration*.35);
+    tone.frequency.linearRampToValueAtTime(850,start+duration);
+    const gain=ctx.createGain(),level=Math.min(.085,.065*effect.intensity);
+    gain.gain.setValueAtTime(0,start);
+    gain.gain.linearRampToValueAtTime(level,start+Math.min(.03,duration*.2));
+    gain.gain.setValueAtTime(level*.75,start+duration*.6);
+    gain.gain.linearRampToValueAtTime(0,start+duration);
+    const vibrato=ctx.createOscillator(),mod=ctx.createGain();vibrato.frequency.value=23;mod.gain.value=32;
+    vibrato.connect(mod);mod.connect(tone.frequency);tone.connect(gain);gain.connect(ctx.destination);
+    const voice={tone,vibrato,gain};this.tyreVoices.add(voice);
+    tone.onended=()=>{this.tyreVoices.delete(voice);tone.disconnect();gain.disconnect();vibrato.disconnect();mod.disconnect();};
+    tone.start(start);vibrato.start(start);tone.stop(start+duration+.01);vibrato.stop(start+duration+.01);
   }
-  stop(){this.tick(1100,0,false);}
+  stop(){
+    this.tick(1100,0,false);const now=this.ctx?.currentTime||0;
+    for(const voice of this.tyreVoices){
+      voice.gain.gain.cancelScheduledValues(now);voice.gain.gain.setTargetAtTime(0,now,.012);
+      voice.tone.stop(now+.05);voice.vibrato.stop(now+.05);
+    }
+  }
 }

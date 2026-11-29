@@ -11,7 +11,7 @@ function run(frames) {
   Object.assign(race,{clock:new RaceClock(),phase:'countdown',countdown:3.2,
     elapsed:0,throttle:true,throttleValue:2600/6100,manual:true,profile:vehicleProfile(),playerVehicle:newVehicle(),aiVehicle:newVehicle(),
     aiDelay:.4,finishTime:0,aiFinishTime:0,presented:0,
-    showSignal(){},notice(){},audio:{gearChange(){}},ui:{shift:{}},launch(kind){beginLaunch(this.playerVehicle,kind)},
+    showSignal(){},notice(){},audio:{gearChange(){},tyreSqueal(){}},ui:{shift:{}},launch(kind){beginLaunch(this.playerVehicle,kind)},
     present(){this.presented++},finish(){this.phase='complete'}});
   // A deterministic manual driver releases the clutch on green and shifts at 6450 RPM.
   const simulate=DragRace.prototype.simulate;

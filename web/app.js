@@ -101,7 +101,7 @@ function init() {
   window.addEventListener("resize", resize);
   resize();
   let previousFrame = performance.now();
-  document.addEventListener("visibilitychange",()=>{previousFrame=performance.now();race?.clock.reset();});
+  document.addEventListener("visibilitychange",()=>{previousFrame=performance.now();race?.clock.reset();if(race)race.greenShownAt=null;});
   function frame(now) {
     requestAnimationFrame(frame);
     const dt=Math.max(0,(now-previousFrame)/1000);previousFrame=now;
@@ -110,6 +110,7 @@ function init() {
     if(!race || race.phase==="garage") controls.update(dt);
     const start=performance.now();
     renderer.render(scene,camera);
+    race?.markFramePresented(performance.now());
     // Reduce pixel work only after sustained slow frames, including GPU/CPU stalls.
     frameCost+=Math.max(performance.now()-start,dt*1000);qualityFrames++;
     if(!qualityStarted)qualityStarted=now;
