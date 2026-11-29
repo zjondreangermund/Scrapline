@@ -7,11 +7,11 @@
     "sourceStart": 0.3,
     "sourceEnd": 0.9556666666666667,
     "overlapFrames": 288,
-    "gain": 33.49008313914332,
-    "seamCorrelation": 0.7726341291917291,
+    "gain": 33.43292019625535,
+    "seamCorrelation": 0.7724539309068659,
     "baseRpm": 1780,
     "frames": 15448,
-    "rms": 0.21654709645033848,
+    "rms": 0.2161509405609441,
     "peak": 0.75
   },
   {
@@ -22,11 +22,11 @@
     "sourceStart": 6.4,
     "sourceEnd": 6.946083333333333,
     "overlapFrames": 288,
-    "gain": 15.154502523516527,
-    "seamCorrelation": 0.6479720528493236,
+    "gain": 15.156937589751658,
+    "seamCorrelation": 0.6478841114645608,
     "baseRpm": 2380,
     "frames": 12818,
-    "rms": 0.20576191932663107,
+    "rms": 0.20578616526171184,
     "peak": 0.75
   },
   {
@@ -37,12 +37,12 @@
     "sourceStart": 45.05,
     "sourceEnd": 45.461416666666665,
     "overlapFrames": 288,
-    "gain": 5.803958243788251,
-    "seamCorrelation": 0.8978563167337579,
+    "gain": 5.804003911802543,
+    "seamCorrelation": 0.8978610105768162,
     "baseRpm": 3350,
     "frames": 9586,
-    "rms": 0.22000000000000003,
-    "peak": 0.7367695589142167
+    "rms": 0.22,
+    "peak": 0.736775121246455
   },
   {
     "vehicle": "golf-mk1",
@@ -52,11 +52,11 @@
     "sourceStart": 45.8,
     "sourceEnd": 46.21658333333333,
     "overlapFrames": 288,
-    "gain": 6.218613331660025,
-    "seamCorrelation": 0.8700517578486211,
+    "gain": 6.221026401039514,
+    "seamCorrelation": 0.8700645067790762,
     "baseRpm": 3850,
     "frames": 9710,
-    "rms": 0.21073055585139525,
+    "rms": 0.21080993670348844,
     "peak": 0.75
   },
   {
@@ -67,12 +67,12 @@
     "sourceStart": 175.15,
     "sourceEnd": 175.82491666666667,
     "overlapFrames": 288,
-    "gain": 5.70446453545068,
-    "seamCorrelation": 0.527114056709968,
+    "gain": 5.749138842385684,
+    "seamCorrelation": 0.5244788534919115,
     "baseRpm": 850,
     "frames": 15910,
-    "rms": 0.17002482108590175,
-    "peak": 0.7499999999999999
+    "rms": 0.17179593846148442,
+    "peak": 0.75
   },
   {
     "vehicle": "bmw-m4-f82",
@@ -82,12 +82,12 @@
     "sourceStart": 164.45,
     "sourceEnd": 164.83975,
     "overlapFrames": 288,
-    "gain": 0.8683234141567505,
-    "seamCorrelation": 0.47971472360043976,
+    "gain": 0.8680748954944233,
+    "seamCorrelation": 0.47944384239125487,
     "baseRpm": 1900,
     "frames": 9066,
-    "rms": 0.22,
-    "peak": 0.6930066510279463
+    "rms": 0.22000000000000003,
+    "peak": 0.6913209122151357
   },
   {
     "vehicle": "bmw-m4-f82",
@@ -97,11 +97,11 @@
     "sourceStart": 185.4,
     "sourceEnd": 185.7605,
     "overlapFrames": 288,
-    "gain": 1.1451515778601584,
-    "seamCorrelation": 0.8027519275465979,
+    "gain": 1.1450261667163795,
+    "seamCorrelation": 0.8025782419223021,
     "baseRpm": 2350,
     "frames": 8364,
-    "rms": 0.22000000000000003,
-    "peak": 0.6919682255902982
+    "rms": 0.22,
+    "peak": 0.6933863533671943
   }
 ]
