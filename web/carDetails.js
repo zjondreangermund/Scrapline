@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 const anchorName=/^(?:tire|tyre)(?:[._ -]?\d+)?$/i;
 const wheelPart=/tyre|tire|alloy|wheel|lugbolt|treadgroove|brakedisc/i;
-const sizeVector=new THREE.Vector3();
 
 // Center each spinning assembly in world space. Never spin its GLB object origin:
 // that origin may be at the car centre and its local Z may not be the axle.
@@ -73,37 +72,4 @@ export function spinWheel(wheel,travel,extraAngle=0){
   const axis=new THREE.Vector3().fromArray(wheel.userData.spinAxis);
   const radius=Math.max(.12,wheel.userData.radius||.30);
   wheel.rotateOnAxis(axis,travel/radius+extraAngle);
-}
-
-export function installBlackTrim(car){
-  if(car.getObjectByName('ScraplineExteriorTrim'))return;
-  car.updateWorldMatrix(true,true);
-  const bounds=new THREE.Box3().setFromObject(car),size=bounds.getSize(sizeVector),centre=bounds.getCenter(new THREE.Vector3());
-  const black=new THREE.MeshStandardMaterial({name:'ExteriorBlackTrim',color:0x111214,roughness:.82,metalness:.02});
-  let bumpers=0,sides=0;const surfaces=[];
-  car.traverse(o=>{
-    if(!o.isMesh)return;
-    surfaces.push(o);
-    if(/bumper|moulding|molding|rubstrip|windowseal|spoiler/i.test(o.name)&&!Array.isArray(o.material)){
-      o.material=black;if(/bumper/i.test(o.name))bumpers++;if(/mould|mold|rubstrip/i.test(o.name))sides++;
-    }
-  });
-  // Procedural fallback for monolithic imports lacking separate trim meshes.
-  const trim=new THREE.Group();trim.name='ScraplineExteriorTrim';car.add(trim);
-  trim.matrixAutoUpdate=false;trim.matrix.copy(car.matrixWorld).invert();
-  const width=Math.min(size.x*.89,1.78),length=size.z;
-  const add=(name,w,h,d,x,y,z)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),black);mesh.name=name;mesh.position.set(x,y,z);trim.add(mesh);};
-  const ray=new THREE.Raycaster();
-  if(!sides)for(const sign of [-1,1]){
-    const y=bounds.min.y+size.y*.40;
-    ray.set(new THREE.Vector3(centre.x+sign*(size.x/2+.5),y,centre.z),new THREE.Vector3(-sign,0,0));
-    const hit=ray.intersectObjects(surfaces,false)[0];
-    add('BlackDoorMoulding',.028,.055,length*.40,(hit?.point.x??centre.x+sign*width/2)+sign*.012,y,centre.z);
-  }
-  if(!bumpers)for(const sign of [-1,1]){
-    const y=bounds.min.y+size.y*.26;
-    ray.set(new THREE.Vector3(centre.x,y,centre.z+sign*(length/2+.5)),new THREE.Vector3(0,0,-sign));
-    const hit=ray.intersectObjects(surfaces,false)[0];
-    add('BlackBumperStrip',width,.105,.075,centre.x,y,(hit?.point.z??centre.z+sign*length/2)+sign*.025);
-  }
 }

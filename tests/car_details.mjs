@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {rigWheels,spinWheel,installBlackTrim} from '../web/carDetails.js';
+import {rigWheels,spinWheel} from '../web/carDetails.js';
+import {installWindowSeals,windowContours} from '../web/windowSeals.js';
 import {dryInlineFourWave} from '../web/engineWave.js';
 import {readFileSync} from 'node:fs';
 const car=new THREE.Group();car.position.set(-.1,.3,.2);car.rotation.y=.4;car.scale.setScalar(.85);
@@ -21,10 +22,14 @@ for(let i=0;i<64;i++){
   assert.ok(Math.abs(current.dot(axle))>.99999,'Wheel axle wobbles while spinning');
 }
 const clone=car.clone(true);assert.ok(clone.getObjectByName('WheelSpin_0').userData.spinAxis,'Race clone lost rig metadata');
-installBlackTrim(car);assert.equal(body.material.color.getHexString(),'ffffff','Trim recoloured body paint');
-const trim=car.getObjectByName('ScraplineExteriorTrim');assert.equal(trim.children.length,4);
-assert.ok(trim.children.every(o=>o.material.color.getHexString()==='111214'));
-rigWheels(car);installBlackTrim(car);assert.equal(car.children.filter(o=>o.name==='ScraplineWheelRig').length,1);
+const pane=new THREE.Mesh(new THREE.PlaneGeometry(.8,.45),new THREE.MeshStandardMaterial({name:'WindowGlass'}));
+pane.position.set(0,1.25,1);car.add(pane);car.updateWorldMatrix(true,true);
+assert.equal(windowContours(pane).length,1);
+installWindowSeals(car);assert.equal(body.material.color.getHexString(),'ffffff','Trim recoloured body paint');
+const trim=car.getObjectByName('ScraplineWindowSeals');assert.equal(trim.children.length,1);
+assert.ok(trim.children.every(o=>o.material.color.getHexString()==='101113'));
+assert.equal(car.getObjectByName('BlackBumperStrip'),undefined);assert.equal(car.getObjectByName('BlackDoorMoulding'),undefined);
+rigWheels(car);installWindowSeals(car);assert.equal(car.children.filter(o=>o.name==='ScraplineWheelRig').length,1);
 const wave=dryInlineFourWave(48000);assert.ok(wave.length>20000);
 assert.ok(wave.every(Number.isFinite));assert.ok(Math.max(...wave)<.66&&Math.min(...wave)>-.66,'Engine signal clips');
 let energy=0,mean=0;for(const x of wave){energy+=x*x;mean+=x;}
@@ -39,4 +44,5 @@ const model=gltf.scene;const bounds=new THREE.Box3().setFromObject(model),dimens
 model.scale.multiplyScalar(4.15/Math.max(dimensions.x,dimensions.z));model.updateWorldMatrix(true,true);
 rigWheels(model);let actualWheels=0;model.traverse(o=>{if(o.name.startsWith('WheelSpin_')){actualWheels++;assert.ok(o.children.length>2,'Included rim/tread detached from tyre');}});
 assert.equal(actualWheels,4,'Included car must have four centred wheel assemblies');
+installWindowSeals(model);assert.ok(model.getObjectByName('ScraplineWindowSeals').children.length>=4,'Included window contours missing');
 console.log('SCRAPLINE_INCLUDED_WHEELS_OK: four wheel assemblies with spokes/tread');

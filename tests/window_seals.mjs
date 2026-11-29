@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {windowContours} from '../web/windowSeals.js';
+const glass=new THREE.MeshStandardMaterial({name:'WindowGlass'}),paint=new THREE.MeshStandardMaterial({name:'BodyPaint'});
+const left=new THREE.PlaneGeometry(1,.5).translate(-1,1,0),right=new THREE.PlaneGeometry(1,.5).translate(1,1,0);
+const disconnected=new THREE.Mesh(mergeGeometries([left,right]),glass);disconnected.updateWorldMatrix(true,true);
+assert.equal(windowContours(disconnected).length,2,'Shared mesh joined separate windows');
+const split=new THREE.Mesh(left.toNonIndexed(),glass);split.updateWorldMatrix(true,true);
+assert.equal(windowContours(split)[0].length,4,'Exporter vertex splits left diagonal seals');
+const solid=new THREE.Mesh(new THREE.BoxGeometry(1,.5,.02),glass);solid.updateWorldMatrix(true,true);
+assert.equal(windowContours(solid)[0].length,4,'Closed thin glass has no perimeter');
+const mixed=new THREE.Mesh(mergeGeometries([left,right],true),[paint,glass]);mixed.name='WindowsAndBody';mixed.updateWorldMatrix(true,true);
+const contours=windowContours(mixed);assert.equal(contours.length,1,'Opaque body was traced as glass');assert.ok(contours[0].every(p=>p.x>.4));
+const lamp=new THREE.Mesh(new THREE.PlaneGeometry(.25,.25),new THREE.MeshStandardMaterial({name:'HeadlampGlass'}));lamp.updateWorldMatrix(true,true);
+assert.equal(windowContours(lamp).length,0,'Headlamps received window gaskets');
+console.log('SCRAPLINE_WINDOW_SEALS_OK: separate panes, welded edges, closed glass, mixed materials and excluded lamps');

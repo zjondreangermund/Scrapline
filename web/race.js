@@ -135,7 +135,24 @@ export class DragRace {
     th.addEventListener("pointerup",release);
     th.addEventListener("pointercancel",release);
     th.addEventListener("lostpointercapture",release);
-    this.ui.shift.addEventListener("click",()=>this.shiftGear());
+    // Pointer-down works with a second finger while throttle remains held.
+    // Do not require isPrimary: on touchscreens the throttle may own that pointer.
+    let lastShiftPointer=-Infinity;
+    this.ui.shift.addEventListener("pointerdown",event=>{
+      if(event.button!=null&&event.button!==0)return;
+      event.preventDefault();lastShiftPointer=performance.now();
+      this.ui.shift.classList.add('pressed');
+      this.shiftGear();
+    });
+    const releaseShift=()=>this.ui.shift.classList.remove('pressed');
+    this.ui.shift.addEventListener('pointerup',releaseShift);
+    this.ui.shift.addEventListener('pointercancel',releaseShift);
+    this.ui.shift.addEventListener('pointerleave',releaseShift);
+    window.addEventListener('blur',releaseShift);
+    this.ui.shift.addEventListener("click",event=>{
+      // Retain keyboard/assistive clicks, suppress the touch-generated duplicate.
+      if(event.detail===0&&performance.now()-lastShiftPointer>350)this.shiftGear();
+    });
     this.ui.auto.addEventListener("change",e=>{
       const equipped=readGearbox(this.profile,localStorage);
       this.manual=!canAutoShift(this.profile,equipped)||!e.target.checked;
@@ -198,7 +215,7 @@ export class DragRace {
     this.dial=buildTachometer(document.querySelector('.tach-inner'),this.profile);
     buildSpeedometer(document.querySelector('.speed-inner'),this.profile);
     this.audio.setProfile(this.profile.audio);this.audio.unlock();
-    this.clock.reset();
+    this.clock.reset();this.queuedShiftUntil=0;
     if(this.player) {this.track.remove(this.player);this.track.remove(this.aiCar);}
     this.player=this.cloneCar(source,-2.85);
     this.aiCar=this.cloneCar(source,2.85);
@@ -310,7 +327,8 @@ export class DragRace {
     }
     if(!this.manual)return;
     const q=shift(this.playerVehicle,true,this.profile.shift.min,this.profile.shift.max);
-    if(q==="busy")return;
+    if(q==="busy"){this.queuedShiftUntil=this.elapsed+.12;return;}
+    this.queuedShiftUntil=0;
     if(q!=="max")this.audio.gearChange();
     if(q==="perfect"){
       this.showSignal("PERFECT SHIFT!","go");this.launchMessageUntil=this.elapsed+.75;
@@ -365,6 +383,10 @@ export class DragRace {
     }
     this.elapsed+=dt;
     const p=this.playerVehicle,a=this.aiVehicle;
+    if(this.queuedShiftUntil){
+      if(this.elapsed>this.queuedShiftUntil||!this.manual)this.queuedShiftUntil=0;
+      else if(p.shiftBlend<=0)this.shiftGear();
+    }
     if(!p.started)advanceFreeRev(p,dt,this.throttle?this.throttleValue:0);
     if(p.started&&!this.finishTime){
       advanceVehicle(p,dt,this.throttle?this.throttleValue:0,!this.manual);
