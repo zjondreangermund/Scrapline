@@ -1,4 +1,5 @@
 import {engineLayerMix,lockedEngineMix,shiftEnvelope} from "./engineMix.js";
+import {steadyEngineLoop} from "./engineLoop.js";
 import { dryEngineWave } from "./engineWave.js";
 // Dry synthesis by default; optional licensed recordings remain supported.
 export class RaceAudio {
@@ -29,7 +30,11 @@ export class RaceAudio {
       try{
         if(!descriptor.url)throw new Error('No engine recording configured');
         const response=await fetch(descriptor.url);if(!response.ok)throw new Error('Engine recording unavailable');
-        return {...descriptor,buffer:await ctx.decodeAudioData(await response.arrayBuffer()),recorded:true};
+        const buffer=await ctx.decodeAudioData(await response.arrayBuffer());
+        for(let channel=0;channel<buffer.numberOfChannels;channel++){
+          const pcm=buffer.getChannelData(channel);pcm.set(steadyEngineLoop(pcm,buffer.sampleRate));
+        }
+        return {...descriptor,buffer,recorded:true};
       }catch(error){
         console.warn('Engine range unavailable; dry cylinder-matched fallback active',descriptor.url,error);
         const wave=dryEngineWave(ctx.sampleRate,{...profile,baseRpm:descriptor.baseRpm}),buffer=ctx.createBuffer(1,wave.length,ctx.sampleRate);buffer.getChannelData(0).set(wave);
