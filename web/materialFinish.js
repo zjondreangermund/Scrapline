@@ -1,6 +1,20 @@
+import * as THREE from "three";
 // Keep authored maps, colour, alpha, normals and UVs. Avoid making every surface
 // read as chrome under a shared showroom environment.
 export function tunePreparedFinish(model){
+  const replacements=new Map();
+  model.traverse(o=>{
+    if(!o.isMesh)return;
+    const convert=mat=>{
+      if(!mat||!/^e92_paint(?:\.\d+)?$/i.test(mat.name))return mat;
+      if(!replacements.has(mat)){
+        const paint=new THREE.MeshPhysicalMaterial();THREE.MeshStandardMaterial.prototype.copy.call(paint,mat);paint.name='BodyPaintSecondary';replacements.set(mat,paint);
+      }
+      return replacements.get(mat);
+    };
+    o.material=Array.isArray(o.material)?o.material.map(convert):convert(o.material);
+  });
+  replacements.forEach((replacement,original)=>original.dispose());
   const materials=new Set();
   model.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;for(const mat of Array.isArray(o.material)?o.material:[o.material])if(mat)materials.add(mat);});
   for(const mat of materials){

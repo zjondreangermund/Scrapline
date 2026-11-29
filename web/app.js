@@ -1,3 +1,4 @@
+import {renderScale,nextAdaptiveScale} from "./renderQuality.js";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -26,12 +27,13 @@ const loader = new GLTFLoader();
 let renderer, scene, camera, controls, currentCar = null, bonnet = null, race = null;
 let garageObjects = [];
 const mobileDevice=matchMedia("(pointer:coarse)").matches;
-let resolutionScale=Math.min(devicePixelRatio||1,mobileDevice?1:1.5);
+let qualityMode=localStorage.getItem('scrapline-render-quality')||'auto',adaptiveScale=1.25;
+let resolutionScale=renderScale(qualityMode,devicePixelRatio||1,false,adaptiveScale);
 let frameCost=0,qualityFrames=0,qualityStarted=0;
 let paintMaterials = [], wheelMaterials = [], lightPairs = [];
 let paintColor = "#dfded8", wheelDark = false, fourLights = true, bonnetOpen = false;
 let importedUserFile = false;
-let toastTimer,selectionRequest=0;
+let toastTimer,selectionRequest=0,garageDirty=true;
 
 function message(text) {
   toast.textContent = text;
@@ -55,6 +57,7 @@ function init() {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.setSize(container.clientWidth, container.clientHeight);
   container.appendChild(renderer.domElement);
+  renderer.domElement.addEventListener('webglcontextrestored',()=>{garageDirty=true;});
   scene = new THREE.Scene();
   // PMREM studio reflections make metallic bodywork and glass read as real 3D.
   try {
@@ -76,6 +79,7 @@ function init() {
   camera.position.set(...(window.innerWidth<700?[8.6,1.9,7.4]:[6.3,1.6,5.6]));
   controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(0, window.innerWidth<700?.65:.75, 0);
+  controls.addEventListener('change',()=>{garageDirty=true;});
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
   controls.minDistance = 3.1;
@@ -97,11 +101,13 @@ function init() {
     if (!renderer) return;
     const w = Math.max(1, container.clientWidth), h = Math.max(1, container.clientHeight);
     camera.aspect = w/h; camera.updateProjectionMatrix();
-    renderer.setSize(w,h,false);
+    renderer.setSize(w,h,false);garageDirty=true;
   };
   window.addEventListener("resize", resize);
   resize();
-  let previousFrame = performance.now();
+  const qualitySelect=$('render-quality');qualitySelect.value=qualityMode;
+  qualitySelect.addEventListener('change',()=>{qualityMode=qualitySelect.value;try{localStorage.setItem('scrapline-render-quality',qualityMode);}catch{}message(qualityMode==='sharp'?'Sharper graphics selected.':qualityMode==='smooth'?'Smoother performance selected.':'Automatic graphics selected.');});
+  let previousFrame = performance.now(),wasRacing=false;
   document.addEventListener("visibilitychange",()=>{previousFrame=performance.now();race?.clock.reset();if(race)race.greenShownAt=null;});
   function frame(now) {
     requestAnimationFrame(frame);
@@ -109,17 +115,19 @@ function init() {
     if(document.hidden)return;
     if (race) race.tick(dt);
     if(!race || race.phase==="garage") controls.update(dt);
+    const racing=race?.phase!=='garage';
+    if(racing!==wasRacing){garageDirty=true;wasRacing=racing;frameCost=0;qualityFrames=0;qualityStarted=now;}
+    const targetScale=renderScale(qualityMode,devicePixelRatio||1,race?.phase!=='garage',adaptiveScale);
+    if(Math.abs(targetScale-resolutionScale)>.01){resolutionScale=targetScale;renderer.setPixelRatio(resolutionScale);resize();garageDirty=true;}
+    if(!racing&&!garageDirty)return;
     const start=performance.now();
-    renderer.render(scene,camera);
+    renderer.render(scene,camera);garageDirty=false;
     race?.markFramePresented(performance.now());
     // Reduce pixel work only after sustained slow frames, including GPU/CPU stalls.
     frameCost+=Math.max(performance.now()-start,dt*1000);qualityFrames++;
     if(!qualityStarted)qualityStarted=now;
     if(now-qualityStarted>2500){
-      if(frameCost/qualityFrames>27&&resolutionScale>.75){
-        resolutionScale=Math.max(.75,resolutionScale-.15);
-        renderer.setPixelRatio(resolutionScale);resize();
-      }
+      if(qualityMode==='auto'&&race?.phase!=='garage')adaptiveScale=nextAdaptiveScale(adaptiveScale,frameCost/qualityFrames);
       frameCost=0;qualityFrames=0;qualityStarted=now;
     }
   }
@@ -148,6 +156,7 @@ function loadPrefs() {
 }
 function hasCabin(model){let found=false;model.traverse(o=>{if(/seat|interior|dashboard/i.test(o.name))found=true;});return found;}
 function setModel(model,title,custom) {
+  garageDirty=true;
   if(race&&race.phase!=="garage")race.exit();
   for(const old of [race?.player,race?.aiCar])if(old){old.removeFromParent();old.traverse(o=>{if(o.isMesh){for(const m of Array.isArray(o.material)?o.material:[o.material])m?.dispose();}});}
   if(race){race.player=null;race.aiCar=null;}
@@ -219,6 +228,7 @@ function setupParts() {
   wheelsBtn.disabled=wheelMaterials.length===0;
 }
 function applyCustomization() {
+  garageDirty=true;
   const c=new THREE.Color(paintColor);
   paintMaterials.forEach(m=>m.color.copy(c));
   wheelMaterials.forEach(m=>m.color.set(wheelDark?"#252c35":"#aebbc7"));
@@ -237,7 +247,7 @@ document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",(
 paints.forEach(b=>b.addEventListener("click",()=>{paintColor=b.dataset.paint;paints.forEach(x=>x.classList.toggle("active",x===b));applyCustomization();}));
 wheelsBtn.addEventListener("click",()=>{wheelDark=!wheelDark;applyCustomization();});
 lightsBtn.addEventListener("click",()=>{if(!lightPairs.length){message("This model needs separately modeled light parts.");return;}fourLights=!fourLights;applyCustomization();});
-bonnetBtn.addEventListener("click",()=>{if(!bonnet){message("Bonnet opening needs a separate 3D bonnet part.");return;}bonnetOpen=!bonnetOpen;bonnet.rotation.x += (bonnetOpen?-.9:.9);bonnetBtn.textContent=bonnetOpen?"CLOSE BONNET":"OPEN BONNET";});
+bonnetBtn.addEventListener("click",()=>{garageDirty=true;if(!bonnet){message("Bonnet opening needs a separate 3D bonnet part.");return;}bonnetOpen=!bonnetOpen;bonnet.rotation.x += (bonnetOpen?-.9:.9);bonnetBtn.textContent=bonnetOpen?"CLOSE BONNET":"OPEN BONNET";});
 function openDatabase() {
   return new Promise((resolve,reject)=>{
     if(!("indexedDB" in window)){reject(new Error("Storage unavailable"));return;}
