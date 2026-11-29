@@ -31,3 +31,5 @@ The multiplayer adapter enters through the current race scene/HUD setup and reta
 The cloud browser cannot initialize WebGL; the 3D rendering/touch feel still needs phone review. The network tests do not depend on WebGL and drive the actual authoritative server with independent clients.
 
 Production network verification can run the same two-client suite with `FRIEND_TEST_URL=https://scrapline-web-production.up.railway.app node tests/friend_multiplayer.mjs`. The suite creates its own private test rooms and closes them afterward; it does not inspect other players’ rooms.
+
+Live Railway verification on 29 November 2026 passed with two independent HTTPS/WSS SDK clients: Golf 14.262 s and Supra 12.950 s, identical results/winner on both clients, lobby/staging/driving reconnection, rematch and forfeit. The remote suite waits for acknowledgements and ordered-message barriers instead of assuming LAN round-trip times. The phone garage uses side-by-side solo/friend buttons to keep Customize uncovered.
