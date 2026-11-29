@@ -148,6 +148,8 @@ function hasCabin(model){let found=false;model.traverse(o=>{if(/seat|interior|da
 function setModel(model,title,custom) {
   if(currentCar) { scene.remove(currentCar); }
   currentCar = model;
+  const prepared=currentCar.getObjectByName('GolfMk1BlackSnow');
+  if(prepared)Object.assign(currentCar.userData,prepared.userData);
   enhanceMaterials(currentCar);
   scene.add(currentCar);
   const b = new THREE.Box3().setFromObject(currentCar);
@@ -160,11 +162,11 @@ function setModel(model,title,custom) {
   const center = bounds.getCenter(new THREE.Vector3());
   currentCar.position.set(-center.x,-bounds.min.y,-center.z);
   if(custom&&!hasCabin(currentCar))installInterior(currentCar);
-  installWindowSeals(currentCar);rigWheels(currentCar);groundVehicle(currentCar,.006);
+  if(!currentCar.userData.preparedAsset)installWindowSeals(currentCar);rigWheels(currentCar);groundVehicle(currentCar,.006);
   importedUserFile = custom;
   if(race && race.phase!=="garage") race.exit();
   modelTag.textContent=title;
-  modelNote.textContent=custom?"SAVED GOLF MODEL • GEOMETRY FROM YOUR FILE":"ORIGINAL HATCHBACK • WORK IN PROGRESS";
+  modelNote.textContent=currentCar.userData.preparedAsset?'DETAILED GOLF MK1 • BLACK SNOW':custom?"SAVED GOLF MODEL • GEOMETRY FROM YOUR FILE":"ORIGINAL HATCHBACK • WORK IN PROGRESS";
   updateGearbox();
   setupParts();
   applyCustomization();
@@ -176,6 +178,7 @@ function setupParts() {
   const paintsSeen = new Set(), wheelsSeen = new Set();
   const materialCopies=new Map();
   currentCar.traverse(obj=>{
+    if(obj.name==='Bonnet')bonnet=obj;
     if(!obj.isMesh)return;
     obj.frustumCulled = true;
     const mats = Array.isArray(obj.material)?obj.material:[obj.material];
@@ -259,20 +262,30 @@ $("model-file").addEventListener("change", async e=>{
   setLoading("Importing your Volkswagen from your phone");
   try{
     await parseBlob(file,"YOUR UPLOADED VOLKSWAGEN");
-    try{await storeCar(file);}catch(e){message("Car loaded; local saving wasn't available.");}
+    try{await storeCar(file);localStorage.setItem('scrapline-model-choice','custom');}catch(e){message("Car loaded; local saving wasn't available.");}
     message("Volkswagen model loaded and saved on this device.");
   }catch(err){clearLoading();console.error(err);message("Unable to open this GLB. Try another export.");}
   e.target.value="";
+});
+$("restore-saved-model").addEventListener("click",async()=>{
+  const saved=await recoverCar();if(!saved){message("No saved model on this device.");return;}
+  try{setLoading("Restoring your saved Volkswagen");await parseBlob(saved,"YOUR SAVED VOLKSWAGEN");localStorage.setItem('scrapline-model-choice','custom');}
+  catch(error){clearLoading();message("Could not restore the saved model.");}
+});
+$("use-default-model").addEventListener("click",async()=>{
+  try{setLoading("Loading detailed Golf");const gltf=await loader.loadAsync('/game/assets/golf_mk1_black_snow.glb');setModel(gltf.scene,"GOLF MK1 • TUNING",false);localStorage.setItem('scrapline-model-choice','default');}
+  catch(error){clearLoading();message("Could not load the detailed Golf.");}
 });
 async function run() {
   loadPrefs();
   if(!init())return;
   const saved=await recoverCar();
-  if(saved) {
+  if(saved&&localStorage.getItem('scrapline-model-choice')==='custom') {
     try {setLoading("Restoring your previously uploaded Volkswagen");await parseBlob(saved,"YOUR SAVED VOLKSWAGEN");return;}catch(e){console.warn(e);}
   }
   setLoading("Loading the garage car from GitHub");
   for (const [path,title] of [
+    ["/game/assets/golf_mk1_black_snow.glb","GOLF MK1 • TUNING"],
     ["/game/assets/volkswagen_citi_golf.glb","VOLKSWAGEN IMPORTED MODEL"],
     ["/game/assets/scrapline_hatch.glb","SCRAPLINE GARAGE PROTOTYPE"]
   ]) {
