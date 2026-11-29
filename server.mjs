@@ -1,19 +1,37 @@
-import { createServer } from "node:http";
-import { createReadStream, existsSync, statSync } from "node:fs";
+import {Server} from '@colyseus/core';
+import {WebSocketTransport} from '@colyseus/ws-transport';
+import {FriendRoom} from './multiplayer/FriendRoom.js';
+import {requestGuard,sameOrigin} from './multiplayer/security.js';
+import { createReadStream, existsSync, statSync, readFileSync } from "node:fs";
 import { extname, resolve, sep } from "node:path";
+import {gzipSync} from "node:zlib";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(fileURLToPath(new URL(".", import.meta.url)));
+const sdkGzip=gzipSync(readFileSync(resolve(root,"node_modules/@colyseus/sdk/dist/colyseus.js")));
 const port = Number(process.env.PORT || 3000);
 const types = { ".wav":"audio/wav", ".mp3":"audio/mpeg", ".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".css":"text/css; charset=utf-8", ".json":"application/json; charset=utf-8", ".glb":"model/gltf-binary", ".svg":"image/svg+xml", ".png":"image/png", ".webp":"image/webp", ".jpg":"image/jpeg", ".ico":"image/x-icon" };
-createServer((req,res) => {
-  const pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
+function serve(req,res) {
+  if(req.method!=="GET"&&req.method!=="HEAD"){res.writeHead(405);res.end();return;}
+  if(req.url==="/health"){res.writeHead(200,{"Content-Type":"application/json"});res.end(JSON.stringify({ok:true,multiplayer:true}));return;}
+  let pathname;try{pathname=decodeURIComponent(new URL(req.url,"http://localhost").pathname);}catch{res.writeHead(400);res.end();return;}
   let relative = pathname === "/" ? "web/index.html" : pathname.startsWith("/game/assets/") ? pathname.slice(1) : "web" + pathname;
+  if(pathname==="/vendor/colyseus.js")relative="node_modules/@colyseus/sdk/dist/colyseus.js";
   let file = resolve(root, relative);
   if (file !== root && !file.startsWith(root + sep)) { res.writeHead(403); res.end("Forbidden"); return; }
+  if(pathname==='/vendor/colyseus.js'&&/gzip/.test(req.headers['accept-encoding']||'')){res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Content-Encoding':'gzip','Vary':'Accept-Encoding','Cache-Control':'public, max-age=86400','X-Content-Type-Options':'nosniff'});if(req.method==='HEAD')res.end();else res.end(sdkGzip);return;}
   const compressed=file.endsWith('.glb')&&!existsSync(file)&&existsSync(file+'.gz');
   if(compressed)file+='.gz';
   if (!existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end("Not found"); return; }
   res.writeHead(200, { ...(compressed?{"Content-Encoding":"gzip","Vary":"Accept-Encoding"}:{}), "Content-Type":compressed?"model/gltf-binary":types[extname(file).toLowerCase()] || "application/octet-stream", "Cache-Control":file.endsWith(".glb") ? "public, max-age=3600" : "no-cache", "X-Content-Type-Options":"nosniff" });
-  createReadStream(file).pipe(res);
-}).listen(port,"0.0.0.0", () => console.log("Scrapline web garage running on port "+port));
+  if(req.method==='HEAD')res.end();else createReadStream(file).pipe(res);
+}
+export async function startServer({listenPort=port,hostname='0.0.0.0',signals=true}={}){
+ const transport=new WebSocketTransport({maxPayload:2048,pingInterval:3000,pingMaxRetries:3,verifyClient:info=>sameOrigin(info.req)});
+ const gameServer=new Server({transport,greet:false,gracefullyShutdown:signals,express:app=>{app.get('/',serve);app.use(serve);}});
+ gameServer.define('friend',FriendRoom);await gameServer.listen(listenPort,hostname);
+ const http=transport.server,handlers=http.listeners('request'),guard=requestGuard();http.removeAllListeners('request');
+ http.on('request',(req,res)=>{if(guard(req,res))for(const h of handlers)h(req,res);});
+ return {gameServer,http,port:http.address().port};
+}
+if(process.argv[1]===fileURLToPath(import.meta.url)){const server=await startServer();console.log('Scrapline + Colyseus listening on '+server.port);}

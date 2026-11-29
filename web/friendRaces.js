@@ -1,0 +1,73 @@
+import {FriendSession} from './friendSession.js';
+import {vehicleProfile,canAutoShift} from './vehicles.js';
+import {drivingAudioProfile} from './drivingAudio.js';
+import {newVehicle} from './racePhysics.js';
+const $=id=>document.getElementById(id);
+export class FriendRaces{
+ constructor(race,{getSelection,loadCar,disposeCar=()=>{}}){
+  Object.assign(this,{race,getSelection,loadCar,disposeCar,assets:[],active:false,preparing:false,prepareFailed:false,restored:false,latest:null,previous:null,receivedAt:0,lastInput:0,lastRace:-1,ended:false,generation:0});
+  this.session=new FriendSession({Client:globalThis.Colyseus.Client,endpoint:location.origin,storage:sessionStorage,onSnapshot:s=>this.receive(s),onEvent:e=>this.event(e),onStatus:t=>this.status(t),onClosed:()=>{this.leaveAndExit();this.race.notice?.('Friend room closed. Create or join a new one.');}});
+  this.original={};for(const key of ['enter','exit','tick','shiftGear','presentRivalAudio'])this.original[key]=race[key].bind(race);
+  race.enter=()=>this.session.room?this.show():this.original.enter();
+  race.exit=()=>{this.leave();this.original.exit();};
+  race.tick=dt=>{if(this.active)this.tick(dt);else this.original.tick(dt);};
+  race.shiftGear=()=>{if(this.active){if(this.latest?.phase==='running'&&!this.latest.paused&&!this.session.dropped)this.session.input(race.throttle?race.throttleValue:0,true);}else this.original.shiftGear();};
+  race.presentRivalAudio=()=>{if(!this.active)return this.original.presentRivalAudio();const a=race.rivalAudio,p=race.aiVehicle;if(!a||!p)return;a.muted=race.audio.muted;a.pageActive=race.audio.pageActive;a.tyreBuffer=race.audio.tyreBuffer;const separation=Math.abs(race.playerVehicle.distance-p.distance);a.outputBus?.gain.setTargetAtTime(.24/(1+separation/24),a.ctx.currentTime,.09);a.tick(p.rpm,p.throttle||0,!race.networkPaused&&!race.aiFinishTime,p.speed);};
+  $('friend-open').addEventListener('click',()=>this.show());$('friend-close').addEventListener('click',()=>{if(!this.session.room)$('friend-panel').hidden=true;else this.leaveAndExit();});
+  $('friend-create').addEventListener('click',()=>this.connect('create'));$('friend-join').addEventListener('click',()=>this.connect('join'));
+  $('friend-ready').addEventListener('click',()=>{race.audio.unlock();this.session.ready();});$('friend-leave').addEventListener('click',()=>this.leaveAndExit());
+  $('friend-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(this.session.room?.roomId||'');this.status('Room code copied.');}catch{this.status('Share the six-digit code shown above.');}});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&this.active){this.clearPedal();this.session.input(0);}else if(this.active)this.session.room?.send('sync');});
+ }
+ status(text){$('friend-status').textContent=text;if(this.active)$('friend-network').textContent=text;}
+ show(){if(!this.session.room&&this.race.phase!=='garage')this.original.exit();$('friend-panel').hidden=false;this.renderLobby();}
+ clearPedal(){this.race.throttle=false;this.race.throttleValue=0;this.race.ui.throttle.classList.remove('pressed');}
+ async restore(){if(this.restored)return;this.restored=true;try{if(await this.session.restore())this.show();}catch(error){this.status(error.message);}}
+ async connect(kind){if(this.session.room||this.connecting)return;this.connecting=true;$('friend-create').disabled=$('friend-join').disabled=true;this.status('Connecting…');
+  try{const config={...this.getSelection(),name:$('friend-name').value||'Racer'};if(kind==='create')await this.session.create(config);else await this.session.join($('friend-code-input').value.trim(),config);this.renderLobby();}catch(error){this.status(error.message||'Could not connect. Try again.');}finally{this.connecting=false;$('friend-create').disabled=$('friend-join').disabled=false;}
+ }
+ renderLobby(){const s=this.latest,hasRoom=!!this.session.room;$('friend-setup').hidden=hasRoom;$('friend-room').hidden=!hasRoom;$('friend-code').textContent=this.session.room?.roomId||'------';$('friend-ready').disabled=!this.active||this.preparing||!s||s.players.length!==2||this.session.dropped||s.players.some(p=>!p.connected);
+  $('friend-players').replaceChildren();for(const p of s?.players||[]){const line=document.createElement('li');line.textContent=p.config.name+' · '+vehicleProfile(p.config.car).name+' · '+(!p.connected?(p.dnf?'left':'reconnecting'):p.ready?'ready':'not ready');$('friend-players').appendChild(line);}
+  $('friend-ready').textContent=s?.phase==='complete'?'READY FOR REMATCH':'READY TO RACE';
+ }
+ receive(s){this.previous=this.latest;this.latest=s;this.receivedAt=performance.now();
+  if(s.paused||this.session.dropped){this.clearPedal();this.race.audio.stop();this.race.rivalAudio?.stop();}
+  if(s.players.length===2&&!this.active&&!this.preparing&&!this.prepareFailed)this.prepare(s);
+  if(this.active&&!document.hidden&&!this.session.dropped&&s.players.find(p=>p.id===this.session.room?.sessionId)?.restoring)this.session.resume();
+  if(!$('friend-panel').hidden||['waiting','complete'].includes(s.phase))this.renderLobby();
+ }
+ async prepare(s){this.preparing=true;const version=this.generation;this.status('Preparing both cars…');const id=this.session.room.sessionId,own=s.players.find(p=>p.id===id),other=s.players.find(p=>p.id!==id);if(!own||!other){this.preparing=false;return;}
+  try{const load=async config=>{const car=await this.loadCar(config);if(version!==this.generation){this.disposeCar(car);throw Error('Room closed');}this.assets.push(car);return car;};const ownSource=this.race.getCar(),local=(ownSource?.userData.vehicleId||'golf-mk1')===own.config.car?ownSource:await load(own.config);const remote=await load(other.config);if(version!==this.generation)return;
+   // Enter through the existing scene/HUD setup, retaining graphics and controls.
+   this.race.networkOpponentProfile=drivingAudioProfile(vehicleProfile(other.config.car));
+   const getCar=this.race.getCar;try{this.race.getCar=()=>local;this.original.enter();}finally{this.race.getCar=getCar;}
+   this.race.track.remove(this.race.aiCar);this.race.aiCar=this.race.cloneCar(remote,2.85);this.race.aiWheels=this.race.findWheels(this.race.aiCar);
+   const profile=this.race.profile;this.race.profile=vehicleProfile(other.config.car);this.race.aiDrivenWheels=this.race.drivenWheels(this.race.aiWheels);this.race.profile=profile;
+
+   this.race.manual=!canAutoShift(profile,own.config.gearbox);this.race.ui.auto.checked=!this.race.manual;this.race.ui.auto.disabled=true;
+   this.active=true;this.lastRace=-1;this.ended=false;$('friend-network').hidden=false;$('reset-race').textContent='REMATCH';
+   for(const el of document.querySelectorAll('[data-opponent-name]'))el.textContent=other.config.name;
+   this.status('Cars ready. Both racers must tap READY TO RACE.');this.session.resume();
+  }catch(error){if(version===this.generation){this.prepareFailed=true;this.status('Could not prepare cars: '+error.message+'. Leave and try again.');}}finally{if(version===this.generation){this.preparing=false;this.renderLobby();}}
+ }
+ tick(dt){const s=this.latest,r=this.race,room=this.session.room;if(!s||!room){r.audio.stop();r.rivalAudio?.stop();return;}const own=s.players.find(p=>p.id===room.sessionId),other=s.players.find(p=>p.id!==room.sessionId);if(!own||!other)return;
+  if(s.race!==this.lastRace){this.lastRace=s.race;this.ended=false;r.ui.result.hidden=true;r.audio.beginStaging();r.rivalAudio?.beginStaging();}
+  if(s.phase==='complete'&&this.ended){r.phase='complete';return;}
+  const blend=Math.min(1,Math.max(0,(performance.now()-this.receivedAt)/50));
+  const apply=(p,key)=>{const profile=vehicleProfile(p.config.car),v=newVehicle(profile.engine?.power||1,profile.drivetrain),old=this.previous?.race===s.race?this.previous.players.find(x=>x.id===p.id):null;Object.assign(v,p.vehicle,{throttle:p.throttle});if(old&&old.vehicle.started===p.vehicle.started&&old.vehicle.gear===p.vehicle.gear)for(const field of ['distance','speed','rpm'])v[field]=old.vehicle[field]+(p.vehicle[field]-old.vehicle[field])*blend;r[key]=v;};apply(own,'playerVehicle');apply(other,'aiVehicle');
+  r.finishTime=own.finish||0;r.aiFinishTime=other.finish||0;r.elapsed=s.elapsed;r.countdown=s.countdown;r.networkPaused=s.paused||this.session.dropped;r.phase=s.phase==='waiting'||s.phase==='countdown'?'countdown':'running';
+  r.present(Math.min(dt,.05));
+  const waiting=s.phase==='waiting',paused=r.networkPaused;
+  if(waiting||paused){r.ui.signal.hidden=false;r.ui.signal.style.opacity='1';r.ui.signal.textContent=paused?'RECONNECTING · RACE PAUSED':'WAITING FOR BOTH RACERS';r.ui.shift.disabled=true;}
+  r.ui.throttle.disabled=paused||s.phase==='complete';
+  $('friend-network').textContent=paused?'Connection interrupted — race paused':s.phase==='complete'?s.reason:'ROOM '+s.code+' · '+(s.phase==='countdown'?'STAGING':s.phase==='waiting'?'WAITING':'LIVE');
+  if(s.phase==='countdown'||s.phase==='running')$('friend-panel').hidden=true;
+  if(performance.now()-this.lastInput>=50){this.lastInput=performance.now();this.session.input(own.finish!=null||paused?0:r.throttle?r.throttleValue:0);}
+  if(s.phase==='complete'&&!this.ended){this.ended=true;r.phase='complete';this.clearPedal();r.audio.stop();r.rivalAudio?.stop();r.ui.result.hidden=false;const title=r.ui.result.querySelector('[data-result-title]');title.textContent=s.winner===room.sessionId?'YOU WIN!':s.winner?'FRIEND WINS':s.reason==='No finish'?'RACE ENDED':'DRAW';r.ui.result.querySelector('[data-result-player]').textContent=own.finish!=null?own.finish.toFixed(3)+'s':'DNF';r.ui.result.querySelector('[data-result-ai]').textContent=other.finish!=null?other.finish.toFixed(3)+'s':'DNF';}
+ }
+ event(e){if(!this.active||this.latest?.paused||this.session.dropped||e.race!==this.latest?.race)return;const self=e.id===this.session.room?.sessionId,audio=self?this.race.audio:this.race.rivalAudio;if(e.type==='launch'){audio?.tyreSqueal(e.feedback);if(self){this.race.showSignal(e.quality.toUpperCase()+' LAUNCH',e.quality==='perfect'?'go':'spin');this.race.launchMessageUntil=this.race.elapsed+1;}}
+  if(e.type==='shift'){const p=this.latest.players.find(p=>p.id===e.id);audio?.gearChange(e.from,e.to,vehicleProfile(p?.config.car).factoryGearbox==='dsg');audio?.tyreSqueal(e.feedback);}
+ }
+ async leave(){this.generation++;this.active=false;this.preparing=false;this.prepareFailed=false;this.latest=this.previous=null;this.race.networkPaused=false;this.race.networkOpponentProfile=null;for(const asset of this.assets.splice(0))this.disposeCar(asset);this.race.ui.throttle.disabled=false;this.race.rivalAudio?.stop();this.race.audio.stop();$('friend-network').hidden=true;$('friend-panel').hidden=true;$('reset-race').textContent='↻ RESTART';for(const el of document.querySelectorAll('[data-opponent-name]'))el.textContent='AI CHALLENGER';await this.session.leave();this.renderLobby();}
+ leaveAndExit(){this.leave();this.original.exit();}
+}

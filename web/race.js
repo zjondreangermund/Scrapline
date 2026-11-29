@@ -248,7 +248,7 @@ export class DragRace {
     buildSpeedometer(document.querySelector('.speed-inner'),this.profile);
     const audioProfile=drivingAudioProfile(this.profile);
     this.audio.beginStaging();this.audio.setProfile(audioProfile);this.audio.unlock();
-    this.prepareRivalAudio(audioProfile);
+    this.prepareRivalAudio(this.networkOpponentProfile||audioProfile);
     this.ui.cameraLock.textContent="LOCK CAMERA";this.ui.cameraLock.setAttribute?.("aria-pressed","false");
     this.clock.reset();this.queuedShiftUntil=0;this.greenShownAt=null;this.cameraLocked=false;this.contacts.clear();
     document.body.classList.remove("camera-locked","driving");
@@ -498,7 +498,7 @@ export class DragRace {
       const n=Math.ceil(this.countdown);
       this.treeBulbs.forEach((bulb,i)=>bulb.material.emissive.set(i<3&&n<=3-i&&n>0?"#ffae18":"#27180d"));
       const rpm=p.rpm;this.updateGauge(rpm);this.ui.rpm.textContent=String(Math.round(rpm));
-      this.audio.tick(rpm,this.throttle?this.throttleValue:0,true);
+      this.audio.tick(rpm,this.throttle?this.throttleValue:0,!this.networkPaused);
       this.showSignal(n===4?"STAGE":String(Math.max(1,n)),"staging");this.frameCamera(dt);return;
     }
     this.treeBulbs[3].material.emissive.set("#21ff71");
@@ -523,7 +523,7 @@ export class DragRace {
     this.ui.distance.textContent=String(Math.floor(p.distance));
     this.ui.player.style.width=(p.distance/QUARTER_MILE*100).toFixed(2)+"%";
     this.ui.opponent.style.width=(a.distance/QUARTER_MILE*100).toFixed(2)+"%";
-    this.audio.tick(p.rpm,this.throttle?this.throttleValue:0,this.phase!=="complete",p.speed);
+    this.audio.tick(p.rpm,this.throttle?this.throttleValue:0,this.phase!=="complete"&&!this.finishTime&&!this.networkPaused,p.speed);
     this.frameCamera(dt);
   }
   frameCamera(dt,teleport=false){

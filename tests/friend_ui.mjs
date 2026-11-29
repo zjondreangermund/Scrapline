@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import {setTimeout as delay} from 'node:timers/promises';
+import * as THREE from 'three';
+import {Client} from '@colyseus/sdk';
+import {startServer} from '../server.mjs';
+import {FriendRaces} from '../web/friendRaces.js';
+import {DragRace} from '../web/race.js';
+import {vehicleProfile} from '../web/vehicles.js';
+import {newVehicle} from '../web/racePhysics.js';
+class Element extends EventTarget{constructor(){super();this.value='';this.hidden=false;this.disabled=false;this.style={};this.children=[];this.classList={remove(){},add(){},toggle(){}};}replaceChildren(){this.children=[];}appendChild(e){this.children.push(e);}querySelector(s){return get(s);}}
+const elements=new Map(),get=id=>{if(!elements.has(id))elements.set(id,new Element());return elements.get(id)};
+const store=new Map();globalThis.document={getElementById:get,createElement:()=>new Element(),querySelectorAll:()=>[get('opponent-label'),get('opponent-result')],addEventListener(){}};globalThis.sessionStorage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};globalThis.Colyseus={Client};
+const server=await startServer({listenPort:0,signals:false});globalThis.location={origin:'http://localhost:'+server.port};
+const wait=async(f,label)=>{for(let i=0;i<400;i++){if(f())return;await delay(20);}throw Error(label);};
+function source(id){const g=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(1,.6,3));g.add(body);g.userData.vehicleId=id;return g;}
+const golf=source('golf-mk1'),before=golf.matrix.toArray(),heard=[];
+const audio=()=>({ctx:{currentTime:1},muted:false,pageActive:true,beginStaging(){},stop(){},unlock(){},tick(...a){heard.push(a)},tyreSqueal(){},gearChange(){},outputBus:{gain:{setTargetAtTime(){}}}});
+const r={phase:'garage',track:new THREE.Group(),getCar:()=>golf,ui:{auto:get('auto'),result:get('result'),throttle:get('pedal'),shift:get('shift'),signal:get('signal')},audio:audio(),
+ cloneCar:DragRace.prototype.cloneCar,findWheels:DragRace.prototype.findWheels,drivenWheels:()=>new Set(),
+ enter(){this.profile=vehicleProfile(this.getCar().userData.vehicleId);this.player=this.cloneCar(this.getCar(),-2.85);this.aiCar=this.cloneCar(this.getCar(),2.85);this.playerVehicle=newVehicle();this.aiVehicle=newVehicle();this.prepareRivalAudio(this.networkOpponentProfile);this.phase='countdown';},
+ prepareRivalAudio(p){this.rivalProfile=p;this.rivalAudio=audio();},exit(){this.phase='garage';},tick(){this.singleTicks=(this.singleTicks||0)+1;},shiftGear(){this.singleShift=true;},presentRivalAudio(){},present(){this.presented=(this.presented||0)+1;this.presentRivalAudio();},showSignal(){}};
+let friend,remote;
+try{
+ friend=new FriendRaces(r,{getSelection:()=>({car:'golf-mk1',paint:'#123456',wheelDark:true}),loadCar:async c=>source(c.car),disposeCar(){}});get('friend-name').value='Host';friend.show();await friend.connect('create');await wait(()=>friend.latest,'host snapshot');assert.equal(get('friend-setup').hidden,true);assert.match(get('friend-code').textContent,/^\d{6}$/);assert.equal(get('friend-ready').disabled,true);
+ remote=await new Client(location.origin).joinById(friend.session.room.roomId,{code:friend.session.room.roomId,car:'bmw-m4-f82',name:'Friend <script>',paint:'#ff0000'});remote.onMessage('snapshot',s=>{remote.snap=s;});remote.onMessage('event',()=>{});remote.send('sync');await wait(()=>friend.active,'two rendered cars');assert.equal(get('friend-ready').disabled,false);assert.ok(r.rivalProfile.recordedTone);assert.equal(r.manual,true);assert.equal(r.aiCar.children[0].children[0].userData.vehicleId,'bmw-m4-f82');assert.ok(get('friend-players').children.some(e=>e.textContent.includes('Friend script')));
+ // Both-ready drives the existing display; local inputs cannot start a race.
+ get('friend-ready').dispatchEvent(new Event('click'));await delay(80);assert.equal(friend.latest.phase,'waiting');remote.send('ready');await wait(()=>friend.latest.phase==='countdown','countdown');r.tick(.016);assert.equal(r.phase,'countdown');assert.equal(get('friend-panel').hidden,true);assert.ok(r.presented>0);assert.deepEqual(golf.matrix.toArray(),before);
+ // Server messages, rather than peer positions, determine both scene vehicles.
+ r.throttle=true;r.throttleValue=.4;r.tick(.05);await delay(100);r.tick(.05);assert.ok(heard.length>0);assert.equal(r.playerVehicle.distance,0);assert.equal(r.aiVehicle.distance,0);
+ await remote.leave();await wait(()=>friend.latest.phase==='complete','server forfeit');r.tick(.016);assert.equal(get('[data-result-title]').textContent,'YOU WIN!');assert.equal(r.phase,'complete');
+ await friend.leave();r.exit();assert.equal(store.size,0);assert.equal(get('friend-network').hidden,true);assert.equal(get('friend-panel').hidden,true);assert.equal(r.ui.throttle.disabled,false);assert.equal(r.networkOpponentProfile,null);r.tick(.016);r.shiftGear();assert.equal(r.singleTicks,1);assert.equal(r.singleShift,true);
+ console.log('FRIEND_UI_OK create/join lobby, readiness, different rival car/audio, immutable garage, server scene/results, cleanup and single-player restoration');
+}finally{if(friend?.session.room)await friend.session.leave();try{await remote?.leave();}catch{}await server.gameServer.gracefullyShutdown(false);for(const key of ['document','sessionStorage','Colyseus','location'])delete globalThis[key];}
