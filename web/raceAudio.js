@@ -28,6 +28,7 @@ export class RaceAudio {
   }
   loadSample(){
     if(!this.profile||!this.ctx)return Promise.resolve();
+    if(this.profile.effectsOnly){this.sample={effectsOnly:true};return Promise.resolve();}
     if(this.sampleLoading)return this.sampleLoading;
     this.sampleLoading=this.profile.recordedBank?this.loadRecordedProfile(this.profile):this.profile.synthesis&&this.ctx.audioWorklet&&typeof AudioWorkletNode!=='undefined'?this.loadSynthProfile(this.profile):this.loadEngineProfile(this.profile);return this.sampleLoading;
   }
@@ -179,6 +180,7 @@ export class RaceAudio {
     if(live&&this.lastThrottle>.6&&throttle<.25)this.releaseTurbo(rpm);
     const charge=live&&this.profile?.turboRelease?Math.max(0,Math.min(1,(rpm-1800)/3000))*throttle:0;
     this.turboCharge+=(charge-this.turboCharge)*(1-Math.exp(-dt/(charge>this.turboCharge?.3:.12)));
+    if(this.profile?.effectsOnly){this.lastPitch=rpm;this.lastThrottle=throttle;return;}
     const shift=shiftEnvelope(now,this.shiftState),audibleRpm=shift.rpm??rpm;
     if(this.synthNode){
       this.synthNode.parameters.get('rpm').setTargetAtTime(Math.max(0,audibleRpm),now,.018);

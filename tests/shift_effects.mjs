@@ -9,5 +9,12 @@ const a=new RaceAudio({ownership:false});a.ctx=ctx;a.profile=drivingAudioProfile
 for(let i=0;i<30;i++){ctx.currentTime+=.05;a.tick(5500,1,true);}a.gearChange(6500,4100);assert.equal(a.fxVoices.size,2);assert.ok([...a.fxVoices].some(v=>v.kind==='turbo'));assert.ok([...a.fxVoices].every(v=>v.gain.to===a.outputBus));a.gearChange(6500,4100);assert.ok(a.fxVoices.size<=2);a.stop();assert.equal(a.fxVoices.size,0);
 const n=voices.length;a.profile=drivingAudioProfile(vehicleProfile('golf-mk1'));a.turboCharge=1;a.gearChange(6500,4100);assert.equal(voices.length,n+1,'Golf got turbo release');a.stop();a.muted=true;a.gearChange(6500,4100);assert.equal(a.fxVoices.size,0);a.muted=false;a.pageActive=false;a.gearChange(6500,4100);assert.equal(a.fxVoices.size,0);
 a.pageActive=true;a.profile=drivingAudioProfile(vehicleProfile('supra-mk4'));a.turboCharge=1;a.lastThrottle=1;a.tick(5000,0,true);assert.equal(a.fxVoices.size,1,'throttle lift missing pressure release');a.stop();assert.equal(a.fxVoices.size,0);
-assert.ok(drivingAudioProfile(vehicleProfile('golf-mk1')).recordedBank);assert.equal(drivingAudioProfile(vehicleProfile('golf-mk1')).recordedTone,undefined);assert.ok(drivingAudioProfile(vehicleProfile('bmw-m4-f82')).recordedTone.presenceDb<0);assert.equal(a.ownerChannel,null);
+assert.ok(drivingAudioProfile(vehicleProfile('golf-mk1')).recordedBank);assert.equal(drivingAudioProfile(vehicleProfile('golf-mk1')).recordedTone,undefined);assert.equal(drivingAudioProfile(vehicleProfile('bmw-m4-f82')).recordedTone,undefined);assert.equal(a.ownerChannel,null);
 console.log('SHIFT_EFFECTS_OK bounded dry effects, boosted turbo release, no turbo Golf, output mix, mute/background/stop, recorded race selection');
+
+// Rival cues must not fetch, synthesize or render a second continuous engine.
+const oldFetch=globalThis.fetch;globalThis.fetch=()=>{throw Error('Rival fetched an engine bank')};
+const cues=new RaceAudio({ownership:false});cues.ctx={...ctx,audioWorklet:{addModule(){throw Error('Rival installed an engine worklet')}}};
+cues.setProfile({...drivingAudioProfile(vehicleProfile('golf-mk1')),effectsOnly:true});await cues.loadSample();assert.equal(cues.sample.effectsOnly,true);assert.equal(cues.synthNode,null);assert.equal(cues.engineVoices.length,0);
+cues.tick(5500,1,true);assert.equal(cues.lastPitch,5500);assert.equal(cues.lastThrottle,1);const beforeCues=voices.length;cues.gearChange(6500,4100);assert.equal(voices.length,beforeCues+1,'gear cue was silenced with the rival engine');cues.stop();globalThis.fetch=oldFetch;
+console.log('RIVAL_CUES_ONLY_OK no engine worklet/bank, gear cues retained');
