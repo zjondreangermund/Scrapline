@@ -210,9 +210,9 @@ export class DragRace {
     if(!this.audio.ctx)return;
     this.rivalAudio??=new RaceAudio({ownership:false});this.rivalAudio.stop();
     this.rivalAudio.ctx=this.audio.ctx;this.rivalAudio.setMix(.22,.55);
-    this.rivalAudio.beginStaging();this.rivalAudio.setProfile(profile);
+    this.rivalAudio.beginStaging();this.rivalAudio.setProfile({...profile,effectsOnly:true});
     this.rivalAudio.tyreBuffer=this.audio.tyreBuffer;
-    this.rivalAudio.loadSample().catch(error=>{console.warn('Rival engine unavailable',error);});
+    this.rivalAudio.loadSample().catch(error=>{console.warn('Rival sound cues unavailable',error);});
   }
   setAudioActive(active){if(!active)this.rivalAudio?.stop();this.audio.setPageActive(active);if(this.rivalAudio)this.rivalAudio.pageActive=active;}
   presentRivalAudio(){
