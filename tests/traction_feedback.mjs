@@ -30,8 +30,8 @@ for(const [power,initial,audible] of [[1,1,true],[1,2,false],[1.3,2,true],[2,3,f
 const envelope=[],stopTimes=[];
 const param={cancelScheduledValues(){},setTargetAtTime(){},setValueAtTime(v,t){envelope.push([v,t])},linearRampToValueAtTime(v,t){envelope.push([v,t])},value:0};
 const oscillator=()=>({frequency:{...param},connect(){},disconnect(){},start(){},stop(t){stopTimes.push(t)}});
-const audio=new RaceAudio();audio.ctx={currentTime:2,createOscillator:oscillator,createGain(){return {gain:{...param},connect(){},disconnect(){}}}};
-audio.tyreSqueal(tyreFeedback('perfect'));assert.ok(stopTimes.every(t=>t>2.1&&t<2.2));assert.ok(envelope.some(([v,t])=>v===0&&t===2));assert.ok(envelope.some(([v,t])=>v===0&&t>2.1));
+const audio=new RaceAudio();audio.ctx={currentTime:2,createBufferSource:()=>({...oscillator(),playbackRate:{value:1}}),createGain(){return {gain:{...param},connect(){},disconnect(){}}}};
+audio.tyreBuffer={duration:1.65};audio.tyreSqueal(tyreFeedback('perfect'));assert.ok(stopTimes.every(t=>t>2.1&&t<2.2));assert.ok(envelope.some(([v,t])=>v===0&&t===2));assert.ok(envelope.some(([v,t])=>v===0&&t>2.1));
 audio.stop();assert.ok(stopTimes.some(t=>Math.abs(t-2.05)<1e-8),'Leaving the race failed to stop tyre sound');
 const ctx={createRadialGradient(){return {addColorStop(){}}},fillRect(){}};
 globalThis.document={createElement(){return {width:64,height:64,getContext(){return ctx}}}};

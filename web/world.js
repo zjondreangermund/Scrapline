@@ -48,6 +48,10 @@ function textSprite(text, accent="#edae54") {
 export function enhanceMaterials(model) {
   // GLB exports can bake dark/non-PBR colors into materials. Respect per-part textures,
   // but improve glass, tires, metallic parts and clearcoat where applicable.
+  if(model.userData.preparedAsset){
+    // The prepared asset has authored glass, rubber, textures and smooth normals.
+    model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});return;
+  }
   const converted=new Map(),smoothed=new Map();
   model.traverse(o=>{
     if(!o.isMesh)return;
