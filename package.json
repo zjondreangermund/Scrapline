@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
-    "test": "node tests/web_smoke.mjs && node tests/race_physics.mjs && node tests/race_timing.mjs && node tests/static_batching.mjs && node tests/manual_launch.mjs && node tests/car_details.mjs && node tests/shift_input.mjs && node tests/window_seals.mjs"
+    "test": "node tests/web_smoke.mjs && node tests/race_physics.mjs && node tests/race_timing.mjs && node tests/static_batching.mjs && node tests/manual_launch.mjs && node tests/car_details.mjs && node tests/shift_input.mjs && node tests/window_seals.mjs && node tests/race_visuals.mjs"
   },
   "engines": {
     "node": ">=20"

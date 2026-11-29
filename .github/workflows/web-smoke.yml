@@ -14,6 +14,7 @@ on:
       - 'tests/car_details.mjs'
       - 'tests/shift_input.mjs'
       - 'tests/window_seals.mjs'
+      - 'tests/race_visuals.mjs'
       - 'tests/static_batching.mjs'
       - '.github/workflows/web-smoke.yml'
   pull_request:
@@ -29,6 +30,7 @@ on:
       - 'tests/car_details.mjs'
       - 'tests/shift_input.mjs'
       - 'tests/window_seals.mjs'
+      - 'tests/race_visuals.mjs'
       - 'tests/static_batching.mjs'
 jobs:
   smoke:

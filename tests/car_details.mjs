@@ -27,7 +27,7 @@ pane.position.set(0,1.25,1);car.add(pane);car.updateWorldMatrix(true,true);
 assert.equal(windowContours(pane).length,1);
 installWindowSeals(car);assert.equal(body.material.color.getHexString(),'ffffff','Trim recoloured body paint');
 const trim=car.getObjectByName('ScraplineWindowSeals');assert.equal(trim.children.length,1);
-assert.ok(trim.children.every(o=>o.material.color.getHexString()==='101113'));
+assert.ok(trim.children.every(o=>o.material.color.getHexString()==='010102'));
 assert.equal(car.getObjectByName('BlackBumperStrip'),undefined);assert.equal(car.getObjectByName('BlackDoorMoulding'),undefined);
 rigWheels(car);installWindowSeals(car);assert.equal(car.children.filter(o=>o.name==='ScraplineWheelRig').length,1);
 const wave=dryInlineFourWave(48000);assert.ok(wave.length>20000);

@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 // All assets in this module are native Three.js meshes, lights or generated textures.
 // No external textures to download, and instanced roadside objects reduce draw calls.
@@ -46,20 +48,30 @@ function textSprite(text, accent="#edae54") {
 export function enhanceMaterials(model) {
   // GLB exports can bake dark/non-PBR colors into materials. Respect per-part textures,
   // but improve glass, tires, metallic parts and clearcoat where applicable.
-  const converted=new Map();
+  const converted=new Map(),smoothed=new Map();
   model.traverse(o=>{
     if(!o.isMesh)return;
     o.castShadow=true;o.receiveShadow=true;
     const mats=Array.isArray(o.material)?o.material:[o.material];
+    if(mats.some(mat=>/bodypaint|body.paint|carpaint|^metal$/i.test(mat?.name||''))&&o.geometry.attributes.position.count<180000){
+      if(!smoothed.has(o.geometry))smoothed.set(o.geometry,toCreasedNormals(o.geometry,Math.PI/3));
+      o.geometry=smoothed.get(o.geometry);
+    }
     const result=mats.map(original=>{
       if(!original)return original;
-      if(converted.has(original))return converted.get(original);
       const name=(original.name||"").toLowerCase();
+      const isSeal=/window.?rubber|rubber.?window|window.?seal|window.?trim|gasket|weatherstrip/i.test(name+' '+o.name);
+      const cacheKey=isSeal?original.uuid+':window-rubber':original;
+      if(converted.has(cacheKey))return converted.get(cacheKey);
       const isPaint=/bodypaint|body.paint|carpaint|^metal$/.test(name);
       const mat=isPaint ? new THREE.MeshPhysicalMaterial() : original.clone();
       if(isPaint){THREE.MeshStandardMaterial.prototype.copy.call(mat,original);mat.name=original.name;
-        mat.clearcoat=1;mat.clearcoatRoughness=.1;mat.envMapIntensity=1.15;}
-      if(/window|glass/.test(name)){
+        mat.clearcoat=1;mat.clearcoatRoughness=.045;mat.envMapIntensity=1.5;}
+      if(isSeal){
+        mat.name='WindowRubber';mat.color.set('#010102');mat.roughness=1;mat.metalness=0;mat.envMapIntensity=.015;
+        mat.transparent=false;mat.opacity=1;mat.depthWrite=true;mat.map=null;mat.vertexColors=false;
+        if('clearcoat' in mat)mat.clearcoat=0;
+      } else if(/window|glass/.test(name)){
         mat.metalness=.12;mat.roughness=.08;
         if(mat.color)mat.color.set("#617b8e");
         if(mat.map)mat.map=null; // No opaque black bake hiding the interior.
@@ -70,14 +82,14 @@ export function enhanceMaterials(model) {
         if(mat.color)mat.color.set("#101216");
         mat.map=null;mat.vertexColors=false;mat.needsUpdate=true;
       } else if(/rim|chrome|wheelout|alloy/.test(name)){
-        mat.metalness=.70;mat.roughness=.29;if(mat.color)mat.color.set("#454c54");
+        mat.metalness=.88;mat.roughness=.18;if(mat.color)mat.color.set("#454c54");
       } else if(/metal|bodypaint|body.paint|paint/.test(name)){
-        mat.metalness=.65;mat.roughness=.26;
-        if('clearcoat' in mat){mat.clearcoat=.9;mat.clearcoatRoughness=.12;}
+        mat.metalness=.32;mat.roughness=.14;
+        if('clearcoat' in mat){mat.clearcoat=1;mat.clearcoatRoughness=.045;}
       } else if(/light|headlamp/.test(name)){
         mat.roughness=.2;
       }
-      converted.set(original,mat);return mat;
+      converted.set(cacheKey,mat);return mat;
     });
     o.material=Array.isArray(o.material)?result:result[0];
   });
@@ -191,7 +203,7 @@ export function installInterior(car) {
   const dash=new THREE.MeshStandardMaterial({color:"#1a222a",roughness:.78,metalness:.08});
   const glass=new THREE.MeshStandardMaterial({color:"#8398a3",roughness:.2,metalness:.35});
   const add=(name,w,h,d,x,y,z,material,parent=interior)=>{
-    const obj=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+    const obj=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,2,Math.min(w,h,d)*.18),material);
     obj.name=name;obj.position.set(x,y,z);obj.castShadow=true;parent.add(obj);return obj;
   };
   // Cabin floor and door-darkening reduce the hollow black-glass look.
@@ -249,14 +261,30 @@ export function buildStripBuildings(track) {
     const height=3.6+(i%4)*.9;
     const tint=walls[i%4];
     box(buildings,[width,height,depth],[x,height/2,z],tint);
-    box(buildings,[width+.45,.26,depth+.4],[x,height+.18,z],roof);
+    if(i%2===0){
+      const profile=new THREE.Shape();profile.moveTo(-width/2-.2,0);profile.lineTo(0,1.05);profile.lineTo(width/2+.2,0);profile.closePath();
+      const gable=new THREE.Mesh(new THREE.ExtrudeGeometry(profile,{depth:depth+.4,bevelEnabled:false}),roof);
+      gable.name='PitchedWarehouseRoof';gable.position.set(x,height,z-depth/2-.2);buildings.add(gable);
+    }else{
+      box(buildings,[width+.45,.26,depth+.4],[x,height+.18,z],roof);
+      for(const off of [-1,1])box(buildings,[.15,.4,depth+.45],[x+off*width/2,height+.35,z],tint);
+    }
+    box(buildings,[width+.2,.20,depth+.2],[x,.12,z],roof);
     // Each industrial building faces the track with independent shutter, sign and windows.
     const nearFace=x<0?x+width/2+.04:x-width/2-.04;
     const shutter=box(buildings,[.075,2.3,2.5],[nearFace,1.34,z],door);
+    shutter.name='RecessedRollerDoor';
+    const facing=-side;
+    for(const edge of [-1,1])box(buildings,[.16,2.55,.12],[nearFace+facing*.04,1.4,z+edge*1.32],trim);
+    for(let slat=0;slat<10;slat++)box(buildings,[.035,.035,2.35],[nearFace+facing*.06,.33+slat*.21,z],roof);
+    const awning=box(buildings,[1.2,.12,3.3],[nearFace+facing*.48,2.9,z],roof);awning.name='ShopAwning';
+    for(const edge of [-1,1])box(buildings,[.07,2.75,.07],[nearFace+facing*.95,1.4,z+edge*1.48],trim);
+    box(buildings,[.10,height,.10],[nearFace+facing*.1,height/2,z-depth*.4],roof);
     box(buildings,[.1,.12,2.5],[nearFace+side*.03,2.46,z],trim);
     for(let j=-1;j<=1;j++){
       if(j===0)continue;
-      box(buildings,[.08,1.0,.75],[nearFace,2.2,z+j*1.95],windowMat);
+      box(buildings,[.17,1.14,.91],[nearFace,2.2,z+j*1.95],roof);
+      box(buildings,[.19,.92,.70],[nearFace+facing*.03,2.2,z+j*1.95],windowMat);
     }
     // Roof units have depth and actual castable geometry.
     box(buildings,[1,.55,1.2],[x,height+.60,z-.7],roof);
@@ -278,7 +306,7 @@ export function buildStripBuildings(track) {
     const z=2-n*12;
     for(const x of [-5.2,5.2]){
       const mark=new THREE.Mesh(new THREE.PlaneGeometry(.25,.7),markerMat);
-      mark.position.set(x,.076,z);mark.rotation.x=-Math.PI/2;buildings.add(mark);
+      mark.position.set(x,.056,z);mark.rotation.x=-Math.PI/2;buildings.add(mark);
     }
   }
   return buildings;

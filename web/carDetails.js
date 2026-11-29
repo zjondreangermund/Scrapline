@@ -73,3 +73,15 @@ export function spinWheel(wheel,travel,extraAngle=0){
   const radius=Math.max(.12,wheel.userData.radius||.30);
   wheel.rotateOnAxis(axis,travel/radius+extraAngle);
 }
+
+export function groundVehicle(car,surfaceY=0){
+  car.updateWorldMatrix(true,true);
+  const wheels=[];car.traverse(o=>{if(o.name.startsWith('WheelSpin_'))wheels.push(o);});
+  const bounds=new THREE.Box3();
+  if(wheels.length)wheels.forEach(w=>bounds.union(new THREE.Box3().setFromObject(w)));
+  else bounds.setFromObject(car);
+  if(bounds.isEmpty())return;
+  const target=car.getWorldPosition(new THREE.Vector3());target.y+=surfaceY-bounds.min.y;
+  car.position.copy(car.parent?car.parent.worldToLocal(target):target);
+  car.updateWorldMatrix(true,true);
+}

@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { vehicleProfile,readGearbox,canAutoShift } from "./vehicles.js";
-import { rigWheels } from "./carDetails.js";
+import { rigWheels,groundVehicle } from "./carDetails.js";
 import { installWindowSeals } from "./windowSeals.js";
 import { DragRace } from "./race.js";
 
@@ -128,12 +128,12 @@ function makeGarage() {
   // Rough, environment-lit floor avoids a second full scene render on phones.
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(32,32),
     new THREE.MeshStandardMaterial({color:0x16151c,roughness:.38,metalness:.22}));
-  floor.rotation.x=-Math.PI/2;floor.position.y=-.035;scene.add(floor);
+  floor.rotation.x=-Math.PI/2;floor.position.y=-.005;scene.add(floor);
   // Soft contact shadow is transparent and mobile-friendly (no expensive shadow map required).
   const shadowCanvas=document.createElement("canvas");shadowCanvas.width=128;shadowCanvas.height=128;
   const shadowContext=shadowCanvas.getContext("2d");
   if(shadowContext){const g=shadowContext.createRadialGradient(64,64,7,64,64,63);g.addColorStop(0,"rgba(0,0,0,.68)");g.addColorStop(.6,"rgba(0,0,0,.39)");g.addColorStop(1,"rgba(0,0,0,0)");shadowContext.fillStyle=g;shadowContext.fillRect(0,0,128,128);
-    const shadow=new THREE.Mesh(new THREE.PlaneGeometry(4.9,2.5),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(shadowCanvas),transparent:true,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.046;scene.add(shadow);
+    const shadow=new THREE.Mesh(new THREE.PlaneGeometry(2.25,4.7),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(shadowCanvas),transparent:true,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.001;scene.add(shadow);
   }
 
 }
@@ -159,7 +159,7 @@ function setModel(model,title,custom) {
   const center = bounds.getCenter(new THREE.Vector3());
   currentCar.position.set(-center.x,-bounds.min.y,-center.z);
   if(custom&&!hasCabin(currentCar))installInterior(currentCar);
-  installWindowSeals(currentCar);rigWheels(currentCar);
+  installWindowSeals(currentCar);rigWheels(currentCar);groundVehicle(currentCar,.006);
   importedUserFile = custom;
   if(race && race.phase!=="garage") race.exit();
   modelTag.textContent=title;

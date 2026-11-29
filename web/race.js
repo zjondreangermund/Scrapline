@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { decorateTrack3D, buildStripBuildings } from "./world.js";
 import { QUARTER_MILE, PERFECT_SHIFT_MIN, PERFECT_SHIFT_MAX, newVehicle, beginLaunch, shift, advanceVehicle, advanceFreeRev, launchQuality } from "./racePhysics.js";
-import { spinWheel } from "./carDetails.js";
+import { launchLampState } from "./launchLights.js";
+import { spinWheel,groundVehicle } from "./carDetails.js";
 import { RaceClock } from "./raceClock.js";
 import { batchStaticScenery } from "./staticBatching.js";
 import { vehicleProfile,canAutoShift,readGearbox } from "./vehicles.js";
@@ -55,19 +56,19 @@ export class DragRace {
     const earth=this.object(new THREE.PlaneGeometry(800,900),grass,0,-.02,-240);earth.rotation.x=-Math.PI/2;
     const road=this.object(new THREE.PlaneGeometry(12,540),asphalt,0,.02,-240);road.rotation.x=-Math.PI/2;
     for(const x of [-5.65,0,5.65]){
-      const line=this.object(new THREE.PlaneGeometry(.1,540),x===0?gold:white,x,.04,-240);
+      const line=this.object(new THREE.PlaneGeometry(.1,540),x===0?gold:white,x,.056,-240);
       line.rotation.x=-Math.PI/2;
     }
     for(let z=5;z>-500;z-=10){
       for(const x of [-2.8,2.8]){
-        const marking=this.object(new THREE.PlaneGeometry(.12,3),white,x,.06,z);
+        const marking=this.object(new THREE.PlaneGeometry(.12,3),white,x,.056,z);
         marking.rotation.x=-Math.PI/2;
       }
     }
     // Start/finish stripes are painted ON the actual road, at real quarter-mile positions.
     for(const z of [4,courseZ]){
       for(let x=-5.5;x<5.5;x+=.55){
-        const check=this.object(new THREE.PlaneGeometry(.55,.55),Math.round((x+5.5)/.55)%2===0?white:asphalt,x,.075,z);
+        const check=this.object(new THREE.PlaneGeometry(.55,.55),Math.round((x+5.5)/.55)%2===0?white:asphalt,x,.056,z);
         check.rotation.x=-Math.PI/2;
       }
     }
@@ -99,19 +100,21 @@ export class DragRace {
       gear:"gear-value",timer:"race-timer",distance:"distance-value",signal:"race-signal",
       opponent:"opponent-progress",player:"player-progress",result:"race-result",
       best:"best-time",camera:"camera-mode",tach:"tach-needle",tachReadout:"tach-readout",
-      tachHint:"shift-hint",mute:"sound-toggle",zoom:"camera-zoom",height:"camera-height"})){
+      tachHint:"shift-hint",mute:"sound-toggle",zoom:"camera-zoom",height:"camera-height",cameraLock:"camera-lock",robot:"launch-robot",compactTimer:"compact-race-timer"})){
       this.ui[key]=$(id);
     }
     this.ui.raceBtn.addEventListener("click",()=>this.enter());
     this.ui.back.addEventListener("click",()=>this.exit());
     this.ui.reset.addEventListener("click",()=>this.enter());
     this.ui.camera.addEventListener("click",()=>{
+      if(this.cameraLocked)return;
       const modes=["chase","side","hood","cinematic"];
       this.cameraMode=modes[(modes.indexOf(this.cameraMode)+1)%modes.length];
       this.ui.camera.textContent="CAMERA: "+this.cameraMode.toUpperCase()+" ↻";
     });
-    this.ui.zoom.addEventListener("input",e=>{this.cameraDistance=Number(e.target.value)});
-    this.ui.height.addEventListener("input",e=>{this.cameraHeight=Number(e.target.value)});
+    this.ui.cameraLock.addEventListener("click",()=>{this.cameraLocked=true;document.body.classList.add("camera-locked");});
+    this.ui.zoom.addEventListener("input",e=>{if(!this.cameraLocked)this.cameraDistance=Number(e.target.value)});
+    this.ui.height.addEventListener("input",e=>{if(!this.cameraLocked)this.cameraHeight=Number(e.target.value)});
     this.ui.mute.addEventListener("click",()=>{
       this.audio.muted=!this.audio.muted;
       if(!this.audio.muted)this.audio.unlock();
@@ -174,11 +177,11 @@ export class DragRace {
     // Two fingers pinch the follow distance.
     const canvas=this.controls.domElement;
     canvas.addEventListener("pointerdown",e=>{
-      if(this.phase==="garage")return;
+      if(this.phase==="garage"||this.cameraLocked)return;
       this.contacts.set(e.pointerId,{x:e.clientX,y:e.clientY});
     });
     canvas.addEventListener("pointermove",e=>{
-      if(this.phase==="garage"||!this.contacts.has(e.pointerId))return;
+      if(this.phase==="garage"||this.cameraLocked||!this.contacts.has(e.pointerId))return;
       const before=this.contacts.get(e.pointerId);
       const oldPinch=this.pinchDistance();
       this.contacts.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -215,7 +218,8 @@ export class DragRace {
     this.dial=buildTachometer(document.querySelector('.tach-inner'),this.profile);
     buildSpeedometer(document.querySelector('.speed-inner'),this.profile);
     this.audio.setProfile(this.profile.audio);this.audio.unlock();
-    this.clock.reset();this.queuedShiftUntil=0;
+    this.clock.reset();this.queuedShiftUntil=0;this.cameraLocked=false;this.contacts.clear();
+    document.body.classList.remove("camera-locked","driving");
     if(this.player) {this.track.remove(this.player);this.track.remove(this.aiCar);}
     this.player=this.cloneCar(source,-2.85);
     this.aiCar=this.cloneCar(source,2.85);
@@ -249,9 +253,10 @@ export class DragRace {
     this.smoke.forEach(p=>this.track.remove(p.mesh));this.smoke=[];
     this.ui.throttle.classList.remove("pressed");
     this.ui.race.hidden=false;this.ui.result.hidden=true;this.ui.signal.style.opacity="1";
+    this.ui.robot.hidden=false;this.ui.robot.dataset.state="red";this.ui.signal.hidden=true;
     this.ui.signal.dataset.signal="staging";this.ui.signal.textContent="WATCH THE LIGHTS";
     this.ui.player.style.width="0%";this.ui.opponent.style.width="0%";
-    this.ui.timer.textContent="0.00";this.ui.speed.textContent="0";
+    this.ui.timer.textContent="0.00";this.ui.compactTimer.textContent="0.00";this.ui.speed.textContent="0";
     this.ui.distance.textContent="0";this.ui.gear.textContent="1";
     this.ui.rpm.textContent="1100";
     this.ui.camera.textContent="CAMERA: "+this.cameraMode.toUpperCase()+" ↻";
@@ -279,6 +284,8 @@ export class DragRace {
     shadow.rotation.x=-Math.PI/2;shadow.scale.set(1.2,2.5,1);
     shadow.position.y=.08;car.add(shadow);
     car.position.set(x,0,4);this.track.add(car);
+    groundVehicle(car,.06);
+    shadow.position.y=.054-car.position.y;
     return car;
   }
   findWheels(vehicle){
@@ -286,7 +293,7 @@ export class DragRace {
   }
   exit(){
     this.phase="garage";this.throttle=false;
-    this.ui.race.hidden=true;document.body.classList.remove("in-race");
+    this.ui.race.hidden=true;document.body.classList.remove("in-race","driving","camera-locked","perfect-shift-window");
     this.track.visible=false;this.audio.stop();
     if(this.previousFog)this.scene.fog=this.previousFog;
     if(this.previousBackground)this.scene.background=this.previousBackground;
@@ -347,6 +354,9 @@ export class DragRace {
     const perfect=rpm>=range.min&&rpm<=range.max;
     this.ui.tachHint.textContent=launch?(perfect?'HOLD REVS · LAUNCH ON GREEN':rpm>range.max?'EASE THROTTLE':'BUILD LAUNCH REVS'):
       perfect?'PERFECT SHIFT':rpm>range.max?'SHIFT NOW':'POWER BAND';
+    this.ui.shift.classList.toggle("ideal",!launch&&perfect);
+    this.ui.shift.classList.toggle("shift-ready",!launch&&rpm>=range.min);
+    document.body.classList.toggle("perfect-shift-window",!launch&&perfect);
     this.ui.tachHint.dataset.zone=perfect?'perfect':rpm>range.max?'late':'normal';
     const legend=document.getElementById('tach-legend');
     if(legend)legend.textContent=launch?'GREEN = LAUNCH REVS':'GREEN = PRECISE SHIFT';
@@ -376,7 +386,7 @@ export class DragRace {
       advanceFreeRev(this.playerVehicle,dt,this.throttle?this.throttleValue:0);
       this.countdown-=dt;
       if(this.countdown<=0){
-        this.phase="running";this.showSignal("GO!","go");
+        this.phase="running";this.cameraLocked=true;this.showSignal("GO!","go");
         this.updateShiftButton();
       }
       return;
@@ -409,6 +419,14 @@ export class DragRace {
   }
   present(dt){
     const p=this.playerVehicle,a=this.aiVehicle;
+    document.body.classList.toggle('driving',this.phase==='running'&&p.started);
+    document.body.classList.toggle('camera-locked',!!this.cameraLocked);
+    const lamp=launchLampState(this.countdown,this.phase);
+    this.ui.robot.hidden=this.phase==='complete'||this.phase==='garage'||p.started&&this.elapsed>1.3;
+    this.ui.robot.dataset.state=lamp;
+    this.ui.robot.setAttribute('aria-label',lamp==='green'?'Green: launch':lamp==='amber'?'Amber: ready':'Red: stage');
+    this.ui.signal.hidden=this.phase==='countdown'||!p.started;
+
     if(this.phase==="countdown"){
       const n=Math.ceil(this.countdown);
       this.treeBulbs.forEach((bulb,i)=>bulb.material.emissive.set(i<3&&n<=3-i&&n>0?"#ffae18":"#27180d"));
@@ -422,8 +440,8 @@ export class DragRace {
     this.aiCar.position.z=4-a.distance*METERS_TO_WORLD;
     for(const wheel of this.playerWheels)spinWheel(wheel,p.speed*dt,p.spinLeft>0?24*dt:0);
     for(const wheel of this.aiWheels)spinWheel(wheel,a.speed*dt,a.spinLeft>0?18*dt:0);
-    const acceleration=(p.speed-(p.previousSpeed??p.speed))/Math.max(.001,dt);
-    this.player.rotation.x=clamp(acceleration*.004,-.025,.025);p.previousSpeed=p.speed;
+    // Keep tyre contact fixed until separate body/suspension animation exists.
+    this.player.rotation.x=0;
     if(p.spinLeft>0&&this.smoke.length<12&&Math.random()<Math.min(1,dt*8))this.makeSmoke(1);
     for(let i=this.smoke.length-1;i>=0;i--){
       const particle=this.smoke[i];particle.life+=dt;
@@ -435,6 +453,7 @@ export class DragRace {
     this.ui.speed.textContent=String(Math.round(p.speed*3.6));
     this.updateSpeedometer(p.speed*3.6,p.gear);this.ui.gear.textContent=String(p.gear);
     this.ui.timer.textContent=(this.finishTime||this.elapsed).toFixed(2);
+    this.ui.compactTimer.textContent=this.ui.timer.textContent;
     this.ui.distance.textContent=String(Math.floor(p.distance));
     this.ui.player.style.width=(p.distance/QUARTER_MILE*100).toFixed(2)+"%";
     this.ui.opponent.style.width=(a.distance/QUARTER_MILE*100).toFixed(2)+"%";
@@ -472,6 +491,8 @@ export class DragRace {
   finish(){
     if(this.phase==="complete")return;
     this.phase="complete";this.throttle=false;this.audio.stop();
+    this.ui.shift.classList.remove("ideal","shift-ready");
+    document.body.classList.remove("perfect-shift-window","driving");
     this.ui.throttle.classList.remove("pressed");
     if(this.finishTime)this.saveBest(this.finishTime);
     const won=!!this.finishTime&&(!this.aiFinishTime||this.finishTime<this.aiFinishTime);
