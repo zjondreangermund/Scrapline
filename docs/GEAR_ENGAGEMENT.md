@@ -1,0 +1,3 @@
+# Mechanical gearbox engagement
+
+Replaces the earlier light double ringing click with an original short cabin-style Foley: release, textured selector movement and a much stronger damped steel engagement clunk. It uses the existing one-shot shift path, clutch torque cut and RPM drop, so primary engine synthesis, playback and timing are unchanged. The opponent's shift is audible but still attenuated by the existing distance-dependent rival bus. No additional assets or services. Automated tests check deterministic finite PCM, peak headroom, dominant engagement, quick decay and one-voice lifecycle. Actual sound character needs phone listening validation; this is synthesized Foley, not a recorded gearbox.
