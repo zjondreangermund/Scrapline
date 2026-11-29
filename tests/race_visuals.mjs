@@ -18,8 +18,8 @@ assert.ok(Math.abs(bottom-.06)<1e-6,'Tyre contact must match raised road, not ex
 assert.equal(launchLampState(3.2,'countdown'),'red');assert.equal(launchLampState(1,'countdown'),'amber');
 assert.equal(launchLampState(0,'running'),'green');assert.equal(launchLampState(0,'complete'),'off');
 const seal=new THREE.Mesh(new THREE.BoxGeometry(.02,.5,1),body.material);seal.name='WindowSeal';car.add(seal);
-enhanceMaterials(car);assert.equal(seal.material.color.getHexString(),'010102');assert.equal(seal.material.transparent,false);assert.notEqual(seal.material,body.material,'Shared paint material blackened the whole car');assert.ok(body.material.isMeshPhysicalMaterial);assert.equal(body.material.clearcoat,1);
-assert.ok(body.material.roughness<.2&&body.material.clearcoatRoughness<.06,'Paint lacks glossy clearcoat');
+enhanceMaterials(car);assert.equal(seal.material.color.getHexString(),'010102');assert.equal(seal.material.transparent,false);assert.notEqual(seal.material,body.material,'Shared paint material blackened the whole car');assert.ok(body.material.isMeshPhysicalMaterial);assert.equal(body.material.clearcoat,.32);
+assert.ok(body.material.roughness>=.3&&body.material.clearcoatRoughness>=.2,'Paint still has mirror-like highlights');
 const track=new THREE.Group();const buildings=buildStripBuildings(track);
 let roofs=0,awnings=0,doors=0;buildings.traverse(o=>{if(o.name==='PitchedWarehouseRoof')roofs++;if(o.name==='ShopAwning')awnings++;if(o.name==='RecessedRollerDoor')doors++;});
 assert.equal(roofs,20);assert.equal(awnings,40);assert.equal(doors,40);

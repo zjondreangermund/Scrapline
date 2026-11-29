@@ -344,7 +344,7 @@ export class DragRace {
     const q=shift(this.playerVehicle,true,this.profile.shift.min,this.profile.shift.max,this.profile.traction);
     if(q==="busy"){this.queuedShiftUntil=this.elapsed+.12;return;}
     this.queuedShiftUntil=0;
-    if(q!=="max")this.audio.gearChange();
+    if(q!=="max")this.audio.gearChange(this.playerVehicle.shiftFromRpm,this.playerVehicle.rpm,this.profile.factoryGearbox==='dsg');
     if(q==="perfect"){
       this.audio.tyreSqueal(this.playerVehicle.lastTyreFeedback);
       this.showSignal("PERFECT SHIFT!","go");this.launchMessageUntil=this.elapsed+.75;
@@ -422,7 +422,7 @@ export class DragRace {
     if(!p.started)advanceFreeRev(p,dt,this.throttle?this.throttleValue:0);
     if(p.started&&!this.finishTime){
       const previousGear=p.gear;advanceVehicle(p,dt,this.throttle?this.throttleValue:0,!this.manual);
-      if(p.gear!==previousGear)this.audio.gearChange();
+      if(p.gear!==previousGear)this.audio.gearChange(this.playerVehicle.shiftFromRpm,this.playerVehicle.rpm,this.profile.factoryGearbox==='dsg');
       if(p.distance>=QUARTER_MILE){
         this.finishTime=this.elapsed-(p.distance-QUARTER_MILE)/Math.max(1,p.speed);
         p.distance=QUARTER_MILE;

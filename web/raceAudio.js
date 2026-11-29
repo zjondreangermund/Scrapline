@@ -1,11 +1,17 @@
-import { dryInlineFourWave,dryEngineWave } from "./engineWave.js";
+import {engineLayerMix,shiftEnvelope} from "./engineMix.js";
+import { dryEngineWave } from "./engineWave.js";
 // Dry synthesis by default; optional licensed recordings remain supported.
 export class RaceAudio {
-  constructor(){this.ctx=null;this.muted=false;this.osc=null;this.gain=null;this.lastPitch=1100;this.windGain=null;this.sample=null;this.sampleSource=null;this.sampleGain=null;this.profile=null;this.shiftUntil=0;this.tyreVoices=new Set();this.tyreBuffer=null;this.tyreLoading=null;}
+  constructor(){this.ctx=null;this.muted=false;this.osc=null;this.gain=null;this.lastPitch=1100;this.windGain=null;this.sample=null;this.sampleSource=null;this.sampleGain=null;this.profile=null;this.engineVoices=[];this.engineFilter=null;this.engineBus=null;this.shiftState=null;this.lastThrottle=0;this.shiftUntil=0;this.tyreVoices=new Set();this.tyreBuffer=null;this.tyreLoading=null;}
   setProfile(profile){
-    if(this.profile&&this.profile.url===profile?.url&&this.profile.mode===profile?.mode)return;
-    this.profile=profile;this.sample=null;this.sampleLoading=null;this.sampleSource?.stop();this.sampleSource?.disconnect();this.sampleGain?.disconnect();this.sampleSource=null;
+    if(this.profile===profile)return;
+    this.clearEngine();this.profile=profile;this.sample=null;this.sampleLoading=null;this.shiftState=null;
     if(this.ctx)this.loadSample();
+  }
+  clearEngine(){
+    for(const voice of this.engineVoices){voice.source.stop();voice.source.disconnect();voice.gain.disconnect();}
+    this.engineVoices=[];this.engineFilter?.disconnect();this.engineBus?.disconnect();
+    this.engineFilter=null;this.engineBus=null;this.sampleSource=null;this.sampleGain=null;
   }
   loadSample(){
     if(!this.profile||!this.ctx)return Promise.resolve();
@@ -13,29 +19,33 @@ export class RaceAudio {
     this.sampleLoading=this.loadEngineProfile(this.profile);return this.sampleLoading;
   }
   async loadEngineProfile(profile){
-    try{
-      let buffer;
-      if(profile.mode==='dry-inline-four'){
-        const wave=dryEngineWave(this.ctx.sampleRate,profile);
-        buffer=this.ctx.createBuffer(1,wave.length,this.ctx.sampleRate);buffer.getChannelData(0).set(wave);
-      }else{
-        if(!profile.url)return;
-        const response=await fetch(profile.url);if(!response.ok)throw new Error('Engine recording unavailable');
-        buffer=await this.ctx.decodeAudioData(await response.arrayBuffer());
+    const ctx=this.ctx,descriptors=profile.layers||[{url:profile.url,baseRpm:profile.baseRpm||3000}];
+    const decoded=await Promise.all(descriptors.map(async descriptor=>{
+      try{
+        if(!descriptor.url)throw new Error('No engine recording configured');
+        const response=await fetch(descriptor.url);if(!response.ok)throw new Error('Engine recording unavailable');
+        return {...descriptor,buffer:await ctx.decodeAudioData(await response.arrayBuffer()),recorded:true};
+      }catch(error){
+        console.warn('Engine range unavailable; dry cylinder-matched fallback active',descriptor.url,error);
+        const wave=dryEngineWave(ctx.sampleRate,{...profile,baseRpm:descriptor.baseRpm}),buffer=ctx.createBuffer(1,wave.length,ctx.sampleRate);buffer.getChannelData(0).set(wave);
+        return {...descriptor,buffer,recorded:false};
       }
-      if(this.profile!==profile)return;
-      this.sample=buffer;const source=this.ctx.createBufferSource();source.buffer=buffer;source.loop=true;
-      this.sampleGain=this.ctx.createGain();this.sampleGain.gain.value=0;
-      source.connect(this.sampleGain);this.sampleGain.connect(this.ctx.destination);source.start();this.sampleSource=source;
-    }catch(error){
-      console.warn('Engine recording unavailable; dry cylinder-matched fallback active',error);
-      if(this.profile!==profile||!this.ctx)return;
-      const wave=dryEngineWave(this.ctx.sampleRate,profile),buffer=this.ctx.createBuffer(1,wave.length,this.ctx.sampleRate);buffer.getChannelData(0).set(wave);
-      this.sample=buffer;const source=this.ctx.createBufferSource();source.buffer=buffer;source.loop=true;
-      this.sampleGain=this.ctx.createGain();this.sampleGain.gain.value=0;source.connect(this.sampleGain);this.sampleGain.connect(this.ctx.destination);source.start();this.sampleSource=source;
+    }));
+    if(this.profile!==profile||this.ctx!==ctx)return;
+    this.engineFilter=ctx.createBiquadFilter();this.engineFilter.type='lowpass';this.engineFilter.frequency.value=2800;this.engineFilter.Q.value=.4;
+    this.engineBus=ctx.createGain();this.engineBus.gain.value=0;
+    this.engineFilter.connect(this.engineBus);this.engineBus.connect(ctx.destination);
+    for(const [i,layer] of decoded.entries()){
+      const source=ctx.createBufferSource();source.buffer=layer.buffer;source.loop=true;
+      const gain=ctx.createGain();gain.gain.value=0;source.connect(gain);gain.connect(this.engineFilter);
+      source.start(0,(i*.137)%Math.max(.01,layer.buffer.duration||1));this.engineVoices.push({...layer,source,gain});
     }
+    this.sample=this.engineVoices[0]?.buffer;this.sampleSource=this.engineVoices[0]?.source;this.sampleGain=this.engineVoices[0]?.gain;
   }
-  gearChange(){this.shiftUntil=(this.ctx?.currentTime||0)+.11;}
+  gearChange(from=null,to=null,fast=false){
+    const now=this.ctx?.currentTime||0,duration=fast?.065:.14;
+    this.shiftUntil=now+duration;this.shiftState={start:now,end:now+duration,from,to};
+  }
   unlock(){
     if(this.muted)return;
     const Ctor=window.AudioContext||window.webkitAudioContext;
@@ -62,16 +72,29 @@ export class RaceAudio {
   }
   tick(rpm,throttle,active,speed=0){
     if(!this.ctx||!this.osc||!this.gain)return;
-    const now=this.ctx.currentTime;
-    const live=active&&!this.muted,cut=now<this.shiftUntil?.18:1;
-    const level=live?(.012+Math.min(1,throttle)*.024)*cut:0;
-    if(this.sampleSource){
-      this.sampleSource.playbackRate.setTargetAtTime(Math.max(.15,rpm/(this.profile?.baseRpm||3000)),now,.025);
-      this.sampleGain.gain.setTargetAtTime(live?(.13+throttle*.17)*cut:0,now,.025);
+    const now=this.ctx.currentTime,live=active&&!this.muted;
+    const shift=shiftEnvelope(now,this.shiftState),audibleRpm=shift.rpm??rpm;
+    if(this.engineVoices.length){
+      const mix=engineLayerMix(audibleRpm,throttle,this.engineVoices);
+      for(let i=0;i<this.engineVoices.length;i++){
+        const voice=this.engineVoices[i];voice.source.playbackRate.setTargetAtTime(mix[i].rate,now,.018);
+        voice.gain.gain.setTargetAtTime(mix[i].weight,now,.025);
+      }
+      const body=.13+Math.sqrt(Math.max(0,throttle))*.23;
+      this.engineBus.gain.setTargetAtTime(live?body*shift.torque:0,now,live?.012:.02);
+      // A closed throttle sounds different from a quiet open throttle. Open up
+      // exhaust/intake detail under load; soften it during a real shift cut.
+      const cutoff=(900+throttle*4400+Math.min(1600,audibleRpm*.2))*(.5+.5*shift.torque);
+      this.engineFilter.frequency.setTargetAtTime(cutoff,now,.035);
+    }else if(this.sampleSource){
+      // Compatibility for an externally supplied single-sample engine.
+      this.sampleSource.playbackRate.setTargetAtTime(Math.max(.15,audibleRpm/(this.profile?.baseRpm||3000)),now,.018);
+      this.sampleGain.gain.setTargetAtTime(live?(.13+throttle*.17)*shift.torque:0,now,.018);
     }
-    this.osc.frequency.setTargetAtTime(Math.max(40,rpm/42),now,.07);
-    this.gain.gain.setTargetAtTime(this.sampleSource?0:level,now,.025);
-    this.windGain?.gain.setTargetAtTime(active&&!this.muted?Math.min(.005,(speed/60)**2*.005):0,now,.15);
+    this.osc.frequency.setTargetAtTime(Math.max(40,audibleRpm/42),now,.04);
+    this.gain.gain.setTargetAtTime(this.sampleSource?0:live?.012*shift.torque:0,now,.02);
+    this.windGain?.gain.setTargetAtTime(live?Math.min(.004,(speed/60)**2*.004):0,now,.15);
+    this.lastPitch=rpm;this.lastThrottle=throttle;
   }
   async loadTyres(){
     if(!this.ctx||this.tyreLoading)return this.tyreLoading;
