@@ -21,7 +21,7 @@ function initialize(car){
   if(!o.isMesh||hoodMeshes.includes(o))return;
   const mats=materials(o),matched=m=>!!m?.color&&trimPattern.test((m.name||'')+' '+o.name)&&!exclude.test((m.name||'')+' '+o.name);
   if(!mats.some(matched))return;
-  const copies=mats.map(m=>{if(!matched(m))return m;const c=m.clone();trim.push({mat:c,color:c.color.clone(),roughness:c.roughness,metalness:c.metalness});return c;});
+  const copies=mats.map(m=>{if(!matched(m))return m;const c=m.clone();trim.push({mat:c,color:c.color.clone(),roughness:c.roughness,metalness:c.metalness,map:c.map,vertexColors:c.vertexColors});return c;});
   o.material=Array.isArray(o.material)?copies:copies[0];
  });
  // The source asset calls its mixed upholstery atlas Golf1inta. Isolate
@@ -44,7 +44,7 @@ function initialize(car){
   const geometry=source.clone();geometry.setIndex([...outer,...inner]);geometry.clearGroups();
   if(outer.length)geometry.addGroup(0,outer.length,0);geometry.addGroup(outer.length,inner.length,1);
   const mat=o.material.clone();o.geometry=geometry;o.material=[o.material,mat];
-  trim.push({mat,color:mat.color.clone(),roughness:mat.roughness,metalness:mat.metalness});
+  trim.push({mat,color:mat.color.clone(),roughness:mat.roughness,metalness:mat.metalness,map:mat.map,vertexColors:mat.vertexColors});
  });
  const data={hood,hoodMeshes,hoodMaterials:hoodMeshes.flatMap(materials).map(mat=>({mat,color:mat.color?.clone(),map:mat.map,roughness:mat.roughness,metalness:mat.metalness})),trim};
  state.set(car,data);return data;
@@ -100,6 +100,9 @@ export function applyGolfParts(car,hoodId,trimId,paint='#dfded8'){
  }
 
  const palette={black:'#292b30',red:'#8d252d',tan:'#b98c60',blue:'#294b83'};
- for(const {mat,color,roughness,metalness} of s.trim){mat.color.copy(color);mat.roughness=roughness;mat.metalness=metalness;if(trimId!=='original'){mat.color.set(palette[trimId]);mat.roughness=.78;mat.metalness=0;}}
+ // The original dark diffuse atlas multiplied the chosen colour almost to black.
+ // Use the selected solid upholstery colour on the isolated existing faces;
+ // retain original normal/roughness maps and restore the diffuse atlas at stock.
+ for(const {mat,color,roughness,metalness,map,vertexColors} of s.trim){mat.color.copy(color);mat.roughness=roughness;mat.metalness=metalness;mat.map=map;mat.vertexColors=vertexColors;if(trimId!=='original'){mat.color.set(palette[trimId]);mat.map=null;mat.vertexColors=false;mat.roughness=.78;mat.metalness=0;}mat.needsUpdate=true;}
  car.userData.bonnetStyle=hoodId;car.userData.interiorStyle=trimId;return true;
 }

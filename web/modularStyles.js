@@ -8,7 +8,7 @@ export const MODULAR_OPTIONS=Object.freeze({
  exhaust:[['original','Original exhaust'],['single','Single polished tip'],['twin','Twin polished tips'],['burnt','Burnt titanium tip']],
  lamps:[['original','Original lights'],['clear','Clear headlight lenses'],['smoke','Smoked headlight lenses']],
  tails:[['original','Original rear lights'],['red','Red tail lights'],['smoke','Smoked tail lights']],
- spoiler:[['original','Original spoiler'],['lip','Hatch lip extension'],['wing','Track wing']],
+ spoiler:[['original','No spoiler (stock)'],['imported','Original imported spoiler'],['lip','Hatch lip extension'],['wing','Track wing']],
  mirrors:[['original','Original mirrors'],['paint','Body colour'],['black','Gloss black']]
 });
 export const stockSetup=()=>({roof:'original',tint:'original',front:'original',rear:'original',skirts:'original',exhaust:'original',lamps:'original',tails:'original',spoiler:'original',mirrors:'original',height:35});
