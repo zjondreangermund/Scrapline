@@ -1,3 +1,5 @@
+import {workshopZoom,fitZoom} from './workshopCamera.js';
+import {requestLandscape} from './landscape.js';
 import {createWorkshop} from './workshop.js';
 import {ENGINE_PARTS,engineSetup,engineMultiplier} from './engineUpgrades.js';
 import {buildRim} from './customRims.js';
@@ -46,6 +48,7 @@ const bonnetBtn = $("bonnet-btn");
 const paints = [...document.querySelectorAll("[data-paint]")];
 const loader = new GLTFLoader();
 let renderer, scene, camera, controls, currentCar = null, bonnet = null, race = null, friends = null;
+let workshopFrame=null,resizeViewport=()=>{};
 let garageObjects = [];
 const mobileDevice=matchMedia("(pointer:coarse)").matches;
 let qualityMode=localStorage.getItem('scrapline-render-quality')||'auto',adaptiveScale=1.25;
@@ -56,7 +59,7 @@ let paintColor = "#dfded8", wheelDark = false, fourLights = true, bonnetOpen = f
 let importedUserFile = false;
 let toastTimer,selectionRequest=0,garageDirty=true;
 
-const studio=new AirbrushStudio({getCar:()=>currentCar,getControls:()=>controls,getCamera:()=>camera,getViewport:()=>renderer?.domElement,isGarage:()=>!race||race.phase==='garage',onDirty:()=>{garageDirty=true;},onOpen:()=>{if(bonnetOpen)bonnetBtn.click();}});
+const studio=new AirbrushStudio({getCar:()=>currentCar,getControls:()=>controls,getCamera:()=>camera,getViewport:()=>renderer?.domElement,isGarage:()=>!race||race.phase==='garage',onDirty:()=>{garageDirty=true;},onOpen:()=>{if(bonnetOpen)bonnetBtn.click();if(workshopFrame&&camera){camera.zoom=workshopFrame.zoom;camera.updateProjectionMatrix();}}});
 
 function message(text) {
   toast.textContent = text;
@@ -125,9 +128,15 @@ function init() {
   const resize = () => {
     if (!renderer) return;
     const w = Math.max(1, container.clientWidth), h = Math.max(1, container.clientHeight);
-    camera.aspect = w/h; camera.updateProjectionMatrix();
+    camera.aspect = w/h;
+    if(workshopFrame&&race?.phase==='garage'&&document.body.classList.contains('editor-open')){
+      if(document.body.classList.contains('airbrush-open'))camera.zoom=workshopFrame.zoom;
+      else updateWorkshopCamera(w,h);
+    }
+    camera.updateProjectionMatrix();
     renderer.setSize(w,h,false);garageDirty=true;
   };
+  resizeViewport=resize;
   window.addEventListener("resize", resize);
   if(typeof ResizeObserver!=="undefined")new ResizeObserver(()=>{resize();studio.layout();}).observe(container);
   resize();
@@ -281,10 +290,26 @@ function applyCustomization() {
   if(currentCar)currentCar.userData.engineMods=engineSetup(engineMods);
   syncEngine();workshop?.sync();savePrefs();
 }
+function updateWorkshopCamera(w=container.clientWidth,h=container.clientHeight){
+  if(!camera||!workshopFrame||!currentCar)return;
+  const bounds=new THREE.Box3().setFromObject(currentCar),corners=[];
+  if(bounds.isEmpty())return;
+  for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])corners.push(new THREE.Vector3(x,y,z));
+  camera.clearViewOffset();camera.aspect=Math.max(1,w)/Math.max(1,h);
+  camera.zoom=workshopZoom(workshopFrame.height,h,workshopFrame.zoom,fitZoom(camera,corners,.92));camera.updateProjectionMatrix();garageDirty=true;
+}
+function beginWorkshopCamera(){
+  if(!camera||!currentCar)return;
+  workshopFrame={height:Math.max(1,container.clientHeight),zoom:camera.zoom};
+  const target=new THREE.Box3().setFromObject(currentCar).getCenter(new THREE.Vector3());
+  camera.position.add(target.clone().sub(controls.target));controls.target.copy(target);controls.update();camera.clearViewOffset();
+}
 function focusView(view) {
-  const distance = window.innerWidth<700?9.4:7;
+  const distance = workshopFrame?camera.position.distanceTo(controls.target):window.innerWidth<700?9.4:7;
   const p = view==="front" ? [0,1.6,distance] : view==="rear" ? [0,1.6,-distance] : view==="side" ? [distance,1.5,0] : [3.2,7.6,3.2];
-  camera.position.set(...p);controls.target.set(0,window.innerWidth<700?.65:.75,0);controls.update();
+  if(workshopFrame){const direction=new THREE.Vector3(...p).normalize();camera.position.copy(controls.target).addScaledVector(direction,distance);controls.update();updateWorkshopCamera();}
+  else{camera.position.set(...p);controls.target.set(0,window.innerWidth<700?.65:.75,0);controls.update();}
+  garageDirty=true;
   document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("selected",b.dataset.view===view));
 }
 document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>focusView(b.dataset.view)));
@@ -439,11 +464,18 @@ function rimThumbnail(id){
 workshop=createWorkshop(document,{focus:view=>{if(camera)focusView(view);},renderRim:rimThumbnail});
 document.querySelector('.workshop-tools').append($('stock-reset'));
 document.getElementById('workshop-tabs').addEventListener('click',()=>workshop.thumbnails());
-function closeEditor(){document.body.classList.remove("editor-open");studioToggle.setAttribute("aria-expanded","false");garageDirty=true;}
+function closeEditor(){document.body.classList.remove("editor-open");studioToggle.setAttribute("aria-expanded","false");if(workshopFrame&&camera){camera.zoom=workshopFrame.zoom;camera.updateProjectionMatrix();}workshopFrame=null;resizeViewport();garageDirty=true;}
 studioToggle.addEventListener("click",()=>{
-  const open=document.body.classList.toggle("editor-open");studioToggle.setAttribute("aria-expanded",String(open));garageDirty=true;if(open){workshop.sync();workshop.thumbnails();if(camera)focusView("side");}
+  if(document.body.classList.contains("editor-open")){closeEditor();return;}
+  beginWorkshopCamera();document.body.classList.add("editor-open");studioToggle.setAttribute("aria-expanded","true");resizeViewport();garageDirty=true;workshop.sync();workshop.thumbnails();
 });
 $("editor-close").addEventListener("click",closeEditor);
 $("race-start").addEventListener("click",closeEditor);
 window.addEventListener("keydown",e=>{if(e.key==="Escape")closeEditor();});
+const landscapeButton=$("landscape-start"),landscapeDisplay=window.matchMedia("(orientation: landscape)");
+function syncLandscape(){landscapeButton.hidden=landscapeDisplay.matches;resizeViewport();}
+landscapeDisplay.addEventListener?.("change",syncLandscape);
+landscapeButton.addEventListener("click",async()=>{const ok=await requestLandscape(document,landscapeDisplay,globalThis.screen,{gesture:true});if(!ok)message("Rotate your phone sideways. If needed, enable auto-rotate.");syncLandscape();});
+syncLandscape();
+if(window.matchMedia("(display-mode: standalone)").matches)requestLandscape(document,landscapeDisplay,globalThis.screen).then(syncLandscape);
 run().catch(e=>{console.error(e);clearLoading();$("unsupported").hidden=false;});

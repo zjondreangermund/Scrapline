@@ -42,7 +42,16 @@ export class CombustionEngine{
    const white=this.noise();this.air+=.12*(white-this.air);
    const intakePulse=charge*(.035+.08*this.throttle)+this.air*(.025+this.spool*c.turbo*.16);
    const intake=this.intake[0].tick(intakePulse)*.4+this.intake[1].tick(intakePulse)*(.15+.45*this.throttle+(c.gt3Exhaust?.55*this.throttle*clamp((this.rpm-3800)/5200,0,1):0));
-   const raw=exhaust*warmth*(1-c.turbo*.16)+intake;
+   let raw=exhaust*warmth*(1-c.turbo*.16)+intake;
+   if(c.gt3Exhaust){
+    // Reference has a dominant moving firing order, not a fixed resonant buzz.
+    // Continuous original harmonics track crank speed; a little pressure-pulse
+    // texture supplies the exhaust edge under load. No source samples used.
+    const a=this.phase*2*Math.PI,load=this.throttle,high=clamp((this.rpm-3500)/5500,0,1);
+    const odd=(this.firing%2===0?1:-1)*Math.sin(a*.5);
+    const tone=.78*Math.sin(a)+(.09+.055*load)*Math.sin(2*a+.35)+(.028+.045*high)*Math.sin(3*a+.8)+(.026+.045*high)*Math.sin(6*a+.3)+(.025+.025*high)*Math.sin(7*a+.9)+.045*odd;
+    raw=tone*(.23+.67*load)+raw*(.12+.08*high);
+   }
    // DC removal and a dry load-dependent outlet low-pass. No reflected signal.
    const dc=raw-this.dcX+.997*this.dcY;this.dcX=raw;this.dcY=dc;
    const openness=.14+.28*this.throttle+c.rasp*.12+(c.gt3Exhaust?.14*this.throttle*clamp((this.rpm-3000)/6000,0,1):0);this.low+=openness*(dc-this.low);
