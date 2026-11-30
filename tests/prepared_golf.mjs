@@ -1,3 +1,5 @@
+import {applyRims,buildRim,tintRims} from '../web/customRims.js';
+import {WHEEL_STYLES} from '../web/wheelStyles.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
@@ -29,3 +31,20 @@ const bonnet=car.getObjectByName('Bonnet');assert.ok(bonnet&&bonnet.children.len
 assert.ok(car.clone(true).getObjectByName('WheelSpin_0').userData.spinAxis);
 const wav=readFileSync('game/assets/audio/tyre-skid.wav');assert.equal(wav.toString('ascii',0,4),'RIFF');assert.ok(wav.length>60000&&wav.length<100000);
 console.log('SCRAPLINE_PREPARED_GOLF_OK', {meshes,triangles,textured,wheels:wheels.length});
+
+// Fit every original design to the actual shipped Golf; tyres and pivots survive.
+const wheelCentres=wheels.map(w=>w.getWorldPosition(new THREE.Vector3()));
+const tyres=[];car.traverse(o=>{if(o.isMesh&&/tyrerubber/i.test(o.material?.name||''))tyres.push(o);});assert.ok(tyres.length>=4);
+for(const {id} of WHEEL_STYLES.slice(1)){
+ assert.ok(applyRims(car,id),id+' failed to fit existing rim assemblies');
+ for(let i=0;i<4;i++){
+  const rim=wheels[i].getObjectByName('ScraplineCustomRim');assert.ok(rim&&rim.children.length===3);assert.ok(rim.scale.x>0);
+  assert.ok(wheelCentres[i].distanceTo(wheels[i].getWorldPosition(new THREE.Vector3()))<1e-8);
+  assert.ok(rim.children.every(m=>m.geometry.attributes.position.array.every(Number.isFinite)));
+ }
+ assert.ok(tyres.every(t=>t.visible),'tyre hidden by rim swap');
+ assert.ok(car.clone(true).getObjectByName('ScraplineCustomRim'));
+}
+tintRims(car,true);assert.equal(car.getObjectByName('CustomRimFace').material.color.getHexString(),'252c35');
+assert.ok(applyRims(car,'original'));assert.equal(car.getObjectByName('ScraplineCustomRim'),undefined);
+console.log('CUSTOM_RIMS_OK six original styles fitted to all four real Golf wheels');
