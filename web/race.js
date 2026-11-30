@@ -1,3 +1,6 @@
+import {dronePose} from './droneCamera.js';
+import {StreetAtmosphere} from './streetScene.js';
+import {RaceStarter} from './raceStarter.js';
 import {FinishReplay} from './finishReplay.js';
 import {RivalAudio} from './rivalAudio.js';
 import {prepareBodyMotion,updateBodyMotion} from './bodyMotion.js';
@@ -34,7 +37,7 @@ export class DragRace {
     this.manual=true;
     this.throttleValue=0;
     this.profile=vehicleProfile();
-    this.cameraMode="auto";
+    this.cameraMode="drone";
     this.cameraDistance=6.0;
     this.cameraHeight=1.7;
     this.cameraYaw=.14;
@@ -53,7 +56,7 @@ export class DragRace {
   makeTrack() {
     const asphalt=new THREE.MeshStandardMaterial({color:0x252c32,roughness:.86});
     const grass=new THREE.MeshStandardMaterial({color:0x475344,roughness:1});
-    const white=new THREE.MeshBasicMaterial({color:0xf3f0dd});
+    const white=new THREE.MeshBasicMaterial({color:0xf3f0dd,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
     const gold=new THREE.MeshBasicMaterial({color:0xdcb45e});
     const silver=new THREE.MeshStandardMaterial({color:0xc2cdd1,roughness:.3,metalness:.76});
     const metal=new THREE.MeshStandardMaterial({color:0x566b77,roughness:.62,metalness:.42});
@@ -62,19 +65,19 @@ export class DragRace {
     const earth=this.object(new THREE.PlaneGeometry(800,1500),grass,0,-.02,-600);earth.rotation.x=-Math.PI/2;
     const road=this.object(new THREE.PlaneGeometry(12,1260),asphalt,0,.02,-600);road.rotation.x=-Math.PI/2;
     for(const x of [-5.65,0,5.65]){
-      const line=this.object(new THREE.PlaneGeometry(.1,1260),x===0?gold:white,x,.065,-600);
+      const line=this.object(new THREE.PlaneGeometry(.22,1260),x===0?gold:white,x,.095,-600);
       line.rotation.x=-Math.PI/2;
     }
     for(let z=5;z>-1220;z-=10){
       for(const x of [-2.8,2.8]){
-        const marking=this.object(new THREE.PlaneGeometry(.12,3),white,x,.065,z);
+        const marking=this.object(new THREE.PlaneGeometry(.22,3),white,x,.095,z);
         marking.rotation.x=-Math.PI/2;
       }
     }
     // Start/finish stripes are painted ON the actual road, at real quarter-mile positions.
     for(const z of [4]){
       for(let x=-5.5;x<5.5;x+=.55){
-        const check=this.object(new THREE.PlaneGeometry(.55,.55),Math.round((x+5.5)/.55)%2===0?white:asphalt,x,.066,z);
+        const check=this.object(new THREE.PlaneGeometry(.55,.55),Math.round((x+5.5)/.55)%2===0?white:asphalt,x,.095,z);
         check.rotation.x=-Math.PI/2;
       }
     }
@@ -92,7 +95,9 @@ export class DragRace {
     }
     decorateTrack3D(this.track);
     buildStripBuildings(this.track);
+    this.atmosphere=new StreetAtmosphere(this.track,this.scene);
     batchStaticScenery(this.track);
+    this.starter=new RaceStarter(this.track);
     // Active finish gate is movable, so build it after batching static scenery.
     this.finishGate=new THREE.Group();
     this.finishGate.name="ActiveFinishGate";
@@ -104,13 +109,12 @@ export class DragRace {
     const paint=new THREE.MeshBasicMaterial({color:0xf3f0dd,polygonOffset:true,polygonOffsetFactor:-4});
     const darkPaint=new THREE.MeshBasicMaterial({color:0x20282e,polygonOffset:true,polygonOffsetFactor:-4});
     for(let row=0;row<2;row++)for(let col=0;col<20;col++)
-      gatePart(new THREE.PlaneGeometry(.55,.55),(row+col)%2?darkPaint:paint,-5.225+col*.55,.067,(row-.5)*.55,true);
+      gatePart(new THREE.PlaneGeometry(.55,.55),(row+col)%2?darkPaint:paint ,-5.225+col*.55,.095,(row-.5)*.55,true);
     gatePart(new THREE.BoxGeometry(12,.5,.45),metal,0,5.1);
     for(const x of [-5.8,5.8])gatePart(new THREE.BoxGeometry(.22,5,.22),silver,x,2.5);
     batchStaticScenery(this.finishGate);
     this.finishGate.position.z=courseZ;this.track.add(this.finishGate);
-    const sunlight=new THREE.DirectionalLight(0xffdfba,1.1);sunlight.position.set(10,12,-15);this.track.add(sunlight);
-    const warm=new THREE.HemisphereLight(0xdbebfb,0x59605b,.7);this.track.add(warm);
+
   }
   bindUI() {
     const $=id=>document.getElementById(id);
@@ -136,7 +140,7 @@ export class DragRace {
     this.ui.reset.addEventListener("click",()=>this.enter());
     this.ui.camera.addEventListener("click",()=>{
       if(this.cameraLocked)return;
-      const modes=["auto","chase","side","hood","cinematic"];
+      const modes=["drone","chase","hood"];
       this.cameraMode=modes[(modes.indexOf(this.cameraMode)+1)%modes.length];
       this.ui.camera.textContent="CAMERA: "+this.cameraMode.toUpperCase()+" ↻";
     });
@@ -149,15 +153,10 @@ export class DragRace {
       if(this.rivalAudio)this.rivalAudio.muted=this.audio.muted;
       this.ui.mute.textContent=this.audio.muted?"SOUND OFF":"SOUND ON";
     });
-    const steer=value=>{this.steerInput=value;this.onThrottleInput?.();};
-    for(const [id,value] of [['steer-left',-1],['steer-right',1]]){
-      const el=$(id);if(!el)continue;
-      el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture?.(e.pointerId);steer(value);});
-      for(const name of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(name,()=>steer(0));
-    }
-    window.addEventListener('keydown',e=>{if(this.phase==='running'&&['ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();steer(e.code==='ArrowLeft'?-1:1);}});
-    window.addEventListener('keyup',e=>{if(['ArrowLeft','ArrowRight'].includes(e.code))steer(0);});
-    window.addEventListener('blur',()=>steer(0));document.addEventListener('visibilitychange',()=>{if(document.hidden)steer(0);});
+    document.getElementById('lighting-mode')?.addEventListener('click',()=>{
+      const modes=['auto','day','night'];this.atmosphere.mode=modes[(modes.indexOf(this.atmosphere.mode)+1)%3];this.atmosphere.last=-1;
+      document.getElementById('lighting-mode').textContent='LIGHT: '+this.atmosphere.mode.toUpperCase();
+    });
     const th=this.ui.throttle;
     const press=event=>{
       event?.preventDefault();
@@ -299,10 +298,12 @@ export class DragRace {
     if(this.phase==="garage"){
       this.previousFog=this.scene.fog;
       this.previousBackground=this.scene.background;
-      this.previousFov=this.camera.fov;
+      this.previousFov=this.camera.fov;this.previousEnvironmentIntensity=this.scene.environmentIntensity;this.previousClip=[this.camera.near,this.camera.far];
     }
-    this.scene.fog=new THREE.FogExp2("#7d96ad",.007);
-    this.scene.background=new THREE.Color("#6f92b1");
+    this.scene.fog=new THREE.FogExp2("#7d96ad",.0025);
+    this.camera.near=.12;this.camera.far=350;this.camera.updateProjectionMatrix();this.cameraOrbitTime=0;this.cameraAnchor=null;
+    this.atmosphere.last=-1;this.atmosphere.update(Date.now(),4);
+
     this.playerVehicle=newVehicle(this.profile.engine?.power||1,this.profile.drivetrain);
     this.aiVehicle=newVehicle((this.profile.engine?.power||1)*(.94+Math.random()*.10),this.profile.drivetrain);
     this.aiDelay=.30+Math.random()*.28;
@@ -359,6 +360,8 @@ export class DragRace {
     this.track.visible=false;this.audio.stop();
     if(this.previousFog)this.scene.fog=this.previousFog;
     if(this.previousBackground)this.scene.background=this.previousBackground;
+    if(this.previousEnvironmentIntensity!=null)this.scene.environmentIntensity=this.previousEnvironmentIntensity;
+    if(this.previousClip)[this.camera.near,this.camera.far]=this.previousClip;
     this.camera.clearViewOffset();
     this.camera.fov=this.previousFov||42;this.camera.updateProjectionMatrix();
     this.garageObjects.forEach(o=>o.visible=true);
@@ -458,7 +461,7 @@ export class DragRace {
   }
   tick(dt){
     if(this.phase==="garage"||this.phase==="complete")return;
-    if(this.phase==="replay"){if(this.advanceFinishReplay(dt))return;this.phase="running";this.finish();return;}
+    if(this.phase==="replay"){this.starter?.update(dt,this);if(this.advanceFinishReplay(dt))return;this.phase="running";this.finish();return;}
     this.clock.advance(dt,step=>this.simulate(step));
     if(this.phase!=="replay")this.present(dt);
   }
@@ -477,7 +480,7 @@ export class DragRace {
     this.elapsed+=dt;
     const p=this.playerVehicle,a=this.aiVehicle;
     if(this.finishTime)brakeRunout(p,dt);if(this.aiFinishTime)brakeRunout(a,dt);
-    advanceSteering(p,dt,this.finishTime?0:this.steerInput);
+    advanceSteering(p,dt,0);
     if(this.queuedShiftUntil){
       if(this.elapsed>this.queuedShiftUntil||!this.manual)this.queuedShiftUntil=0;
       else if(p.shiftBlend<=0)this.shiftGear();
@@ -511,6 +514,7 @@ export class DragRace {
   }
   present(dt){
     const p=this.playerVehicle,a=this.aiVehicle;
+    this.atmosphere?.update(Date.now(),4-p.distance);this.starter?.update(dt,this);
     updateBodyMotion(this.player,dt,{throttle:this.throttle?this.throttleValue:0,speed:p.speed,started:p.started,shifting:p.shiftBlend>0});
     updateBodyMotion(this.aiCar,dt,{throttle:a.started?1:.55,speed:a.speed,started:a.started,shifting:a.shiftBlend>0});
     this.presentRivalAudio();
@@ -567,9 +571,8 @@ export class DragRace {
     const z=this.player.position.z, x=this.player.position.x;
     const speed=this.playerVehicle?.speed||0;
     const y=clamp(this.cameraHeight+this.cameraPitch,.65,6.5);
-    const automatic=this.cameraMode==="auto"&&!this.cameraLocked;
-    const mode=automatic?["chase","cinematic","side"][Math.floor((this.elapsed||0)/4)%3]:this.cameraMode==="auto"?"chase":this.cameraMode;
-    const distance=this.cameraDistance+clamp(speed/55,0,1)*.6+(automatic&&mode!=="chase"?3:0);
+    const mode=this.cameraMode;
+    const distance=this.cameraDistance+clamp(speed/55,0,1)*.6;
     let target=new THREE.Vector3(x,.95,z-2.7);
     let desired;
     if(mode==="side") desired=new THREE.Vector3(x+distance,y,z+2.2);
@@ -582,10 +585,18 @@ export class DragRace {
       desired=new THREE.Vector3(x+distance*Math.sin(this.cameraYaw),
         y,z+distance*Math.cos(this.cameraYaw));
     }
+    if(this.cameraMode==='drone'||this.cameraMode==='auto'){
+      if(!this.cameraLocked&&!this.networkPaused)this.cameraOrbitTime=(this.cameraOrbitTime||0)+Math.max(0,Math.min(.2,dt));
+      const pose=dronePose({player:this.player.position,opponent:this.aiCar?.position,time:this.cameraOrbitTime||0,yaw:this.cameraYaw,distance:this.cameraDistance,height:this.cameraHeight});
+      desired=new THREE.Vector3(...pose.position);target=new THREE.Vector3(...pose.target);
+      // Follow translation immediately; smooth only the orbit offset. This
+      // prevents high-speed/low-FPS chase lag, without any scenery raycasts.
+      const anchor=new THREE.Vector3(...pose.anchor);if(this.cameraAnchor&&!teleport)this.camera.position.add(anchor.clone().sub(this.cameraAnchor));this.cameraAnchor=anchor;
+    }else this.cameraAnchor=null;
     const smoothing=teleport?1:1-Math.exp(-dt*8);
     this.camera.position.lerp(desired,smoothing);
     this.camera.lookAt(target);
-    const fov=mode==="hood"?74:clamp(62+speed*.24,62,78);
+    const fov=this.cameraMode==='drone'?58+Math.sin((this.cameraOrbitTime||0)*.17)*3:mode==="hood"?74:clamp(62+speed*.24,62,78);
     this.camera.fov+= (fov-this.camera.fov)*smoothing;
     // Keep the car above the bottom binnacle on portrait phones.
     const width=window.innerWidth,height=window.innerHeight;

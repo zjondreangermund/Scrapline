@@ -129,7 +129,7 @@ export function decorateGarage3D(scene) {
 export function decorateTrack3D(track) {
   const world=new THREE.Group();world.name="DragStrip3DWorld";track.add(world);
   const tarmac=decalTexture("tarmac");tarmac.repeat.set(4,130);
-  const asphalt=new THREE.MeshStandardMaterial({map:tarmac,roughness:.92,metalness:.02,polygonOffset:true,polygonOffsetFactor:-2});
+  const asphalt=new THREE.MeshStandardMaterial({map:tarmac,roughness:.92,metalness:.02,polygonOffset:false});
   const surface=new THREE.Mesh(new THREE.PlaneGeometry(11.25,1260),asphalt);
   surface.rotation.x=-Math.PI/2;surface.position.set(0,.053,-600);world.add(surface);
   const grass=m("#51664c",.98), dry=m("#a29a70",1), steel=m("#a6b7c4",.4,.6),
@@ -311,7 +311,7 @@ export function buildStripBuildings(track) {
     const z=2-n*12;
     for(const x of [-5.2,5.2]){
       const mark=new THREE.Mesh(new THREE.PlaneGeometry(.25,.7),markerMat);
-      mark.position.set(x,.056,z);mark.rotation.x=-Math.PI/2;buildings.add(mark);
+      mark.position.set(x,.095,z);mark.rotation.x=-Math.PI/2;buildings.add(mark);
     }
   }
   return buildings;

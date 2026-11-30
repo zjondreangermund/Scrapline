@@ -64,7 +64,7 @@ export class FriendRaces{
  }
  sendControl(shift=false,force=false){const s=this.latest;if(!this.active||!s||!this.session.room||this.session.dropped||document.hidden)return;
   if(s.phase==='complete')return;
-  const own=s.players.find(p=>p.id===this.session.room.sessionId),value=own?.finish!=null||s.paused?0:this.race.throttle?this.race.throttleValue:0,now=performance.now(),steer=own?.finish!=null||s.paused?0:this.race.steerInput||0,edge=(value===0)!==(this.sentThrottle===0)||steer!==this.sentSteer;
+  const own=s.players.find(p=>p.id===this.session.room.sessionId),value=own?.finish!=null||s.paused?0:this.race.throttle?this.race.throttleValue:0,now=performance.now(),steer=own?.finish!=null||s.paused?0:0,edge=(value===0)!==(this.sentThrottle===0)||steer!==this.sentSteer;
   if(s.phase==='waiting'&&!force&&value===this.sentThrottle)return;
   if(!force&&!edge&&now-this.lastInput<40)return;this.lastInput=now;this.sentThrottle=value;this.sentSteer=steer;
   const seq=this.session.input(value,shift,steer);this.prediction?.command(seq,value,shift,steer);
