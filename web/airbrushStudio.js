@@ -36,6 +36,11 @@ export class AirbrushStudio {
  updateModes(){const c=this.getControls();if(c){c.autoRotate=!!this.orbit;c.autoRotateSpeed=.7;c.enabled=!this.place;}for(const k of ['orbit','place'])$(k).setAttribute('aria-pressed',String(!!this[k]));document.body.classList.toggle('airbrush-preview',!!this.orbit);this.onDirty();}
  layout(){const camera=this.getCamera(),viewport=this.getViewport();if(!camera||!viewport||$('studio').hidden)return;const b=viewport.getBoundingClientRect(),mobile=b.width<=700,landscape=b.height<520&&b.width>b.height;camera.setViewOffset(b.width,b.height,mobile&&!landscape?0:b.width*.17,mobile&&!landscape?b.height*.23:0,b.width,b.height);this.onDirty();}
  focus(){if(!this.car)return;const c=this.getControls(),camera=this.getCamera();if(!c||!camera)return;const p=PANELS.find(p=>p.id===this.panel),positions={left:[-5,1.6,0],right:[5,1.6,0],front:[0,1.5,5],rear:[0,1.7,-5],top:[.1,6,-.4],'top-front':[.1,5,3]};camera.position.set(...positions[p.view]);c.target.set(0,.7,0);c.update();this.onDirty();}
+ async resetToStock(){
+  if(this.processing)return false;
+  if(this.design.layers.length)this.checkpoint();
+  this.design=emptyLivery();this.images=new Map();this.originals.clear();this.baselines.clear();this.selected=undefined;this.changed();this.flush();this.refresh();await this.save();return true;
+ }
  invalidate(car){if(this.car!==car)return;clearLivery(car,{geometry:true});this.render();}
  render(){if(this.car&&this.car===this.getCar()){paintLivery(this.car,this.design,this.images);this.onDirty();}this.drawPad();}
  flush(){if(this.renderFrame){cancelAnimationFrame(this.renderFrame);this.renderFrame=null;}this.render();}
