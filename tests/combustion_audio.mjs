@@ -60,3 +60,13 @@ for(const sr of [44100,48000]){
  assert.ok(peak<.30&&energy>1);motor.render(new Float32Array(sr),1100,0,0);motor.render(samples,1100,0,0);assert.ok(samples.every(x=>Math.abs(x)<1e-12));
 }
 console.log('GT3_REFERENCE_OK isolated six-cylinder profile, launch sweep, high RPM and PDK drops, two mobile sample rates, no clip or looping recording');
+
+// At 6400 RPM the six-cylinder firing order is 320 Hz. The reference's
+// strong fundamental and weaker second order inform this independent model.
+const gt3Order=new CombustionEngine(48000,COMBUSTION_PROFILES['porsche-gt3-rs']);
+gt3Order.render(new Float32Array(48000),6400,1,.42);
+const order=new Float32Array(24000);gt3Order.render(order,6400,1,.42);
+function orderAmplitude(hz){let re=0,im=0;for(let i=0;i<order.length;i++){const a=2*Math.PI*hz*i/48000;re+=order[i]*Math.cos(a);im+=order[i]*Math.sin(a);}return Math.hypot(re,im)/order.length;}
+assert.ok(orderAmplitude(320)>orderAmplitude(640)*2,'GT3 firing order should dominate the second harmonic');
+assert.ok(orderAmplitude(320)>.015,'GT3 order too quiet');
+console.log('GT3_ORDER_OK original RPM-linked firing tone',orderAmplitude(320),orderAmplitude(640));

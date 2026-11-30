@@ -331,3 +331,15 @@
 @media(min-width:850px) and (min-height:520px),(orientation:landscape) and (max-height:519px){.editor-open:not(.airbrush-open) #viewport{right:42%;bottom:0}.editor-open:not(.airbrush-open) .editor{left:58%;right:0;top:0;bottom:0;width:42%;border-top:0;border-left:1px solid #54616d}.editor-open:not(.airbrush-open) .top{right:42%}}
 .editor-open.airbrush-open .editor{display:none!important}
 @media(max-height:519px){.game{min-height:100dvh}.editor-open .editor-head h2{font-size:15px}.editor-open .editor-head{margin-bottom:3px}.part-card{flex-basis:84px;min-height:76px}.part-card img{width:65px;height:45px}}
+
+/* Keep a large centered preview; compact controls give the car more space. */
+#landscape-start{margin-left:auto;margin-right:8px;background:#202b36;color:#f6f7f8;border:1px solid #647181;border-radius:5px;min-height:35px;padding:6px 9px;font-size:9px;font-weight:800;pointer-events:auto}
+#landscape-start[hidden]{display:none!important}
+.editor-open:not(.airbrush-open) #viewport{top:0;bottom:36%;left:0;right:0}
+.editor-open:not(.airbrush-open) .editor{top:64%;bottom:0;left:0;right:0;width:100%;padding:8px 12px max(8px,env(safe-area-inset-bottom));max-height:none}
+.editor-open .editor-head{display:flex;align-items:center;margin:0 0 3px}.editor-open .editor-head h2{font-size:15px}.editor-open .editor-head .eyebrow{font-size:8px}
+.editor-open #editor-close{min-width:36px;min-height:36px;padding:4px}
+.editor-open #stock-reset{flex:0 0 auto;background:#202b36;color:#f1f4f7;border:1px solid #53616e;border-radius:5px;padding:6px 8px;font-size:10px;font-weight:800;white-space:nowrap}
+#workshop-tabs,#workshop-views{padding:3px 0 5px}
+@media(orientation:landscape),(min-width:850px){.editor-open:not(.airbrush-open) #viewport{right:39%;bottom:0;top:0}.editor-open:not(.airbrush-open) .editor{left:61%;right:0;top:0;bottom:0;width:39%;border-top:0;border-left:1px solid #54616d}.editor-open:not(.airbrush-open) .top{right:39%}}
+@media(orientation:landscape) and (max-height:520px){.game{min-height:100dvh}.editor-open .top{padding:7px 12px}.editor-open .editor-head{display:flex}.editor-open .editor{padding:8px}.editor-open .part-card{min-height:80px}.editor-open #workshop-views button{padding:5px 6px;font-size:9px}}
