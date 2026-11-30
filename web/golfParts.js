@@ -3,7 +3,7 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {bonnetStyle,interiorStyle} from './golfPartStyles.js';
 const state=new WeakMap();
 const golf=car=>car?.userData?.vehicleId==='golf-mk1'&&!!car.userData.preparedAsset;
-const trimPattern=/seat|upholster|leather|fabric|interior|carpet|alcantara|cabin|salon|sitz|stoff|recaro/i;
+const trimPattern=/seat|upholster|leather|fabric|interior|carpet|alcantara|cabin|salon|sitz|stoff|recaro|golf1_kovrolin/i;
 const exclude=/glass|window|rubber|tire|tyre|exterior|bodypaint|alloy|wheel|brake|light|chrome|dashboard|instrument|steering|skin|driverhead/i;
 const materials=o=>Array.isArray(o.material)?o.material:[o.material];
 function initialize(car){
@@ -24,30 +24,29 @@ function initialize(car){
   const copies=mats.map(m=>{if(!matched(m))return m;const c=m.clone();trim.push({mat:c,color:c.color.clone(),roughness:c.roughness,metalness:c.metalness});return c;});
   o.material=Array.isArray(o.material)?copies:copies[0];
  });
- let insert=null;
- if(!trim.length){
-  car.updateWorldMatrix(true,true);
-  const bounds=new THREE.Box3().setFromObject(car),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
-  const scale=car.getWorldScale(new THREE.Vector3());
-  insert=new THREE.Group();insert.name='GolfSportInterior';car.add(insert);insert.position.copy(car.worldToLocal(new THREE.Vector3(center.x,bounds.min.y,center.z)));insert.scale.set(1/scale.x,1/scale.y,1/scale.z);
-  const upholstery=new THREE.MeshStandardMaterial({name:'GolfSportUpholstery',color:'#292b30',roughness:.78});
-  const backing=new THREE.MeshStandardMaterial({name:'GolfSportSeatShell',color:'#15191f',roughness:.85});
-  const add=(name,w,h,d,x,y,z,mat,angle=0)=>{const mesh=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,2,.025),mat);mesh.name=name;mesh.position.set(x,y,z);mesh.rotation.x=angle;insert.add(mesh);return mesh;};
-  // Fitted compact hatchback cabin, inside the window line. Right/left front
-  // buckets, centre console and rear bench. Keep the factory mesh underneath.
-  for(const side of [-1,1]){const x=side*size.x*.215,z=size.z*.035;
-   add('SportSeatBase',size.x*.24,.13,.43,x,.53,z,upholstery);
-   add('SportSeatShell',size.x*.25,.53,.14,x,.80,z-.20,backing,-.12);
-   add('SportSeatBack',size.x*.21,.47,.10,x,.81,z-.12,upholstery,-.12);
-   add('SportHeadrest',.22,.18,.13,x,1.12,z-.20,upholstery,-.12);
-   for(const b of [-1,1])add('SportSideBolster',.07,.36,.15,x+b*size.x*.091,.79,z-.07,backing,-.12);
+ // The source asset calls its mixed upholstery atlas Golf1inta. Isolate
+ // triangles inside the cabin and assign a second material to the SAME mesh.
+ // Never insert seats or duplicate surfaces. Keep external atlas faces intact.
+ car.updateWorldMatrix(true,true);
+ const bodyBox=new THREE.Box3().setFromObject(car),center=bodyBox.getCenter(new THREE.Vector3()),size=bodyBox.getSize(new THREE.Vector3());
+ car.traverse(o=>{
+  if(!o.isMesh||Array.isArray(o.material)||!/^Golf1inta$/i.test(o.material?.name||''))return;
+  const source=o.geometry,pos=source.attributes.position,idx=source.index,outer=[],inner=[],p=new THREE.Vector3(),q=new THREE.Vector3();
+  const n=idx?.count||pos.count;
+  for(let i=0;i<n;i+=3){
+   const tri=[0,1,2].map(k=>idx?idx.getX(i+k):i+k);p.set(0,0,0);
+   for(const j of tri)p.add(q.fromBufferAttribute(pos,j).applyMatrix4(o.matrixWorld));
+   p.multiplyScalar(1/3);
+   const x=(p.x-center.x)/size.x,y=(p.y-bodyBox.min.y)/size.y,z=(p.z-center.z)/size.z;
+   (Math.abs(x)<.385&&y>.23&&y<.94&&z>-.355&&z<.18?inner:outer).push(...tri);
   }
-  add('SportRearBench',size.x*.70,.12,.36,0,.53,-size.z*.20,upholstery);
-  add('SportRearBack',size.x*.70,.41,.14,0,.75,-size.z*.25,upholstery,-.10);
-  add('SportConsole',.17,.18,.48,0,.57,0,backing);
-  trim.push({mat:upholstery,color:upholstery.color.clone(),roughness:upholstery.roughness,metalness:upholstery.metalness});insert.visible=false;
- }
- const data={hood,hoodMeshes,insert,hoodMaterials:hoodMeshes.flatMap(materials).map(mat=>({mat,color:mat.color?.clone(),map:mat.map,roughness:mat.roughness,metalness:mat.metalness})),trim};
+  if(!inner.length)return;
+  const geometry=source.clone();geometry.setIndex([...outer,...inner]);geometry.clearGroups();
+  if(outer.length)geometry.addGroup(0,outer.length,0);geometry.addGroup(outer.length,inner.length,1);
+  const mat=o.material.clone();o.geometry=geometry;o.material=[o.material,mat];
+  trim.push({mat,color:mat.color.clone(),roughness:mat.roughness,metalness:mat.metalness});
+ });
+ const data={hood,hoodMeshes,hoodMaterials:hoodMeshes.flatMap(materials).map(mat=>({mat,color:mat.color?.clone(),map:mat.map,roughness:mat.roughness,metalness:mat.metalness})),trim};
  state.set(car,data);return data;
 }
 export function partSupport(car){const s=initialize(car);return {bonnet:!!s?.hoodMeshes.length,interior:!!s?.trim.length};}
@@ -99,7 +98,7 @@ export function applyGolfParts(car,hoodId,trimId,paint='#dfded8'){
   }
   if(car.userData.bonnetStyle!==hoodId){clearAccessories(s.hood);if(['vented','scoop'].includes(hoodId))accessories(s,hoodId);}
  }
- if(s.insert)s.insert.visible=trimId!=='original';
+
  const palette={black:'#292b30',red:'#8d252d',tan:'#b98c60',blue:'#294b83'};
  for(const {mat,color,roughness,metalness} of s.trim){mat.color.copy(color);mat.roughness=roughness;mat.metalness=metalness;if(trimId!=='original'){mat.color.set(palette[trimId]);mat.roughness=.78;mat.metalness=0;}}
  car.userData.bonnetStyle=hoodId;car.userData.interiorStyle=trimId;return true;

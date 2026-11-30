@@ -30,7 +30,12 @@ export function buildRim(style,dark=false){
  lip.push(ring([[.81,-.35],[.90,-.35],[.98,-.29],[1,-.20],[1,-.025],[.98,0],[.89,0],[.87,-.035],[.87,-.26],[.81,-.35]]));
  let hub=.25,face=-.12;
  const repeat=(count,fn)=>{for(let i=0;i<count;i++)fn(i*Math.PI*2/count,i);};
- if(style==='classic-mesh'){
+ if(style==='stock-steel'){
+  hub=.30;face=-.12;
+  const disc=new THREE.Shape();disc.absarc(0,0,.84,0,Math.PI*2,false);
+  repeat(12,a=>{const h=new THREE.Path();h.absarc(.64*Math.cos(a),.64*Math.sin(a),.098,0,Math.PI*2,true);disc.holes.push(h);});
+  const disk=new THREE.ExtrudeGeometry(disc,{depth:.07,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:2,curveSegments:16});disk.translate(0,0,face);metal.push(disk);
+ }else if(style==='classic-mesh'){
   hub=.28;face=-.12;
   repeat(12,a=>{metal.push(spoke(a,.20,.89,.052,.037,.14,face));metal.push(spoke(a,.20,.89,.052,.037,-.14,face));});
   repeat(24,a=>{const g=cylinder(.027,.027,-.015,8);g.translate(.935*Math.cos(a),.935*Math.sin(a),0);detail.push(g);});
@@ -62,8 +67,16 @@ export function buildRim(style,dark=false){
  const material=new THREE.MeshStandardMaterial({name:'CustomRimFace',color:dark?'#252c35':style==='classic-mesh'?'#c7a56c':'#adb9c6',metalness:.78,roughness:.28});
  const edge=new THREE.MeshStandardMaterial({name:'CustomRimLip',color:'#c5ccd3',metalness:.87,roughness:.22});
  const hardware=new THREE.MeshStandardMaterial({name:'CustomRimHardware',color:'#69747c',metalness:.8,roughness:.35});
+ if(style==='stock-steel'){
+  material.color.set('#42484d');material.metalness=.47;material.roughness=.55;edge.color.set('#596066');edge.roughness=.48;
+ }
  for(const [name,parts,mat] of [['Face',metal,material],['Lip',lip,edge],['Hardware',detail,hardware]]){
   const mesh=new THREE.Mesh(mergeParts(parts),mat);mesh.name='CustomRim'+name;group.add(mesh);
+ }
+ if(style==='stock-steel'){
+  for(const mesh of group.children)mesh.scale.setScalar(.79);
+  const tyre=new THREE.Mesh(ring([[.76,-.19],[.79,-.035],[.88,.005],[1.025,-.005],[1.08,-.10],[1.025,-.22],[.76,-.19]]),new THREE.MeshStandardMaterial({name:'StockSidewallRubber',color:'#111216',roughness:.96}));
+  tyre.name='CustomRimStockSidewall';group.add(tyre);
  }
  return group;
 }
@@ -110,4 +123,4 @@ export function applyRims(car,style,dark=false){
  }
  car.userData.wheelStyle=style;return true;
 }
-export function tintRims(car,dark){car?.traverse(o=>{if(o.name==='CustomRimFace'&&o.material?.color)o.material.color.set(dark?'#252c35':car.userData.wheelStyle==='classic-mesh'?'#c7a56c':'#adb9c6');});}
+export function tintRims(car,dark){car?.traverse(o=>{if(o.name==='CustomRimFace'&&o.material?.color)o.material.color.set(dark?'#252c35':car.userData.wheelStyle==='stock-steel'?'#42484d':car.userData.wheelStyle==='classic-mesh'?'#c7a56c':'#adb9c6');});}
