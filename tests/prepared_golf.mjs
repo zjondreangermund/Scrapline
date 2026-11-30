@@ -60,3 +60,5 @@ for(const {id} of INTERIOR_STYLES){assert.ok(applyGolfParts(car,'original',id,'#
 assert.equal(bonnet.getObjectByName('GolfBonnetAccessories'),undefined);
 assert.ok(applyGolfParts(car,'original','original'));
 console.log('GOLF_PARTS_OK authored bonnet and interior, fitted accessory geometry, original restore');
+
+car.updateWorldMatrix(true,true);car.traverse(o=>{if(o.isMesh){const b=new THREE.Box3().setFromObject(o);console.log('GOLF_PART',o.name,JSON.stringify((Array.isArray(o.material)?o.material:[o.material]).map(m=>m.name)),b.min.toArray().map(v=>+v.toFixed(3)),b.max.toArray().map(v=>+v.toFixed(3)));}});
