@@ -6,6 +6,10 @@ export const WHEEL_STYLES=Object.freeze([
  {id:'motorsport',name:'Motorsport 6-spoke'},
  {id:'split-spoke',name:'Split 10-spoke'},
  {id:'turbofan',name:'Retro turbofan'},
- {id:'steelie',name:'Steelies'}
+ {id:'steelie',name:'Steelies'},
+ {id:'basketweave',name:'Basketweave 16-spoke'},
+ {id:'dish-four',name:'Classic 4-spoke dish'},
+ {id:'rally-eight',name:'Rally 8-spoke'},
+ {id:'directional',name:'Directional 7-spoke'}
 ]);
 export function wheelStyle(value){return WHEEL_STYLES.some(s=>s.id===value)?value:'original';}
