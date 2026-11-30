@@ -58,6 +58,12 @@ export const VEHICLES={
     "drivetrain":{"gears":[0,60,101,150,201,260],"idle":850,"limiter":6800,"rpmAtTop":6800,"shiftAt":6550.0,"maxSpeed":260,"earlyRpm":4300,"lateRpm":6750},
     "audio":{"mode":"rpm-bank","steady":STEADY_ENGINES.supra,"layers":ENGINE_BANKS.supra,"url":"/game/assets/audio/supra-engine.wav","baseRpm":3000,"cylinders":6,"character":"inline-six","roar":0.4,"label":"Six-cylinder recording substitute \u00b7 exact E36 sound pending"},
   },
+  // RX-7 drivetrain values are gameplay balancing, not certified factory performance.
+  'mazda-rx7':{id:'mazda-rx7',name:'Mazda RX-7',factoryGearbox:'manual',gearboxLabel:'5-SPEED MANUAL',
+    tach:{label:'RX-7',maxRpm:10000,redline:8000},launch:{min:4000,max:4600,reaction:.45},shift:{min:7675,max:7825},
+    speedometer:{maxKmh:300},engine:{power:1.19},traction:{drivenAxle:'rear',shiftSquealPower:{2:.85,3:1.2}},
+    drivetrain:{gears:[0,65,109,157,211,270],idle:900,limiter:8000,rpmAtTop:8000,shiftAt:7750,maxSpeed:270,earlyRpm:4300,lateRpm:7950},
+    audio:{mode:'rpm-bank',steady:STEADY_ENGINES.supra,layers:ENGINE_BANKS.supra,url:'/game/assets/audio/supra-engine.wav',baseRpm:3200,cylinders:2,character:'rotary',roar:.35,label:'Substitute engine sound · authentic RX-7 recording pending'}},
   generic:{id:'generic',name:'Project car',factoryGearbox:'manual',
     tach:{label:'SPORT',maxRpm:8000,redline:6500},
     launch:{min:3400,max:4000,reaction:.45},shift:{min:6375,max:6525},audio:null}

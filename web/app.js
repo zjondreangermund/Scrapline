@@ -225,11 +225,11 @@ async function setModel(model,title,custom) {
   importedUserFile = custom;
   if(race && race.phase!=="garage") race.exit();
   modelTag.textContent=title;
-  modelNote.textContent=currentCar.userData.preparedAsset?'DETAILED '+(entry?.title||'PROJECT CAR').toUpperCase()+' • BLACK SNOW':custom?"SAVED GOLF MODEL • GEOMETRY FROM YOUR FILE":"ORIGINAL HATCHBACK • WORK IN PROGRESS";
+  modelNote.textContent=currentCar.userData.preparedAsset?'DETAILED '+(entry?.title||'PROJECT CAR').toUpperCase()+' • '+(entry?.author||'Black Snow').toUpperCase():custom?"SAVED GOLF MODEL • GEOMETRY FROM YOUR FILE":"ORIGINAL HATCHBACK • WORK IN PROGRESS";
   const profile=vehicleProfile(currentCar.userData.vehicleId||'golf-mk1');
   $('car-heading').replaceChildren(document.createTextNode((entry?.heading||'PROJECT')+' '),Object.assign(document.createElement('em'),{textContent:entry?.badge||'CAR'}));
   $('asset-model-link').href=entry?.source||VEHICLE_CATALOG[0].source;
-  $('asset-model-link').textContent=(entry?.title||'Golf model')+' by Black Snow';
+  $('asset-model-link').textContent=(entry?.title||'Golf model')+' by '+(entry?.author||'Black Snow');
   document.querySelectorAll('[data-vehicle]').forEach(b=>{const chosen=!custom&&b.dataset.vehicle===profile.id;b.setAttribute('aria-pressed',String(chosen));});
   updateGearbox();
   setupParts();
@@ -423,6 +423,7 @@ function updateGearbox(){
   $("gearbox-upgrade").hidden=["automatic","dsg"].includes(profile.factoryGearbox);
   $("audio-status").textContent=profile.audio?.label||"Synthesized engine fallback";
   const soundCredit={
+    'mazda-rx7':['Substitute turbo-six · authentic RX-7 sound pending: editboy23 · CC0','https://freesound.org/people/editboy23/sounds/496171/'],
     'bmw-e39':['Substitute M3 sound: ikbenraar · CC BY 4.0 · periodic resynthesis','https://freesound.org/people/ikbenraar/sounds/415276/'],
     'bmw-m4-f82':['Substitute turbo-six: editboy23 · CC0 · edited','https://freesound.org/people/editboy23/sounds/496171/'],
     'skyline-r33':['Substitute turbo-six: editboy23 · CC0 · edited','https://freesound.org/people/editboy23/sounds/496171/'],
