@@ -34,18 +34,18 @@ export class CombustionEngine{
    for(let bank=0;bank<this.bankCount;bank++){
     this.pressure[bank]*=decay;this.front[bank]*=this.fastDecay;this.charge[bank]*=this.chargeDecay;
     const pulse=this.pressure[bank]-this.front[bank];
-    const rough=pulse*(1+this.noise()*c.rasp*(.08+.2*this.throttle));
+    const rough=pulse*(1+this.noise()*c.rasp*(c.gt3Exhaust?.05+.10*this.throttle:.08+.2*this.throttle));
     const bands=this.exhaust[bank];
-    exhaust+=(rough*.32+bands[0].tick(rough)*1.8+bands[1].tick(rough)*1.1+bands[2].tick(rough)*c.rasp)*(bank===0?1:.91);
+    exhaust+=(rough*.32+bands[0].tick(rough)*(c.gt3Exhaust?2.25:1.8)+bands[1].tick(rough)*(c.gt3Exhaust?1.55:1.1)+bands[2].tick(rough)*(c.gt3Exhaust?.68:c.rasp))*(bank===0?1:c.gt3Exhaust?.98:.91);
     charge+=this.charge[bank];
    }
    const white=this.noise();this.air+=.12*(white-this.air);
    const intakePulse=charge*(.035+.08*this.throttle)+this.air*(.025+this.spool*c.turbo*.16);
-   const intake=this.intake[0].tick(intakePulse)*.4+this.intake[1].tick(intakePulse)*(.15+.45*this.throttle);
+   const intake=this.intake[0].tick(intakePulse)*.4+this.intake[1].tick(intakePulse)*(.15+.45*this.throttle+(c.gt3Exhaust?.55*this.throttle*clamp((this.rpm-3800)/5200,0,1):0));
    const raw=exhaust*warmth*(1-c.turbo*.16)+intake;
    // DC removal and a dry load-dependent outlet low-pass. No reflected signal.
    const dc=raw-this.dcX+.997*this.dcY;this.dcX=raw;this.dcY=dc;
-   const openness=.14+.28*this.throttle+c.rasp*.12;this.low+=openness*(dc-this.low);
+   const openness=.14+.28*this.throttle+c.rasp*.12+(c.gt3Exhaust?.14*this.throttle*clamp((this.rpm-3000)/6000,0,1):0);this.low+=openness*(dc-this.low);
    const driven=this.low*(1.5+this.throttle*.9);
    output[i]=this.level*.7*driven/(1+Math.abs(driven));
   }
