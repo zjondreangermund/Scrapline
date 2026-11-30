@@ -1,3 +1,4 @@
+import {liveryRegistry} from './liveries.js';
 import {Room,ServerError} from '@colyseus/core';
 import {randomInt} from 'node:crypto';
 import {RaceSimulation,selection} from './RaceSimulation.js';
@@ -7,7 +8,7 @@ export class FriendRoom extends Room{
  async onCreate(options={}){
   if(codes.size>=Number(process.env.MAX_FRIEND_ROOMS||64))throw new ServerError(503,'Friend races are busy. Try again shortly.');
   let code;do{code=String(randomInt(100000,1000000));}while(codes.has(code));codes.add(code);this.roomId=code;
-  await this.setPrivate(true);this.createdAt=performance.now();this.lastTick=this.createdAt;this.sim=new RaceSimulation(options.distance);this.buckets=new Map();this.age=0;this.completedAt=null;this.lastBroadcast=0;
+  await this.setPrivate(true);this.createdAt=performance.now();this.lastTick=this.createdAt;this.sim=new RaceSimulation(options.distance);this.buckets=new Map();this.liveryPins=[];this.age=0;this.completedAt=null;this.lastBroadcast=0;
   this.onMessage('input',(client,m)=>{if(this.allow(client,'input',60))this.sim.input(client.sessionId,m);});
   this.onMessage('ready',client=>{if(this.allow(client,'control',4)){this.sim.ready(client.sessionId);this.sendState();}});
   this.onMessage('resume',client=>{if(this.allow(client,'control',4)){this.sim.resume(client.sessionId);this.sendState();}});
@@ -29,12 +30,12 @@ export class FriendRoom extends Room{
   // Clear the framework clock-only patch interval now that simulation owns it.
   this.patchRate=null;
  }
- onAuth(client,options){selection(options);if(this.sim.players.length&&options.code!==this.roomId)throw new ServerError(403,'Room code is required.');return true;}
- onJoin(client,options){this.sim.add(client.sessionId,options);this.sendState();}
+ onAuth(client,options){const config=selection(options);if(config.liveryId&&!liveryRegistry.get(config.liveryId))throw new ServerError(400,'Livery expired. Reconnect from the garage to share it again.');if(this.sim.players.length&&options.code!==this.roomId)throw new ServerError(403,'Room code is required.');return true;}
+ onJoin(client,options){this.sim.add(client.sessionId,options);const id=this.sim.player(client.sessionId).config.liveryId;if(id){liveryRegistry.pin(id);this.liveryPins.push(id);}this.sendState();}
  allow(client,type,rate){const key=client.sessionId+type,now=Date.now();let b=this.buckets.get(key);if(!b||now-b.at>1000){b={at:now,n:0};this.buckets.set(key,b);}return ++b.n<=rate;}
  sendState(){this.lastBroadcast=this.age;this.broadcast('snapshot',this.sim.snapshot(this.roomId));}
  async onDrop(client){this.sim.disconnect(client.sessionId);this.sendState();try{await this.allowReconnection(client,30);}catch{/* onLeave determines the forfeit */}}
  onReconnect(client){this.buckets.delete(client.sessionId+'control');this.buckets.delete(client.sessionId+'input');this.sim.reconnect(client.sessionId);this.sim.player(client.sessionId).restoreAt=this.age;this.sendState();}
  onLeave(client){this.sim.leave(client.sessionId);this.buckets.delete(client.sessionId+'input');this.buckets.delete(client.sessionId+'control');this.sendState();}
- onDispose(){codes.delete(this.roomId);}
+ onDispose(){for(const id of this.liveryPins)liveryRegistry.release(id);codes.delete(this.roomId);liveryRegistry.clean();}
 }
