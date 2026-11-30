@@ -1,10 +1,11 @@
+import {disposeCar} from './carResources.js';
 import {workshopZoom,fitZoom} from './workshopCamera.js';
 import {requestLandscape} from './landscape.js';
 import {createWorkshop} from './workshop.js';
 import {ENGINE_PARTS,engineSetup,engineMultiplier} from './engineUpgrades.js';
 import {buildRim} from './customRims.js';
 import {AirbrushStudio} from './airbrushStudio.js';
-import {clearLivery,applyLivery} from './liveryProjection.js';
+import {applyLivery} from './liveryProjection.js';
 import {validateLivery} from './liverySchema.js';
 import {FriendRaces} from './friendRaces.js';
 import {renderScale,nextAdaptiveScale} from "./renderQuality.js";
@@ -201,7 +202,7 @@ async function setModel(model,title,custom) {
   if(race&&race.phase!=="garage")race.exit();
   for(const old of [race?.player,race?.aiCar])if(old){old.removeFromParent();old.traverse(o=>{if(o.isMesh){for(const m of Array.isArray(o.material)?o.material:[o.material])m?.dispose();}});}
   if(race){race.player=null;race.aiCar=null;}
-  if(currentCar){scene.remove(currentCar);disposeCar(currentCar);}
+  if(currentCar){disposeCar(currentCar);scene.remove(currentCar);}
   currentCar = model;
   const prepared=currentCar.getObjectByName('ScraplinePreparedVehicle')||currentCar.getObjectByName('GolfMk1BlackSnow');
   if(prepared)Object.assign(currentCar.userData,prepared.userData);
@@ -371,17 +372,10 @@ $("restore-saved-model").addEventListener("click",async()=>{
   try{setLoading("Restoring your saved Volkswagen");await parseBlob(saved,"YOUR SAVED VOLKSWAGEN");localStorage.setItem('scrapline-model-choice','custom');}
   catch(error){clearLoading();message("Could not restore the saved model.");}
 });
-function disposeCar(model){
-  clearLivery(model,{geometry:true});
-  const geometries=new Set(),materials=new Set(),textures=new Set();
-  model.userData.engineMods=engineSetup(config.engineMods);
-  model.traverse(o=>{if(o.isMesh){geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m){materials.add(m);for(const v of Object.values(m))if(v?.isTexture)textures.add(v);}}});
-  geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>{t.dispose();t.source?.data?.close?.();});
-}
 async function loadFriendCar(config){
   const entry=catalogVehicle(config.car);if(!entry)throw Error('Unknown car');
   const {scene:model}=await loader.loadAsync(entry.path);
-  const prepared=model.getObjectByName('ScraplinePreparedVehicle')||model.getObjectByName('GolfMk1BlackSnow');if(prepared)Object.assign(model.userData,prepared.userData);model.userData.vehicleId=config.car;
+  const prepared=model.getObjectByName('ScraplinePreparedVehicle')||model.getObjectByName('GolfMk1BlackSnow');if(prepared)Object.assign(model.userData,prepared.userData);model.userData.vehicleId=config.car;model.userData.engineMods=engineSetup(config.engineMods);
   enhanceMaterials(model);const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());model.scale.multiplyScalar(entry.length/Math.max(.01,size.x,size.z));const fitted=new THREE.Box3().setFromObject(model),center=fitted.getCenter(new THREE.Vector3());model.position.set(-center.x,-fitted.min.y,-center.z);
   if(!model.userData.preparedAsset)installWindowSeals(model);rigWheels(model);groundVehicle(model,.006);
   model.traverse(o=>{if(o.isMesh){const mats=(Array.isArray(o.material)?o.material:[o.material]).map(m=>{const copy=m.clone(),name=(m.name||'').toLowerCase();if(/bodypaint|body.paint|carpaint/.test(name))copy.color?.set(config.paint);if(/alloy|wheelhub|wheelout/.test(name+' '+o.name.toLowerCase()))copy.color?.set(config.wheelDark?'#252c35':'#aebbc7');return copy;});o.material=Array.isArray(o.material)?mats:mats[0];}const name=o.name.toLowerCase();if(name.startsWith('headlights2_')||name.startsWith('headlights4_'))o.visible=name.startsWith('headlights4_')?config.fourLights:!config.fourLights;});applyRims(model,config.rimStyle,config.wheelDark);applyGolfParts(model,config.bonnetStyle,config.interiorStyle,config.paint);applyModular(model,config.modular,config.paint);model.userData.liveryId=config.liveryId||null;if(config.liveryId){const r=await fetch('/api/liveries/'+config.liveryId);if(!r.ok)throw Error('Opponent livery expired. Rejoin the room.');await applyLivery(model,validateLivery(await r.json()));}return model;
