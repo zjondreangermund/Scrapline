@@ -1,3 +1,6 @@
+import {createWorkshop} from './workshop.js';
+import {ENGINE_PARTS,engineSetup,engineMultiplier} from './engineUpgrades.js';
+import {buildRim} from './customRims.js';
 import {AirbrushStudio} from './airbrushStudio.js';
 import {clearLivery,applyLivery} from './liveryProjection.js';
 import {validateLivery} from './liverySchema.js';
@@ -32,7 +35,8 @@ const toast = $("toast");
 const wheelsBtn = $("wheels-btn");
 const rimSelect=$("rim-style");
 for(const style of WHEEL_STYLES){const option=document.createElement("option");option.value=style.id;option.textContent=style.name;rimSelect.append(option);}
-let rimStyle="original",hoodChoice="original",trimChoice="original",modular=modularSetup({});
+let rimStyle="original",hoodChoice="original",trimChoice="original",modular=modularSetup({}),engineMods=engineSetup({}),workshop=null;
+const engineControls={};for(const [k,{options}] of Object.entries(ENGINE_PARTS)){const el=$("engine-"+k);engineControls[k]=el;for(const [id,label,gain] of options){const option=document.createElement("option");option.value=id;option.textContent=label+(gain?" · +"+Math.round(gain*100)+"%":"");el.append(option);}}
 const modControls={};for(const [key,options] of Object.entries(MODULAR_OPTIONS)){const el=$("mod-"+key);modControls[key]=el;for(const [id,label] of options){const o=document.createElement("option");o.value=id;o.textContent=label;el.append(o);}}
 const heightInput=$("mod-height"),heightText=$("mod-height-value");
 const hoodSelect=$("bonnet-style"),trimSelect=$("interior-style");
@@ -116,7 +120,7 @@ function init() {
   garageObjects = scene.children.slice(garageStart);
   garageObjects.forEach(object=>{if(object.isGroup)batchStaticScenery(object);});
   race = new DragRace({scene,camera,controls,getCar:()=>currentCar,garageObjects,onNotice:message});
-  if(globalThis.Colyseus?.Client)friends=new FriendRaces(race,{getSelection:async()=>{if(!currentCar)throw Error('Wait for your car to load.');return {liveryId:await studio.shareForRace(),car:currentCar.userData.vehicleId||'golf-mk1',paint:paintColor,wheelDark,rimStyle:rimStyle,bonnetStyle:hoodChoice,interiorStyle:trimChoice,modular,fourLights,gearbox:readGearbox(vehicleProfile(currentCar.userData.vehicleId||'golf-mk1'),localStorage)};},loadCar:loadFriendCar,disposeCar});
+  if(globalThis.Colyseus?.Client)friends=new FriendRaces(race,{getSelection:async()=>{if(!currentCar)throw Error('Wait for your car to load.');return {liveryId:await studio.shareForRace(),car:currentCar.userData.vehicleId||'golf-mk1',paint:paintColor,wheelDark,rimStyle:rimStyle,bonnetStyle:hoodChoice,interiorStyle:trimChoice,modular,engineMods,fourLights,gearbox:readGearbox(vehicleProfile(currentCar.userData.vehicleId||'golf-mk1'),localStorage)};},loadCar:loadFriendCar,disposeCar});
   else $('friend-open').addEventListener('click',()=>message('Friend racing could not load. Refresh to try again.'));
   const resize = () => {
     if (!renderer) return;
@@ -125,6 +129,7 @@ function init() {
     renderer.setSize(w,h,false);garageDirty=true;
   };
   window.addEventListener("resize", resize);
+  if(typeof ResizeObserver!=="undefined")new ResizeObserver(()=>{resize();studio.layout();}).observe(container);
   resize();
   const qualitySelect=$('render-quality');qualitySelect.value=qualityMode;
   qualitySelect.addEventListener('change',()=>{qualityMode=qualitySelect.value;try{localStorage.setItem('scrapline-render-quality',qualityMode);}catch{}message(qualityMode==='sharp'?'Sharp garage; race graphics adjust for smoothness.':qualityMode==='smooth'?'Smoother performance selected.':'Automatic graphics selected.');});
@@ -175,10 +180,10 @@ function makeGarage() {
 
 }
 const key = "scrapline-garage-preferences";
-function savePrefs() {try{localStorage.setItem(key+'-'+(currentCar?.userData.vehicleId||'golf-mk1'),JSON.stringify({paintColor,wheelDark,fourLights,rimStyle,bonnetStyle:hoodChoice,interiorStyle:trimChoice,modular}));}catch(e){}}
+function savePrefs() {try{localStorage.setItem(key+'-'+(currentCar?.userData.vehicleId||'golf-mk1'),JSON.stringify({paintColor,wheelDark,fourLights,rimStyle,bonnetStyle:hoodChoice,interiorStyle:trimChoice,modular,engineMods}));}catch(e){}}
 function loadPrefs() {
-  paintColor='#dfded8';wheelDark=false;fourLights=true;rimStyle='original';hoodChoice='original';trimChoice='original';modular=modularSetup({});
-  try {const id=currentCar?.userData.vehicleId||'golf-mk1';const raw=localStorage.getItem(key+'-'+id)||(id==='golf-mk1'?localStorage.getItem(key):null);const p=JSON.parse(raw||"{}");if(!raw&&id==='golf-mk1'){p.rimStyle="stock-steel";p.modular=stockSetup();}modular=modularSetup(p.modular);paintColor=p.paintColor||paintColor;wheelDark=!!p.wheelDark;rimStyle=wheelStyle(p.rimStyle);hoodChoice=bonnetStyle(p.bonnetStyle);trimChoice=interiorStyle(p.interiorStyle);fourLights=p.fourLights!==false;}catch(e){}
+  paintColor='#dfded8';wheelDark=false;fourLights=true;rimStyle='original';hoodChoice='original';trimChoice='original';modular=modularSetup({});engineMods=engineSetup({});
+  try {const id=currentCar?.userData.vehicleId||'golf-mk1';const raw=localStorage.getItem(key+'-'+id)||(id==='golf-mk1'?localStorage.getItem(key):null);const p=JSON.parse(raw||"{}");if(!raw&&id==='golf-mk1'){p.rimStyle="stock-steel";p.modular=stockSetup();}modular=modularSetup(p.modular);engineMods=engineSetup(p.engineMods);paintColor=p.paintColor||paintColor;wheelDark=!!p.wheelDark;rimStyle=wheelStyle(p.rimStyle);hoodChoice=bonnetStyle(p.bonnetStyle);trimChoice=interiorStyle(p.interiorStyle);fourLights=p.fourLights!==false;}catch(e){}
   paints.forEach(el=>el.classList.toggle("active",el.dataset.paint===paintColor));
 }
 function hasCabin(model){let found=false;model.traverse(o=>{if(/seat|interior|dashboard/i.test(o.name))found=true;});return found;}
@@ -273,7 +278,8 @@ function applyCustomization() {
   lightPairs.forEach(o=>o.visible=o.name.toLowerCase().startsWith("headlights4_")?fourLights:!fourLights);
   if(lightPairs.length)lightsBtn.innerHTML=(fourLights?"4-LIGHT LOOK":"2-LIGHT LOOK")+" <span>↻</span>";
   studio.invalidate(currentCar);
-  savePrefs();
+  if(currentCar)currentCar.userData.engineMods=engineSetup(engineMods);
+  syncEngine();workshop?.sync();savePrefs();
 }
 function focusView(view) {
   const distance = window.innerWidth<700?9.4:7;
@@ -290,7 +296,7 @@ trimSelect.addEventListener("change",()=>{trimChoice=interiorStyle(trimSelect.va
 function syncModularControls(){const enabled=supportsModular(currentCar);for(const [key,el] of Object.entries(modControls)){el.disabled=!enabled;el.value=modular[key];}heightInput.disabled=!enabled;heightInput.value=String(modular.height);heightText.textContent=(modular.height>0?'+':'')+modular.height+' mm';$("stock-reset").disabled=!enabled;}
 for(const [key,el] of Object.entries(modControls))el.addEventListener("change",()=>{modular=modularSetup({...modular,[key]:el.value});applyCustomization();});
 heightInput.addEventListener("input",()=>{modular=modularSetup({...modular,height:Number(heightInput.value)});heightText.textContent=(modular.height>0?'+':'')+modular.height+' mm';applyCustomization();});
-$("stock-reset").addEventListener("click",async()=>{if(!supportsModular(currentCar))return;const car=currentCar;if(studio.processing){message("Finish artwork processing before resetting.");return;}if(studio.design.layers.length&&!window.confirm("Reset all modifications, including the current airbrush design? You can undo the artwork reset in Airbrush Studio."))return;if(!await studio.resetToStock()||currentCar!==car)return;try{localStorage.removeItem("scrapline-gearbox-golf-mk1");}catch{}updateGearbox();if(bonnetOpen)bonnetBtn.click();modular=stockSetup();rimStyle='stock-steel';hoodChoice=trimChoice='original';paintColor='#dfded8';wheelDark=false;fourLights=true;rimSelect.value=rimStyle;hoodSelect.value=hoodChoice;trimSelect.value=trimChoice;paints.forEach(el=>el.classList.toggle("active",el.dataset.paint===paintColor));applyRims(currentCar,rimStyle,wheelDark);syncModularControls();applyCustomization();});
+$("stock-reset").addEventListener("click",async()=>{if(!supportsModular(currentCar))return;const car=currentCar;if(studio.processing){message("Finish artwork processing before resetting.");return;}if(studio.design.layers.length&&!window.confirm("Reset all modifications, including the current airbrush design? You can undo the artwork reset in Airbrush Studio."))return;if(!await studio.resetToStock()||currentCar!==car)return;try{localStorage.removeItem("scrapline-gearbox-golf-mk1");}catch{}updateGearbox();if(bonnetOpen)bonnetBtn.click();modular=stockSetup();engineMods=engineSetup({});rimStyle='stock-steel';hoodChoice=trimChoice='original';paintColor='#dfded8';wheelDark=false;fourLights=true;rimSelect.value=rimStyle;hoodSelect.value=hoodChoice;trimSelect.value=trimChoice;paints.forEach(el=>el.classList.toggle("active",el.dataset.paint===paintColor));applyRims(currentCar,rimStyle,wheelDark);syncModularControls();applyCustomization();});
 lightsBtn.addEventListener("click",()=>{if(!lightPairs.length){message("This model needs separately modeled light parts.");return;}fourLights=!fourLights;applyCustomization();});
 bonnetBtn.addEventListener("click",()=>{garageDirty=true;if(!bonnet){message("Bonnet opening needs a separate 3D bonnet part.");return;}bonnetOpen=!bonnetOpen;bonnet.rotation.x += (bonnetOpen?-.9:.9);bonnetBtn.textContent=bonnetOpen?"CLOSE BONNET":"OPEN BONNET";});
 function openDatabase() {
@@ -343,6 +349,7 @@ $("restore-saved-model").addEventListener("click",async()=>{
 function disposeCar(model){
   clearLivery(model,{geometry:true});
   const geometries=new Set(),materials=new Set(),textures=new Set();
+  model.userData.engineMods=engineSetup(config.engineMods);
   model.traverse(o=>{if(o.isMesh){geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m){materials.add(m);for(const v of Object.values(m))if(v?.isTexture)textures.add(v);}}});
   geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>{t.dispose();t.source?.data?.close?.();});
 }
@@ -419,9 +426,22 @@ $("gearbox-upgrade").addEventListener("click",()=>{
   catch{message('Unable to save gearbox fitment on this device.');}
 });
 const studioToggle=$("studio-toggle");
-function closeEditor(){document.body.classList.remove("editor-open");studioToggle.setAttribute("aria-expanded","false");}
+function syncEngine(){for(const [k,el] of Object.entries(engineControls))el.value=engineMods[k];const pct=Math.round(engineMultiplier(engineMods)*100);$("engine-power").textContent=(pct===100?"Stock · ":"Tuned · ")+pct+"%";}
+for(const [k,el] of Object.entries(engineControls))el.addEventListener("change",()=>{engineMods=engineSetup({...engineMods,[k]:el.value});applyCustomization();});
+$("engine-reset").addEventListener("click",()=>{engineMods=engineSetup({});applyCustomization();});
+function rimThumbnail(id){
+ if(!renderer)return null;const model=buildRim(id),scene=new THREE.Scene();scene.background=new THREE.Color('#101820');scene.add(model,new THREE.HemisphereLight(0xffffff,0x667789,2));const light=new THREE.DirectionalLight(0xffffff,3);light.position.set(-2,3,4);scene.add(light);
+ const cam=new THREE.PerspectiveCamera(38,1.25,.1,20);cam.position.set(.45,.28,3.7);cam.lookAt(0,0,-.10);
+ const target=new THREE.WebGLRenderTarget(100,80,{depthBuffer:true});target.texture.colorSpace=THREE.SRGBColorSpace;const previous=renderer.getRenderTarget();
+ try{renderer.setRenderTarget(target);renderer.render(scene,cam);const pixels=new Uint8Array(100*80*4);renderer.readRenderTargetPixels(target,0,0,100,80,pixels);const canvas=document.createElement('canvas');canvas.width=100;canvas.height=80;const ctx=canvas.getContext('2d'),image=ctx.createImageData(100,80);for(let y=0;y<80;y++)image.data.set(pixels.subarray((79-y)*400,(80-y)*400),y*400);ctx.putImageData(image,0,0);return canvas.toDataURL('image/png');}
+ finally{renderer.setRenderTarget(previous);target.dispose();model.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});garageDirty=true;}
+}
+workshop=createWorkshop(document,{focus:view=>{if(camera)focusView(view);},renderRim:rimThumbnail});
+document.querySelector('.workshop-tools').append($('stock-reset'));
+document.getElementById('workshop-tabs').addEventListener('click',()=>workshop.thumbnails());
+function closeEditor(){document.body.classList.remove("editor-open");studioToggle.setAttribute("aria-expanded","false");garageDirty=true;}
 studioToggle.addEventListener("click",()=>{
-  const open=document.body.classList.toggle("editor-open");studioToggle.setAttribute("aria-expanded",String(open));
+  const open=document.body.classList.toggle("editor-open");studioToggle.setAttribute("aria-expanded",String(open));garageDirty=true;if(open){workshop.sync();workshop.thumbnails();if(camera)focusView("side");}
 });
 $("editor-close").addEventListener("click",closeEditor);
 $("race-start").addEventListener("click",closeEditor);

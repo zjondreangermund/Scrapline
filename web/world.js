@@ -124,6 +124,20 @@ export function decorateGarage3D(scene) {
   const sign=new THREE.Mesh(new THREE.PlaneGeometry(3.3,.82),
     new THREE.MeshBasicMaterial({map:textSprite("SCRAPLINE","#f41b48")}));
   sign.position.set(-1.9,2.8,-13.79);world.add(sign);
+  // Working bay equipment remains outside the orbit path.
+  const steel=m('#343d47',.52,.55),redCabinet=m('#9e2433',.49,.25),rubber=m('#171c21',.94),wood=m('#665747',.84),yellow=m('#d49a35',.65);
+  for(const x of [-7,6]){
+   box(world,[3.5,.12,.92],[x,1.05,-11.9],wood);
+   for(const dx of [-1.45,1.45])box(world,[.13,1,.73],[x+dx,.52,-11.9],steel);
+   box(world,[1.2,.88,.67],[x-.65,.47,-11.86],redCabinet);
+   for(let i=0;i<4;i++){box(world,[1.08,.13,.035],[x-.65,.23+i*.18,-11.51],redCabinet);box(world,[.65,.027,.055],[x-.65,.23+i*.18,-11.47],steel);}
+   box(world,[3.4,1.45,.10],[x,1.96,-12.56],steel);
+   for(let i=0;i<8;i++){const tool=box(world,[.05,.42,.05],[x-1.35+i*.38,1.87+(i%2)*.24,-12.46],i%3?steel:yellow);tool.rotation.z=(i%3-1)*.22;}
+   for(let i=0;i<3;i++){const tyre=new THREE.Mesh(new THREE.TorusGeometry(.34,.095,8,24),rubber);tyre.rotation.x=Math.PI/2;tyre.position.set(x+2.5,.13+i*.2,-11.65);world.add(tyre);}
+  }
+  for(const x of [-11.7,11.7]){box(world,[.25,3.7,.25],[x,1.85,-5.2],redCabinet);box(world,[.26,.23,1.55],[x,.19,-4.55],yellow);}
+  for(const x of [-1.3,1.3]){const stripe=box(world,[.055,.008,5.2],[x,.007,0],yellow);}
+
   return world;
 }
 
