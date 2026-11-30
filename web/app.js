@@ -230,6 +230,8 @@ async function setModel(model,title,custom) {
   $('car-heading').replaceChildren(document.createTextNode((entry?.heading||'PROJECT')+' '),Object.assign(document.createElement('em'),{textContent:entry?.badge||'CAR'}));
   $('asset-model-link').href=entry?.source||VEHICLE_CATALOG[0].source;
   $('asset-model-link').textContent=(entry?.title||'Golf model')+' by '+(entry?.author||'Black Snow');
+  $('asset-license-link').href=entry?.licenseUrl||'https://creativecommons.org/licenses/by/4.0/';
+  $('asset-license-link').textContent=(entry?.license||'CC BY 4.0')+(entry?.nonCommercial?' · non-commercial model':'');
   document.querySelectorAll('[data-vehicle]').forEach(b=>{const chosen=!custom&&b.dataset.vehicle===profile.id;b.setAttribute('aria-pressed',String(chosen));});
   updateGearbox();
   setupParts();
@@ -432,7 +434,7 @@ function updateGearbox(){
     'supra-mk4':['Supra sound: editboy23 · CC0','https://freesound.org/people/editboy23/sounds/496171/'],
     'bmw-m3-e92':['M3 sound: ikbenraar · CC BY 4.0 · periodic resynthesis','https://freesound.org/people/ikbenraar/sounds/415276/'],
     'porsche-gt3-rs':['911 sound: jerry.berumen · CC BY 4.0 · periodic resynthesis','https://freesound.org/people/jerry.berumen/sounds/772802/']
-  }[profile.id];
+  }[profile.audio?.creditVehicle||profile.id];
   $('audio-credit').replaceChildren();
   if(profile.audio?.synthesis){$('audio-credit').textContent='Original engine sound · compatibility recording credits: ';}
   if(soundCredit){const link=document.createElement('a');link.href=soundCredit[1];link.textContent=soundCredit[0];link.target='_blank';link.rel='noopener';$('audio-credit').appendChild(link);if(['bmw-m3-e92','bmw-e39','porsche-gt3-rs'].includes(profile.id)){const license=document.createElement('a');license.href='https://creativecommons.org/licenses/by/4.0/';license.textContent=' · License';license.target='_blank';license.rel='noopener';$('audio-credit').appendChild(license);}}

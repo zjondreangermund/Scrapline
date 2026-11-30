@@ -13,10 +13,10 @@ export function rigWheels(car){
   const extra=[];car.traverse(o=>{if(o.isMesh&&wheelPart.test(o.name)&&!roots.some(r=>r===o||isChildOf(o,r)))extra.push(o);});
   const candidates=roots.map(root=>{
     const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3());
-    const centre=bounds.getCenter(new THREE.Vector3());
+    const centre=root.userData.preparedWheelCentre?root.getWorldPosition(new THREE.Vector3()):bounds.getCenter(new THREE.Vector3());
     const dimensions=[size.x,size.y,size.z],thin=dimensions.indexOf(Math.min(...dimensions));
     const radius=Math.max(...dimensions)/2;
-    return {root,centre,size,thin,radius,worldAxis:wheelAxis(root,centre,thin),parts:[root]};
+    return {root,centre,size,thin,radius,worldAxis:Array.isArray(root.userData.preparedWheelAxis)?new THREE.Vector3().fromArray(root.userData.preparedWheelAxis).transformDirection(root.matrixWorld):wheelAxis(root,centre,thin),parts:[root]};
   }).filter(r=>r.radius>.12&&r.radius<.65);
   // The included model exports spokes/tread as sibling meshes. Attach only nearby
   // wheel-labelled parts, leaving stationary calipers and the body untouched.

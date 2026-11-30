@@ -26,7 +26,7 @@ for(const entry of VEHICLE_CATALOG){
  const original=[];scene.traverse(o=>{if(o.isMesh)original.push({m:o.material,map:o.material.map,normal:o.material.normalMap,color:o.material.color.getHexString(),opacity:o.material.opacity})});
  tunePreparedFinish(scene);
  for(const before of original){assert.equal(before.m.map,before.map);assert.equal(before.m.normalMap,before.normal);assert.equal(before.m.color.getHexString(),before.color);assert.equal(before.m.opacity,before.opacity);}
- const paint=original.find(v=>v.m.name==='BodyPaint')?.m;assert.ok(paint&&paint.roughness>=.34&&paint.metalness<=.2&&paint.clearcoat<=.32&&paint.envMapIntensity<=.55);
+ const paint=original.find(v=>v.m.name==='BodyPaint')?.m;assert.ok(paint&&paint.roughness>=.34&&paint.metalness<=.2&&(paint.clearcoat??0)<=.32&&paint.envMapIntensity<=.55);
  const rubber=original.find(v=>/tyrerubber/i.test(v.m.name))?.m;assert.ok(rubber&&rubber.roughness>=.9&&rubber.metalness===0);
 }
 const shift={start:1,end:1.14,from:7000,to:4400};

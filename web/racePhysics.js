@@ -80,7 +80,8 @@ export function advanceVehicle(v, dt, throttle, auto=false) {
   if(auto && v.rpm>=t.shiftAt && v.gear<t.gears.length-1)shift(v,false);
   const highRpmPenalty=v.rpm>t.limiter-600?clamp(1-(v.rpm-(t.limiter-600))/1600,.35,1):1;
   const powerCurve=clamp(1-.43*(kmh/225),.48,1);
-  const gearDrive=[0,1.12,1.02,.96,.89,.83,.79,.75][v.gear];
+  // Preserve the original seven ratios; extend drive taper for 8–10 speed cars.
+  const gearDrive=[0,1.12,1.02,.96,.89,.83,.79,.75][v.gear]??Math.max(.55,.75-.04*(v.gear-7));
   let acceleration=7.0*v.power*deliveryFactor(v)*powerCurve*gearDrive*highRpmPenalty*clamp(throttle,0,1);
   // The rev limiter must constrain road speed in the selected gear.
   const coupledRpm=t.idle+(kmh/t.gears[v.gear])*(t.rpmAtTop-t.idle);
