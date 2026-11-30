@@ -1,3 +1,4 @@
+import {UPLOADED_FLEET} from './uploadedFleet.js';
 // Asset provenance is shipped with each selection, not inferred from filenames.
 export const VEHICLE_CATALOG=[
  {id:'golf-mk1',title:'Golf Mk1',badge:'MK1',heading:'GOLF',path:'/game/assets/golf_mk1_black_snow.glb',length:4.15,source:'https://sketchfab.com/3d-models/volkswagen-golf-mk1-tuning-191d4905f1274cee8539a39a0a672fd9'},
@@ -9,5 +10,6 @@ export const VEHICLE_CATALOG=[
  {"id":"skyline-r33","title":"Nissan Skyline GT-R R33","badge":"R33","heading":"SKYLINE","path":"/game/assets/skyline_r33.glb","length":4.675,"source":"https://sketchfab.com/3d-models/nissan-skyline-gtr-r33-6df98cc48f5a4c3192950e5a91e74b96","bonnet":true},
  {"id":"bmw-e36","title":"BMW E36","badge":"E36","heading":"BMW","path":"/game/assets/bmw_e36.glb","length":4.433,"source":"https://sketchfab.com/3d-models/bmw-3-series-e36-street-13d0a12ecda04317b96ce1e618300412","bonnet":false},
  {id:'mazda-rx7',title:'Mazda RX-7',badge:'RX-7',heading:'MAZDA',path:'/game/assets/mazda_rx7.glb',length:4.285,author:'wallon',license:'CC BY 4.0',bonnet:false,source:'https://sketchfab.com/3d-models/mazda-rx-7-45cb02e634ed477a9a04bb19813443f2'},
+ ...UPLOADED_FLEET
 ];
 export const catalogVehicle=id=>VEHICLE_CATALOG.find(v=>v.id===id);

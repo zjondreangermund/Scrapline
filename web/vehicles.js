@@ -1,3 +1,4 @@
+import {UPLOADED_FLEET} from './uploadedFleet.js';
 import {COMBUSTION_PROFILES} from './combustionProfiles.js';
 import {STEADY_ENGINES} from "./steadyEngines.js";
 import { ENGINE_BANKS } from "./engineBanks.js";
@@ -68,6 +69,19 @@ export const VEHICLES={
     tach:{label:'SPORT',maxRpm:8000,redline:6500},
     launch:{min:3400,max:4000,reaction:.45},shift:{min:6375,max:6525},audio:null}
 };
+// Keep every existing profile unchanged; these models have separate saved builds.
+for(const spec of UPLOADED_FLEET){
+ const base=VEHICLES[spec.soundBase],automatic=spec.gearbox!=='manual';
+ VEHICLES[spec.id]={...base,id:spec.id,name:spec.title,factoryGearbox:spec.gearbox,
+  gearboxLabel:(spec.gears.length-1)+'-SPEED '+(spec.gearbox==='dsg'?'DUAL CLUTCH':automatic?'AUTOMATIC':'MANUAL'),
+  tach:{label:spec.badge,maxRpm:Math.ceil((spec.limiter+1000)/1000)*1000,redline:spec.limiter},
+  launch:{min:3400,max:4000,reaction:.45},shift:{min:spec.limiter-325,max:spec.limiter-175},
+  speedometer:{maxKmh:Math.ceil(spec.gears.at(-1)/20)*20+20},engine:{power:spec.power},
+  traction:{drivenAxle:spec.axle,shiftSquealPower:{2:.85,3:1.2}},
+  drivetrain:{gears:spec.gears,idle:900,limiter:spec.limiter,rpmAtTop:spec.limiter,shiftAt:spec.limiter-250,maxSpeed:spec.gears.at(-1),earlyRpm:4000,lateRpm:spec.limiter-100,shiftSeconds:automatic?.09:.14},
+  audio:{...base.audio,url:base.audio.url||base.audio.layers[0].url,creditVehicle:spec.soundBase,label:'Substitute '+base.name+' sound · authentic '+spec.badge+' recording pending'}
+ };
+}
 for(const [id,config] of Object.entries(COMBUSTION_PROFILES)){
   Object.assign(VEHICLES[id].audio,{synthesis:config,label:VEHICLES[id].name+' · original engine-layout sound'});
 }
