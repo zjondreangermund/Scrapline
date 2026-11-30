@@ -1,0 +1,103 @@
+import * as THREE from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {wheelStyle} from './wheelStyles.js';
+// Original, reusable procedural meshes. Face lies in XY, axle points +Z.
+// Geometry is normalized to the existing alloy's radius and fitted per wheel.
+const v2=(x,y)=>new THREE.Vector2(x,y);
+const alloyPattern=/machinedalloy|wheelhub|wheelout/i;
+function cylinder(radius,depth,z,segments=32){
+ const g=new THREE.CylinderGeometry(radius,radius,depth,segments);
+ g.rotateX(Math.PI/2);g.translate(0,0,z);return g;
+}
+function ring(points){const g=new THREE.LatheGeometry(points.map(p=>v2(...p)),48);g.rotateX(Math.PI/2);return g;}
+function polygon(points,z,depth=.055,bevel=.018){
+ const shape=new THREE.Shape();points.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();
+ const g=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:bevel>0,bevelSize:bevel,bevelThickness:bevel,bevelSegments:2,steps:1,curveSegments:8});g.translate(0,0,z);return g;
+}
+function spoke(angle,inner,outer,w1,w2,sweep,z,depth=.065){
+ const g=polygon([[inner,-w1],[outer,-w2+sweep],[outer,w2+sweep],[inner,w1]],z,depth,.014);
+ g.rotateZ(angle);return g;
+}
+function mergeParts(parts){
+ const normalized=parts.map(g=>{const n=g.index?g.toNonIndexed():g.clone();for(const key of Object.keys(n.attributes))if(!['position','normal','uv'].includes(key))n.deleteAttribute(key);return n;});
+ const result=mergeGeometries(normalized);normalized.forEach(g=>g.dispose());parts.forEach(g=>g.dispose());
+ if(!result)throw Error('Rim geometry merge failed');result.computeBoundingSphere();return result;
+}
+export function buildRim(style,dark=false){
+ style=wheelStyle(style);const group=new THREE.Group();group.name='ScraplineCustomRim';
+ const metal=[],lip=[],detail=[];
+ // Rolled barrel and polished outer flange. Back side remains hollow.
+ lip.push(ring([[.81,-.35],[.90,-.35],[.98,-.29],[1,-.20],[1,-.025],[.98,0],[.89,0],[.87,-.035],[.87,-.26],[.81,-.35]]));
+ let hub=.25,face=-.12;
+ const repeat=(count,fn)=>{for(let i=0;i<count;i++)fn(i*Math.PI*2/count,i);};
+ if(style==='classic-mesh'){
+  hub=.28;face=-.12;
+  repeat(12,a=>{metal.push(spoke(a,.20,.89,.052,.037,.14,face));metal.push(spoke(a,.20,.89,.052,.037,-.14,face));});
+  repeat(24,a=>{const g=cylinder(.027,.027,-.015,8);g.translate(.935*Math.cos(a),.935*Math.sin(a),0);detail.push(g);});
+ }else if(style==='deep-dish'){
+  hub=.27;face=-.28;repeat(5,a=>metal.push(spoke(a,.18,.9,.13,.10,.045,face,.09)));
+ }else if(style==='motorsport'){
+  hub=.23;face=-.105;repeat(6,a=>metal.push(spoke(a,.17,.89,.082,.095,.035,face,.075)));
+ }else if(style==='split-spoke'){
+  hub=.24;face=-.12;repeat(5,a=>{metal.push(spoke(a-.09,.18,.88,.065,.048,-.08,face));metal.push(spoke(a+.09,.18,.88,.065,.048,.08,face));});
+ }else if(style==='turbofan'||style==='steelie'){
+  hub=.36;face=-.12;
+  // Individual thick segments create genuine openings, rather than a flat texture.
+  repeat(style==='turbofan'?18:10,a=>{
+   const g=polygon([[.28,-.075],[.56,-.10],[.87,-.07],[.87,.09],[.57,.13],[.28,.085]],face,.065,.012);g.rotateZ(a);metal.push(g);
+  });
+  metal.push(ring([[.65,face-.03],[.85,face-.03],[.89,face+.025],[.82,face+.045],[.65,face+.045],[.65,face-.03]]));
+ }else repeat(5,a=>metal.push(spoke(a,.2,.88,.10,.10,0,face)));
+ metal.push(cylinder(hub,.13,face-.005));
+ detail.push(cylinder(.085,.035,face+.08,24));
+ repeat(4,a=>{const bolt=cylinder(.047,.042,face+.075,6);bolt.translate(.155*Math.cos(a+Math.PI/4),.155*Math.sin(a+Math.PI/4),0);detail.push(bolt);});
+ const material=new THREE.MeshStandardMaterial({name:'CustomRimFace',color:dark?'#252c35':style==='classic-mesh'?'#c7a56c':'#adb9c6',metalness:.78,roughness:.28});
+ const edge=new THREE.MeshStandardMaterial({name:'CustomRimLip',color:'#c5ccd3',metalness:.87,roughness:.22});
+ const hardware=new THREE.MeshStandardMaterial({name:'CustomRimHardware',color:'#69747c',metalness:.8,roughness:.35});
+ for(const [name,parts,mat] of [['Face',metal,material],['Lip',lip,edge],['Hardware',detail,hardware]]){
+  const mesh=new THREE.Mesh(mergeParts(parts),mat);mesh.name='CustomRim'+name;group.add(mesh);
+ }
+ return group;
+}
+function originalRims(pivot){const meshes=[];pivot.traverse(o=>{
+ if(!o.isMesh||o.name.startsWith('CustomRim'))return;
+ const materials=Array.isArray(o.material)?o.material:[o.material];
+ if(materials.length&&materials.every(m=>alloyPattern.test((m?.name||'')+' '+o.name)&&!/rubber|tyre|tire|brake|caliper/i.test(m?.name||'')))meshes.push(o);
+ });return meshes;
+}
+function fit(pivot,car,original){
+ const worldCentre=pivot.getWorldPosition(new THREE.Vector3());
+ const centre=car.getWorldPosition(new THREE.Vector3());
+ const outward=new THREE.Vector3().fromArray(pivot.userData.spinAxis).normalize();
+ const worldDirection=outward.clone().applyQuaternion(pivot.getWorldQuaternion(new THREE.Quaternion()));
+ if(worldDirection.dot(worldCentre.clone().sub(centre))<0)outward.negate();
+ const inverse=pivot.matrixWorld.clone().invert();let radius=0,front=-Infinity;
+ const point=new THREE.Vector3();
+ for(const mesh of original){const attr=mesh.geometry.attributes.position;const transform=new THREE.Matrix4().multiplyMatrices(inverse,mesh.matrixWorld);
+  for(let i=0;i<attr.count;i++){point.fromBufferAttribute(attr,i).applyMatrix4(transform);const axial=point.dot(outward);front=Math.max(front,axial);radius=Math.max(radius,Math.sqrt(Math.max(0,point.lengthSq()-axial*axial)));}
+ }
+ if(!Number.isFinite(front)||!(radius>0))return null;
+ return {outward,radius,front};
+}
+export function supportsRims(car){return car?.userData?.vehicleId==='golf-mk1'&&!!car.userData.preparedAsset&&!!car.getObjectByName('ScraplineWheelRig');}
+export function applyRims(car,style,dark=false){
+ if(!supportsRims(car))return false;
+ style=wheelStyle(style);car.updateWorldMatrix(true,true);
+ const pivots=[];car.traverse(o=>{if(o.name.startsWith('WheelSpin_'))pivots.push(o)});
+ if(pivots.length!==4)return false;
+ const plans=pivots.map(pivot=>({pivot,original:originalRims(pivot)}));
+ if(plans.some(p=>!p.original.length))return false;
+ // Verify all four fits before changing anything.
+ for(const p of plans){p.fit=fit(p.pivot,car,p.original);if(!p.fit)return false;}
+ for(const {pivot,original,fit:pose} of plans){
+  const old=pivot.getObjectByName('ScraplineCustomRim');
+  if(old){old.removeFromParent();old.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});}
+  for(const mesh of original){if(mesh.userData.originalRimVisible===undefined)mesh.userData.originalRimVisible=mesh.visible;mesh.visible=style==='original'?mesh.userData.originalRimVisible:false;}
+  if(style==='original')continue;
+  const rim=buildRim(style,dark);rim.scale.setScalar(pose.radius);rim.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),pose.outward);
+  rim.position.copy(pose.outward).multiplyScalar(pose.front-.005*pose.radius);
+  pivot.add(rim);
+ }
+ car.userData.wheelStyle=style;return true;
+}
+export function tintRims(car,dark){car?.traverse(o=>{if(o.name==='CustomRimFace'&&o.material?.color)o.material.color.set(dark?'#252c35':car.userData.wheelStyle==='classic-mesh'?'#c7a56c':'#adb9c6');});}

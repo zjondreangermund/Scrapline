@@ -1,9 +1,10 @@
+import {wheelStyle} from '../web/wheelStyles.js';
 import {newVehicle,advanceVehicle,advanceFreeRev,beginLaunch,shift,launchQuality,raceDistance,brakeRunout,advanceSteering} from '../web/racePhysics.js';
 import {VEHICLES,vehicleProfile,canAutoShift} from '../web/vehicles.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function selection(options={}){
  if(!options||typeof options!=='object'||!Object.hasOwn(VEHICLES,options.car)||options.car==='generic')throw Error('Choose a supported car.');
- return {car:options.car,name:typeof options.name==='string'?options.name.replace(/[\x00-\x1f<>]/g,'').trim().slice(0,24)||'Racer':'Racer',paint:/^#[\da-f]{6}$/i.test(options.paint)?options.paint:'#dfded8',wheelDark:options.wheelDark===true,fourLights:options.fourLights!==false,gearbox:options.gearbox==='automatic-conversion'?'automatic-conversion':'factory'};
+ return {car:options.car,name:typeof options.name==='string'?options.name.replace(/[\x00-\x1f<>]/g,'').trim().slice(0,24)||'Racer':'Racer',paint:/^#[\da-f]{6}$/i.test(options.paint)?options.paint:'#dfded8',wheelDark:options.wheelDark===true,rimStyle:options.car==='golf-mk1'?wheelStyle(options.rimStyle):'original',fourLights:options.fourLights!==false,gearbox:options.gearbox==='automatic-conversion'?'automatic-conversion':'factory'};
 }
 export class RaceSimulation{
  constructor(distance){this.distance=raceDistance(distance);this.players=[];this.phase='waiting';this.race=0;this.elapsed=0;this.countdown=4;this.paused=false;this.events=[];this.winner=null;this.reason='';this.time=0;}

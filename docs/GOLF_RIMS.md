@@ -1,0 +1,3 @@
+# Golf rim collection
+
+Six original procedural 3D rim designs (classic mesh, deep-dish five-spoke, motorsport six-spoke, split ten-spoke, retro turbofan, steelie) plus the original alloy. The models have actual openings, beveled spokes, a hollow barrel, rolled lips, hub and bolts. Existing tyres and axle pivots are retained. Rim dimensions are fitted from the original alloy mesh; no changes to race performance. The style is stored per car and transmitted as a validated cosmetic identifier to friend rooms. Other vehicles and custom uploaded GLBs retain their existing wheels. These are new Three.js geometries, not licensed replica wheels or external GLB downloads. Real phone visual validation is still required.
