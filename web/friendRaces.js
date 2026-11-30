@@ -1,3 +1,4 @@
+import {enginePower,engineSetup,engineBuildKey} from './engineUpgrades.js';
 import {FinishReplay} from './finishReplay.js';
 import {PredictedCar,OpponentBuffer} from './networkMotion.js';
 import {trimOpponentInterior} from './racePerformance.js';
@@ -43,7 +44,7 @@ export class FriendRaces{
   if(!$('friend-panel').hidden||['waiting','complete'].includes(s.phase))this.renderLobby();
  }
  async prepare(s){this.preparing=true;const version=this.generation;this.status('Preparing both cars…');const id=this.session.room.sessionId,own=s.players.find(p=>p.id===id),other=s.players.find(p=>p.id!==id);if(!own||!other){this.preparing=false;return;}
-  try{const load=async config=>{const car=await this.loadCar(config);if(version!==this.generation){this.disposeCar(car);throw Error('Room closed');}this.assets.push(car);return car;};const ownSource=this.race.getCar(),local=(ownSource?.userData.vehicleId||'golf-mk1')===own.config.car&&(ownSource?.userData.liveryId||null)===(own.config.liveryId||null)?ownSource:await load(own.config);const remote=await load(other.config);if(version!==this.generation)return;
+  try{const load=async config=>{const car=await this.loadCar(config);if(version!==this.generation){this.disposeCar(car);throw Error('Room closed');}this.assets.push(car);return car;};const ownSource=this.race.getCar(),local=(ownSource?.userData.vehicleId||'golf-mk1')===own.config.car&&(ownSource?.userData.liveryId||null)===(own.config.liveryId||null)&&engineBuildKey(ownSource?.userData.engineMods)===engineBuildKey(own.config.engineMods)?ownSource:await load(own.config);const remote=await load(other.config);if(version!==this.generation)return;
    // Enter through the existing scene/HUD setup, retaining graphics and controls.
    this.race.networkDistance=raceDistance(s.distance);
    this.race.networkOpponentProfile=drivingAudioProfile(vehicleProfile(other.config.car));
@@ -59,7 +60,7 @@ export class FriendRaces{
   }catch(error){if(version===this.generation){this.prepareFailed=true;this.status('Could not prepare cars: '+error.message+'. Leave and try again.');}}finally{if(version===this.generation){this.preparing=false;this.renderLobby();}}
  }
  updateMotion(s){const id=this.session.room?.sessionId,own=s.players.find(p=>p.id===id),other=s.players.find(p=>p.id!==id);if(!own||!other)return;
-  if(!this.prediction||this.motionRace!==s.race){this.motionRace=s.race;this.prediction=new PredictedCar(own.config,s.distance);this.opponent=new OpponentBuffer(s.distance);const p=vehicleProfile(other.config.car);this.remoteVehicle=newVehicle(p.engine?.power||1,p.drivetrain);this.playedShifts=new Set();}
+  if(!this.prediction||this.motionRace!==s.race){this.motionRace=s.race;this.prediction=new PredictedCar(own.config,s.distance);this.opponent=new OpponentBuffer(s.distance);const p=vehicleProfile(other.config.car);this.remoteVehicle=newVehicle(enginePower(p,other.config.engineMods),p.drivetrain);this.playedShifts=new Set();}
   this.prediction.reconcile(own,s);this.opponent.push(other,s,performance.now()/1000);
  }
  sendControl(shift=false,force=false){const s=this.latest;if(!this.active||!s||!this.session.room||this.session.dropped||document.hidden)return;
