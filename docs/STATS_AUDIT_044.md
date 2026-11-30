@@ -1,0 +1,11 @@
+# Alpha 0.44 — statistics audit
+
+The Alpha 0.43 solo time slip overwrote its measured simulation reaction with the displayed-green/input stopwatch value. Race ET still used simulation time, so the two columns could not reconcile exactly. This was a clock mismatch, not a randomly generated time-slip field.
+
+The collector now retains one reaction clock and records `raceET = reaction + movingET` at the interpolated finish crossing. Both the solo controller and authoritative multiplayer server use that total as their result. The headline and time-slip race-time row show the same value to three decimal places. Labels explicitly distinguish green-to-finish race time from launch-to-finish elapsed/splits. Individual displayed components can differ from the displayed sum by 0.001 s solely due to rounding; full-precision values agree exactly.
+
+The explanatory equation appears above the table. Missing statistics show a dash rather than a fabricated zero. Speeds/gates not reached before the line remain unavailable. Exit speed is frozen at the interpolated line crossing and is not the speed after braking. 100–200 is the measured 0–200 crossing time minus the measured 0–100 crossing time. Shift counts/logs record accepted gear changes only. Solo launch grading retains existing compensation for when green was first presented on screen; this grade does not replace the race-clock reaction used in totals.
+
+Audit boundary: these are measured values from the game's simulated run, not real-world road or dyno measurements. The AI's driving parameters vary between races, but its displayed statistics are collected from its actual simulated movements and shifts. No result field is filled with a random number, a vehicle-spec lookup or a placeholder estimate.
+
+`tests/stats_audit.mjs` exercises the actual solo race controller for all eight cars at both distances. It deliberately separates screen/input and simulation clocks, independently observes distance/speed gates, checks shift counts and exit speed, and checks both drivers' exact full-precision timing identities after braking. The independent-client multiplayer test also requires both clients to receive identical authoritative stats and exact `raceET === finish`.

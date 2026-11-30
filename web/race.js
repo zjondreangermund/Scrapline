@@ -405,7 +405,7 @@ export class DragRace {
     if(this.phase!=="running"||this.finishTime)return;
     if(!this.playerVehicle.started){
       const reaction=this.greenShownAt==null?this.elapsed:Math.max(0,(inputNow-this.greenShownAt)/1000);
-      this.launch(launchQuality(this.playerVehicle.rpm,reaction,this.profile));this.playerVehicle.stats.reaction=reaction;return;
+      this.launch(launchQuality(this.playerVehicle.rpm,reaction,this.profile));return;
     }
     if(!this.manual)return;
     const q=shift(this.playerVehicle,true,this.profile.shift.min,this.profile.shift.max,this.profile.traction);
@@ -495,7 +495,7 @@ export class DragRace {
       const previousGear=p.gear;advanceVehicle(p,dt,this.throttle?this.throttleValue:0,!this.manual);
       if(p.gear!==previousGear)this.audio.gearChange(this.playerVehicle.shiftFromRpm,this.playerVehicle.rpm,this.profile.factoryGearbox==='dsg');
       if(p.distance>=(this.raceDistance||QUARTER_MILE)){
-        this.finishTime=this.elapsed-(p.distance-(this.raceDistance||QUARTER_MILE))/Math.max(1,p.speed);
+        this.finishTime=p.stats?.finished&&Number.isFinite(p.stats.raceET)&&p.stats.limit===(this.raceDistance||QUARTER_MILE)?p.stats.raceET:this.elapsed-(p.distance-(this.raceDistance||QUARTER_MILE))/Math.max(1,p.speed);
         this.throttle=false;this.throttleValue=0;this.queuedShiftUntil=0;
       }
     }
@@ -510,7 +510,7 @@ export class DragRace {
       }
       advanceVehicle(a,dt,1,false);
       if(a.distance>=(this.raceDistance||QUARTER_MILE)){
-        this.aiFinishTime=this.elapsed-(a.distance-(this.raceDistance||QUARTER_MILE))/Math.max(1,a.speed);
+        this.aiFinishTime=a.stats?.finished&&Number.isFinite(a.stats.raceET)&&a.stats.limit===(this.raceDistance||QUARTER_MILE)?a.stats.raceET:this.elapsed-(a.distance-(this.raceDistance||QUARTER_MILE))/Math.max(1,a.speed);
 
       }
     }
@@ -623,7 +623,7 @@ export class DragRace {
     this.ui.result.hidden=false;
     this.ui.result.querySelector("[data-result-title]").textContent=
       !this.finishTime?"RACE ENDED":won?"YOU WIN!":"RACE COMPLETE";
-    this.ui.result.querySelector("[data-result-player]").textContent=this.finishTime?this.finishTime.toFixed(2)+"s":"DNF";
-    this.ui.result.querySelector("[data-result-ai]").textContent=this.aiFinishTime?this.aiFinishTime.toFixed(2)+"s":"DNF";
+    this.ui.result.querySelector("[data-result-player]").textContent=this.finishTime?this.finishTime.toFixed(3)+"s":"DNF";
+    this.ui.result.querySelector("[data-result-ai]").textContent=this.aiFinishTime?this.aiFinishTime.toFixed(3)+"s":"DNF";
   }
 }

@@ -32,7 +32,7 @@ export class RaceSimulation{
   const oldGear=v.gear;advanceVehicle(v,dt,p.throttle,canAutoShift(profile,p.config.gearbox));advanceSteering(v,dt,p.steer);
   if(v.gear!==oldGear)this.events.push({type:'shift',id:p.id,gear:v.gear,from:v.shiftFromRpm,to:v.rpm,feedback:v.lastTyreFeedback,race:this.race});
   p.ack=p.seq;
-  if(v.distance>=this.distance){p.finish=this.elapsed-(v.distance-this.distance)/Math.max(1,v.speed);p.throttle=0;p.steer=0;}
+  if(v.distance>=this.distance){p.finish=Number.isFinite(v.stats?.raceET)?v.stats.raceET:this.elapsed-(v.distance-this.distance)/Math.max(1,v.speed);p.throttle=0;p.steer=0;}
   if(!v.started&&this.elapsed>12)p.dnf=true;
  }
  const finishes=this.players.filter(p=>p.finish!=null);if(this.elapsed>(this.distance===800?90:60)||finishes.length&&this.elapsed-Math.min(...finishes.map(p=>p.finish))>(this.distance===800?25:15))for(const p of this.players)if(p.finish==null)p.dnf=true;
