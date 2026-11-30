@@ -28,7 +28,7 @@ export class RivalAudio {
   this.node.parameters.get('rpm').setTargetAtTime(Math.max(0,rpm||0),now,.10);
   this.node.parameters.get('throttle').setTargetAtTime(Math.max(0,Math.min(1,throttle||0))*torque,now,.08);
   this.node.parameters.get('level').setTargetAtTime(level,now,.06);
-  this.outputBus.gain.setTargetAtTime(live?.22/(1+Math.abs(separation)/30):0,now,.22);
+  this.outputBus.gain.setTargetAtTime(live?.28/(1+Math.abs(separation)/30):0,now,.22);
  }
  gearChange(from,to,fast=false){
   if(!this.node||this.muted||!this.pageActive||this.owner.muted||!this.owner.pageActive)return;

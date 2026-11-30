@@ -33,3 +33,6 @@ for(let i=0;i<120*100&&longRace.phase!=='complete';i++){
 assert.equal(longRace.phase,'complete');assert.ok(longRace.players.every(p=>p.finish>0&&p.vehicle.distance>800&&p.vehicle.speed===0));
 assert.equal(longRace.snapshot().distance,800);
 assert.ok(longRace.players.every(p=>p.vehicle.distance<1234),'runout exceeds road');
+// A modest opponent-only gain increase retains attenuation and mute behavior.
+const levels=new Map(),bus=[];owner.ctx={currentTime:1};voice.node={parameters:{get:key=>({setTargetAtTime:value=>levels.set(key,value)})}};voice.outputBus={gain:{setTargetAtTime:value=>bus.push(value)}};voice.tick(4000,1,true,25,0);assert.equal(bus.at(-1),.28);voice.tick(4000,1,true,25,30);assert.equal(bus.at(-1),.14);owner.muted=true;voice.tick(4000,1,true);assert.equal(bus.at(-1),0);assert.equal(levels.get('level'),0);owner.muted=false;
+console.log('RIVAL_VOLUME_OK modest gain increase, distance attenuation and mute');
