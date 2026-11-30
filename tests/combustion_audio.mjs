@@ -38,7 +38,7 @@ let modules=0;const audio=new RaceAudio();audio.ctx={currentTime:2,destination:{
 for(const id of Object.keys(COMBUSTION_PROFILES)){
  const p=vehicleProfile(id);audio.setProfile(p.audio);await audio.loadSample();assert.equal(audio.synthNode.config,p.audio.synthesis);assert.equal(audio.engineVoices.length,0);
  audio.tick(p.shift.min,1,true);const node=audio.synthNode;assert.ok(node.parameters.get('level').value>0);
- audio.gearChange(p.shift.min,p.shift.min*.65);audio.ctx.currentTime+=.08;audio.tick(p.shift.min*.65,1,true);assert.ok(node.parameters.get('rpm').value<p.shift.min);assert.ok(node.parameters.get('level').value<.42);
+ audio.gearChange(p.shift.min,p.shift.min*.65);audio.ctx.currentTime+=.08;audio.tick(p.shift.min*.65,1,true);assert.ok(node.parameters.get('rpm').value<p.shift.min);assert.equal(node.parameters.get('level').value,.42,'render frames must not apply a second cut');assert.equal(node.message.type,'shift');assert.equal(node.message.to,p.shift.min*.65);
  audio.stop();assert.equal(node.parameters.get('level').value,0);
 }
 assert.equal(modules,1);assert.ok(nodes.slice(0,-1).every(n=>n.closed&&n.disconnected&&n.message.type==='dispose'));

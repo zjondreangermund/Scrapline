@@ -77,12 +77,16 @@ export function advanceVehicle(v, dt, throttle, auto=false) {
   let acceleration=7.0*v.power*powerCurve*gearDrive*highRpmPenalty*clamp(throttle,0,1);
   // The rev limiter must constrain road speed in the selected gear.
   const coupledRpm=t.idle+(kmh/t.gears[v.gear])*(t.rpmAtTop-t.idle);
-  acceleration*=clamp((t.limiter-coupledRpm)/300,0,1);
+  // Taper only at the actual limiter, not inside the green shift band.
+  acceleration*=clamp((t.limiter-coupledRpm)/100,0,1);
   if(v.launchBoost>0)acceleration*=1.18;
   if(v.shiftBoost>0)acceleration*=1.15;
   if(v.spinLeft>0)acceleration*=.38;  // wheelspin sounds fast but goes nowhere
   if(v.shiftPenalty>0)acceleration*=.35;
-  const aero=.0026*v.speed*v.speed;
+  // Retain launch/urban-speed balance, but transition to a realistic
+  // high-speed drag coefficient so later gears can reach their shift bands.
+  const dragCoefficient=.00035+.00225*Math.exp(-Math.max(0,v.speed-25)/8);
+  const aero=dragCoefficient*v.speed*v.speed;
   const decel=throttle>0?0.17:1.65;
   v.speed=clamp(v.speed+(acceleration-aero-decel)*dt,0,t.maxSpeed/3.6);
   v.distance+=v.speed*dt;

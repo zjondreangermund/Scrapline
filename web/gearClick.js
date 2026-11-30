@@ -30,23 +30,40 @@ export function gearClickPcm(sampleRate){
  return pcm;
 }
 
-// Pressure-release foley: a single short filtered air burst, no loop,
-// pitch modulation or continuous engine changes. Only turbo presets use it.
-export function shiftEffectPcm(sampleRate,turbo=0){
- const metal=gearClickPcm(sampleRate);
- if(!(turbo>0))return metal;
- const pcm=new Float32Array(Math.ceil(sampleRate*.31));
- pcm.set(metal);let seed=91831,low=0,high=0;
- const strength=.36+.32*Math.min(1,turbo);
+// A shift is mostly the engine catching under load, with a quiet linkage
+// thunk beneath it. Generate original, short exhaust pulses at the next gear's
+// firing rate. This is a one-shot; the driving engine never changes voices.
+export function shiftEffectPcm(sampleRate,turbo=0,{toRpm=4400,cylinders=4,duration=.17}={}){
+ const pcm=new Float32Array(Math.ceil(sampleRate*.28)),metal=gearClickPcm(sampleRate);
+ const rpm=Math.max(900,Math.min(10000,Number.isFinite(toRpm)?toRpm:4400));
+ const hz=rpm*Math.max(2,Math.min(12,cylinders))/120;
+ let seed=91831,phase=.9,pressure=0,front=0,low=0,dcX=0,dcY=0,airLow=0,airHigh=0,peak=0;
+ const catchAt=duration*.44,decay=Math.exp(-1/(sampleRate*.0028)),fast=Math.exp(-1/(sampleRate*.00025));
  for(let i=0;i<pcm.length;i++){
-  const t=i/sampleRate-.052;if(t<0)continue;
-  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-  const white=seed/2147483648-1;
-  const cutoff=4400-2800*Math.min(1,t/.22);
-  high+=(white-high)*(1-Math.exp(-2*Math.PI*cutoff/sampleRate));
-  low+=(white-low)*(1-Math.exp(-2*Math.PI*430/sampleRate));
-  const envelope=Math.min(1,t/.012)*Math.exp(-t/.078)*Math.max(0,Math.min(1,(.235-t)/.035));
-  pcm[i]=Math.max(-.93,Math.min(.93,pcm[i]+strength*(high-low)*envelope));
+  const t=i/sampleRate;
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;const white=seed/2147483648-1;
+  let value=(metal[i]||0)*.24;
+  const x=t-catchAt;
+  if(x>=0&&x<.15){
+   phase+=hz/sampleRate;if(phase>=1){phase-=1;pressure+=1;front+=1;}
+   pressure*=decay;front*=fast;
+   const envelope=Math.min(1,x/.006)*Math.exp(-x/.040)*Math.max(0,Math.min(1,(.15-x)/.025));
+   const pulse=(pressure-front)*(1+white*.18);
+   const dc=pulse-dcX+.985*dcY;dcX=pulse;dcY=dc;
+   low+=(dc-low)*.42;
+   value+=(low*1.6+Math.sin(phase*Math.PI*2)*.09)*envelope;
+  }
+  // Brief lift-off pressure release on turbo cars. No NOS/boost bed, whistle,
+  // repeating flutter or long hiss is mixed into the driving engine.
+  const air=t-.018;
+  if(turbo>0&&air>0&&air<.18){
+   airHigh+=(white-airHigh)*(1-Math.exp(-2*Math.PI*3300/sampleRate));
+   airLow+=(white-airLow)*(1-Math.exp(-2*Math.PI*700/sampleRate));
+   const envelope=Math.min(1,air/.009)*Math.exp(-air/.041)*Math.max(0,Math.min(1,(.18-air)/.03));
+   value+=(airHigh-airLow)*envelope*(.23+.15*Math.min(1,turbo));
+  }
+  value*=Math.max(0,Math.min(1,(.25-t)/.02));
+  pcm[i]=.78*value/(.78+Math.abs(value));
  }
  return pcm;
 }

@@ -1,5 +1,6 @@
 // The player's RaceAudio and its profile remain unchanged. A single quiet
 // opponent voice uses the same combustion processor on the player's context.
+import {driveShift} from './driveShift.js';
 import {shiftEffectPcm} from './gearClick.js';
 export class RivalAudio {
  constructor(owner,profile){this.owner=owner;this.profile=profile;this.muted=false;this.pageActive=true;this.generation=0;this.shiftUntil=0;}
@@ -22,22 +23,23 @@ export class RivalAudio {
  tick(rpm,throttle,active,speed=0,separation=0){
   if(!this.node){if(active)this.prepare();return;}
   const now=this.ctx.currentTime,live=active&&this.pageActive&&!this.muted&&!this.owner.muted&&this.owner.pageActive;
-  const torque=now<this.shiftUntil?.22:1;
+  const torque=1; // Shift timing lives on the audio thread, as for the player.
   const level=live?.42*torque:0;
   this.node.parameters.get('rpm').setTargetAtTime(Math.max(0,rpm||0),now,.10);
   this.node.parameters.get('throttle').setTargetAtTime(Math.max(0,Math.min(1,throttle||0))*torque,now,.08);
   this.node.parameters.get('level').setTargetAtTime(level,now,.06);
   this.outputBus.gain.setTargetAtTime(live?.22/(1+Math.abs(separation)/30):0,now,.22);
  }
- gearChange(){
-  if(!this.node||this.owner.muted||!this.owner.pageActive)return;
+ gearChange(from,to,fast=false){
+  if(!this.node||this.muted||!this.pageActive||this.owner.muted||!this.owner.pageActive)return;
   const ctx=this.ctx;this.shiftUntil=ctx.currentTime+.12;
+  const engineShift=driveShift(from,to,fast);if(engineShift)this.node.port.postMessage({type:"shift",...engineShift});
   if(this.click)return;
-  if(!this.clickBuffer){const pcm=shiftEffectPcm(ctx.sampleRate,this.profile?.synthesis?.turbo||0);this.clickBuffer=ctx.createBuffer(1,pcm.length,ctx.sampleRate);this.clickBuffer.getChannelData(0).set(pcm);}
+  {const pcm=shiftEffectPcm(ctx.sampleRate,this.profile?.synthesis?.turbo||0,{toRpm:to,cylinders:this.profile?.synthesis?.cylinders||4,duration:fast?.075:.17});this.clickBuffer=ctx.createBuffer(1,pcm.length,ctx.sampleRate);this.clickBuffer.getChannelData(0).set(pcm);}
   const source=ctx.createBufferSource(),gain=ctx.createGain();source.buffer=this.clickBuffer;gain.gain.value=.45;source.connect(gain);gain.connect(this.outputBus);this.click=source;
   source.onended=()=>{source.disconnect();gain.disconnect();if(this.click===source)this.click=null;};source.start();
  }
  tyreSqueal(){} // never duplicate the player's tyre/wind loops
- stop(){if(this.node)this.tick(1100,0,false);}
- clearEngine(){this.generation++;this.stop();if(this.click){try{this.click.stop();}catch{}this.click=null;}this.node?.port.postMessage({type:'dispose'});this.node?.disconnect();this.outputBus?.disconnect();this.pan?.disconnect();this.node=this.outputBus=this.pan=null;}
+ stop(){if(this.node)this.tick(1100,0,false);if(this.click){try{this.click.stop();}catch{}this.click=null;}}
+ clearEngine(){this.generation++;this.stop();if(this.click){try{this.click.stop();}catch{}this.click=null;}this.node?.port.postMessage({type:'dispose'});this.node?.disconnect();this.node?.port.close?.();this.outputBus?.disconnect();this.pan?.disconnect();this.node=this.outputBus=this.pan=null;}
 }
