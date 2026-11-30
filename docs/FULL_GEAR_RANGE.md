@@ -1,0 +1,3 @@
+# Higher-gear acceleration correction
+
+The old quadratic drag coefficient (0.0026) and 300 RPM limiter taper could make full throttle settle below the perfect shift band in higher gears. Preserve low-speed drag, transition to 0.00035 at high speed and taper torque within the last 100 RPM of the limiter. Shared physics automatically applies to solo, prediction and authoritative multiplayer. Gear ratios, redlines and perfect-shift windows remain unchanged. Full-range tests accelerate each catalog car in real simulation until every available upshift has been classified perfect; no manual injection of RPM. These are gameplay-tuned physics, not manufacturer performance claims. Some higher shifts may naturally be beyond the distance of a particular race.

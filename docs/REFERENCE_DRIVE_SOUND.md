@@ -22,14 +22,14 @@ the phone recordings. There is no sustained nitrous/NOS effect.
 
 ## Higher gears
 
-The former `0.0026 * speed²` drag alone exceeded the available drive force near
-150–170 km/h for several cars. They could not reach their higher-gear perfect
-shift bands even on a long straight. Retain the same low-speed resistance up to
-28 m/s, then taper high-speed drag and reserve the RPM power penalty for the last
-200 RPM before the limiter. All eight cars can reach every shift band in a
-long-straight simulation without exceeding their configured speed cap. Quarter-
-mile and 800 m race times remain distance-based and server authoritative. These
-power/drag changes affect elapsed times; they are not an audio-only pitch trick.
+The pending full-gear fix from PR #32 is included in this release. The former
+quadratic drag and early limiter torque taper prevented higher gears from
+reaching their perfect bands. Its speed-dependent drag coefficient preserves
+low-speed resistance and transitions to 0.00035 at high speed; torque tapers
+within the final 100 RPM before the limiter. All eight cars can reach every
+shift band in a long-straight simulation without exceeding their speed cap.
+Quarter-mile and 800 m times remain distance-based and server authoritative.
+Elapsed times change with these gameplay physics adjustments.
 
 ## Quick sound check
 
@@ -43,7 +43,7 @@ and page hiding cancel playback. The existing `/sound-check.html` is preserved.
 `tests/drive_shift.mjs` exercises the real worklet with no render updates during
 an entire shift; checks cut, RPM fall and torque recovery; checks per-gear effect
 variation, finite/faded PCM and the absence of a sustained turbo/NOS layer; and
-confirms every supported car can reach every gear's perfect band. The full suite
+confirms every supported car can reach every gear's perfect band. The full 31-suite regression run
 also checks low-FPS timing equivalence, delayed-network prediction, real SDK
 clients, authoritative results, reconnections, replay, steering and cleanup.
 
