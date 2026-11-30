@@ -15,7 +15,7 @@ for(let i=0;i<4;i++){
 groundVehicle(car,.06);car.updateWorldMatrix(true,true);
 let bottom=Infinity;car.traverse(o=>{if(o.name.startsWith('WheelSpin_'))bottom=Math.min(bottom,new THREE.Box3().setFromObject(o).min.y);});
 assert.ok(Math.abs(bottom-.06)<1e-6,'Tyre contact must match raised road, not exhaust/body bounds');
-assert.equal(launchLampState(3.2,'countdown'),'red');assert.equal(launchLampState(1,'countdown'),'amber');
+assert.equal(launchLampState(3.2,'countdown'),'yellow1');assert.equal(launchLampState(1,'countdown'),'ready');
 assert.equal(launchLampState(0,'running'),'green');assert.equal(launchLampState(0,'complete'),'off');
 const seal=new THREE.Mesh(new THREE.BoxGeometry(.02,.5,1),body.material);seal.name='WindowSeal';car.add(seal);
 enhanceMaterials(car);assert.equal(seal.material.color.getHexString(),'010102');assert.equal(seal.material.transparent,false);assert.notEqual(seal.material,body.material,'Shared paint material blackened the whole car');assert.ok(body.material.isMeshPhysicalMaterial);assert.equal(body.material.clearcoat,.32);

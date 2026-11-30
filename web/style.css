@@ -245,8 +245,7 @@
 /* Traffic-light robot and a clearer view after launch. */
 .launch-robot{position:absolute;top:145px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:9px;padding:12px;background:#151818ed;border:2px solid #58615e;border-radius:12px;box-shadow:0 8px 18px #0008;pointer-events:none;z-index:4}
 .launch-robot[hidden]{display:none}.launch-robot i{width:25px;height:25px;border-radius:50%;background:#121715;border:2px solid #333b37}
-.launch-robot[data-state=red] .robot-red{background:#f33b32;box-shadow:0 0 18px #fb2929}
-.launch-robot[data-state=amber] .robot-amber{background:#ffd046;box-shadow:0 0 18px #ffb526}
+.launch-robot[data-state=yellow1] .robot-yellow1,.launch-robot[data-state=yellow2] .robot-yellow2,.launch-robot[data-state=ready] .robot-yellow1,.launch-robot[data-state=ready] .robot-yellow2{background:#ffd046;box-shadow:0 0 18px #ffb526}
 .launch-robot[data-state=green] .robot-green{background:#40f48d;box-shadow:0 0 20px #39f488}
 .driving .race-hud,.driving .tach-legend{display:none!important}
 .camera-locked .camera-sliders,.camera-locked #camera-mode,.driving .camera-sliders{display:none!important}

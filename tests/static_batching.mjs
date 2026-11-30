@@ -23,7 +23,7 @@ let drawCalls=0;race.track.traverse(o=>{if(o.isMesh)drawCalls++;});
 assert.ok(drawCalls<150,`Static strip has too many drawable meshes: ${drawCalls}`);
 const bounds=new THREE.Box3().setFromObject(race.track);
 assert.ok(bounds.min.z<-500,'The full-size quarter-mile runs out of road');
-assert.equal(race.treeBulbs.length,4);
+assert.equal(race.treeBulbs.length,3);
 // Check actual triangles in both lanes, not broad bounds of merged batches.
 race.track.updateWorldMatrix(true,true);
 const ray=new THREE.Raycaster();

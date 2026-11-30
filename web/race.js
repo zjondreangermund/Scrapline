@@ -9,7 +9,8 @@ import {trimOpponentInterior} from "./racePerformance.js";
 import * as THREE from "three";
 import { decorateTrack3D, buildStripBuildings } from "./world.js";
 import { QUARTER_MILE, LONG_RACE, raceDistance, PERFECT_SHIFT_MIN, PERFECT_SHIFT_MAX, newVehicle, beginLaunch, shift, advanceVehicle, advanceFreeRev, launchQuality, pedalThrottle, tuneVehicle, brakeRunout, advanceSteering } from "./racePhysics.js";
-import { launchLampState } from "./launchLights.js";
+import {stageFrontBumper,placeOnStrip} from './startGrid.js';
+import { launchLampState,launchBulbs } from "./launchLights.js";
 import { spinWheel,groundVehicle } from "./carDetails.js";
 import { RaceClock } from "./raceClock.js";
 import { batchStaticScenery } from "./staticBatching.js";
@@ -89,8 +90,8 @@ export class DragRace {
     }
     this.treeBulbs=[];
     this.object(new THREE.CylinderGeometry(.10,.13,3.7,10),metal,7.35,1.85,2.4);
-    for(let n=0;n<4;n++){
-      const mat=new THREE.MeshStandardMaterial({color:n===3?0x0c4b28:0x56360c,emissive:0x0d110c,emissiveIntensity:1.5});
+    for(let n=0;n<3;n++){
+      const mat=new THREE.MeshStandardMaterial({color:n===2?0x0c4b28:0x56360c,emissive:0x0d110c,emissiveIntensity:1.5});
       this.treeBulbs.push(this.object(new THREE.SphereGeometry(.18,14,10),mat,7.35,3.25-n*.55,2.3));
     }
     decorateTrack3D(this.track);
@@ -315,7 +316,7 @@ export class DragRace {
     this.smoke.forEach(p=>{p.mesh.removeFromParent();p.mesh.material.dispose();});this.smoke=[];
     this.ui.throttle.classList.remove("pressed");
     this.ui.race.hidden=false;this.ui.result.hidden=true;this.ui.signal.style.opacity="1";
-    this.ui.robot.hidden=false;this.ui.robot.dataset.state="red";this.ui.signal.hidden=true;
+    this.ui.robot.hidden=false;this.ui.robot.dataset.state="yellow1";this.ui.signal.hidden=true;
     this.ui.signal.dataset.signal="staging";this.ui.signal.textContent="WATCH THE LIGHTS";
     this.ui.player.style.width="0%";this.ui.opponent.style.width="0%";
     this.ui.timer.textContent="0.00";this.ui.compactTimer.textContent="0.00";this.ui.speed.textContent="0";
@@ -348,6 +349,7 @@ export class DragRace {
     car.position.set(x,0,4);this.track.add(car);
     groundVehicle(car,.06);
     shadow.position.y=.054-car.position.y;
+    stageFrontBumper(car,pivot);
     prepareBodyMotion(car,pivot);
     return car;
   }
@@ -523,21 +525,23 @@ export class DragRace {
     const lamp=launchLampState(this.countdown,this.phase);
     this.ui.robot.hidden=this.phase==='complete'||this.phase==='garage'||p.started&&this.elapsed>1.3;
     this.ui.robot.dataset.state=lamp;
-    this.ui.robot.setAttribute('aria-label',lamp==='green'?'Green: launch':lamp==='amber'?'Amber: ready':'Red: stage');
+    this.ui.robot.setAttribute('aria-label',lamp==='green'?'Green: launch':lamp==='ready'?'Both yellows: arms raised':lamp==='yellow1'?'First yellow: right lane ready':'Second yellow: left lane ready');
+    const bulbs=launchBulbs(lamp);this.treeBulbs.forEach((bulb,i)=>bulb.material.emissive.set(bulbs[i]?(i===2?'#21ff71':'#ffae18'):'#27180d'));
+    // Reposition during staging as well, including multiplayer rematches.
+    this.player.position.x=-2.85+(p.lateral||0);this.aiCar.position.x=2.85+(a.lateral||0);
+    placeOnStrip(this.player,p.distance);placeOnStrip(this.aiCar,a.distance);
     this.ui.signal.hidden=this.phase==='countdown'||!p.started;
 
     if(this.phase==="countdown"){
       const n=Math.ceil(this.countdown);
-      this.treeBulbs.forEach((bulb,i)=>bulb.material.emissive.set(i<3&&n<=3-i&&n>0?"#ffae18":"#27180d"));
+
       const rpm=p.rpm;this.updateGauge(rpm);this.ui.rpm.textContent=String(Math.round(rpm));
       this.audio.tick(rpm,this.throttle?this.throttleValue:0,!this.networkPaused);
       this.showSignal(n===4?"STAGE":String(Math.max(1,n)),"staging");this.frameCamera(dt);return;
     }
-    this.treeBulbs[3].material.emissive.set("#21ff71");
+
     if(this.ui.signal.style.opacity!=="0"&&this.elapsed>(this.launchMessageUntil||1.1))this.ui.signal.style.opacity="0";
-    this.player.position.x=-2.85+(p.lateral||0);this.aiCar.position.x=2.85+(a.lateral||0);
-    this.player.position.z=4-p.distance*METERS_TO_WORLD;
-    this.aiCar.position.z=4-a.distance*METERS_TO_WORLD;
+
     for(const wheel of this.playerWheels)spinWheel(wheel,p.speed*dt,p.tyreSpinLeft>0&&this.playerDrivenWheels?.has(wheel)?24*dt:0);
     for(const wheel of this.aiWheels)spinWheel(wheel,a.speed*dt,a.tyreSpinLeft>0&&this.aiDrivenWheels?.has(wheel)?18*dt:0);
     // The shell pitches independently; the grounded wheel rigs remain fixed.
@@ -561,8 +565,8 @@ export class DragRace {
     this.frameCamera(dt);
   }
   advanceFinishReplay(dt){
-    const frame=this.finishReplay?.sample(dt);if(!frame){if(this.player&&this.playerVehicle){this.player.position.z=4-this.playerVehicle.distance;this.aiCar.position.z=4-this.aiVehicle.distance;this.player.position.x=-2.85+(this.playerVehicle.lateral||0);this.aiCar.position.x=2.85+(this.aiVehicle.lateral||0);}return false;}
-    for(const [car,pose] of [[this.player,frame.p],[this.aiCar,frame.a]]){car.position.z=4-pose.distance;car.position.x=(car===this.player?-2.85:2.85)+pose.lateral;}
+    const frame=this.finishReplay?.sample(dt);if(!frame){if(this.player&&this.playerVehicle){placeOnStrip(this.player,this.playerVehicle.distance);placeOnStrip(this.aiCar,this.aiVehicle.distance);this.player.position.x=-2.85+(this.playerVehicle.lateral||0);this.aiCar.position.x=2.85+(this.aiVehicle.lateral||0);}return false;}
+    for(const [car,pose] of [[this.player,frame.p],[this.aiCar,frame.a]]){placeOnStrip(car,pose.distance);car.position.x=(car===this.player?-2.85:2.85)+pose.lateral;}
     const z=4-(this.raceDistance||QUARTER_MILE);this.camera.position.set(16,3.1,z+1.5);this.camera.lookAt(0,.85,z);this.camera.fov=58;this.camera.clearViewOffset();this.camera.updateProjectionMatrix();
     this.showSignal("SLOW-MOTION FINISH","go");this.ui.signal.hidden=false;return true;
   }
