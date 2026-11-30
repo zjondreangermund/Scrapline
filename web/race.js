@@ -596,7 +596,7 @@ export class DragRace {
     const smoothing=teleport?1:1-Math.exp(-dt*8);
     this.camera.position.lerp(desired,smoothing);
     this.camera.lookAt(target);
-    const fov=this.cameraMode==='drone'?58+Math.sin((this.cameraOrbitTime||0)*.17)*3:mode==="hood"?74:clamp(62+speed*.24,62,78);
+    const fov=this.cameraMode==='drone'?(window.innerWidth<700?72:58)+Math.sin((this.cameraOrbitTime||0)*.17)*3:mode==="hood"?74:clamp(62+speed*.24,62,78);
     this.camera.fov+= (fov-this.camera.fov)*smoothing;
     // Keep the car above the bottom binnacle on portrait phones.
     const width=window.innerWidth,height=window.innerHeight;
