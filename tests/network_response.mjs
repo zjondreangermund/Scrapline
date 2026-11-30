@@ -38,3 +38,15 @@ for(let frame=0;frame<480;frame++){
 assert.ok(corrections>100);assert.ok(maxError<12,'prediction diverges from authority: '+maxError);assert.ok(local.frames.length<=240);
 console.log('PREDICTION_300MS_RTT_OK', {corrections,maxPositionErrorMeters:maxError.toFixed(2)});
 const slowFrame=new PredictedCar(config),fastFrames=new PredictedCar(config);for(const p of [slowFrame,fastFrames]){p.reconcile(player,snapshot);p.command(1,1);}slowFrame.advance(.1,'running',3);for(let i=0;i<6;i++)fastFrames.advance(1/60,'running',3);assert.ok(Math.abs(slowFrame.vehicle.distance-fastFrames.vehicle.distance)<1e-9,'low FPS slows predicted physics');console.log('PREDICTION_FRAME_RATE_OK 10 FPS matches 60 FPS');
+// A long one-way mobile delay must retain more than the old 48 replay ticks.
+const longQueue=new PredictedCar(auto);longQueue.reconcile(player,snapshot);
+for(let i=0;i<100;i++){longQueue.command(i+1,1);longQueue.advance(1/120,'running',3);}
+longQueue.reconcile({...player,ack:1},snapshot);assert.ok(longQueue.frames.length>48,'mobile replay history was truncated to 400ms');
+// Finished cars brake continuously between packets instead of moving at 20 Hz.
+const runout=new PredictedCar(config);runout.reconcile({...player,finish:12,vehicle:{...v,distance:403,speed:40}},snapshot);const start=runout.distance();for(let i=0;i<6;i++){const before=runout.distance();runout.advance(1/60,'running',12);assert.ok(runout.distance()>before,'runout waits for next packet');}assert.ok(runout.vehicle.speed<40);assert.ok(runout.distance()>start);
+// Late position corrections cannot teleport or rewind a cruising opponent.
+const smooth=new OpponentBuffer(800),shown={};let prior=null,maxStep=0;for(let frame=0;frame<180;frame++){const now=frame/60;if(frame%3===0){const t=now-.15,correction=frame===90?5:0;smooth.push({vehicle:{distance:Math.max(0,t*40+correction),speed:40,rpm:5000,gear:3,started:true}},{serverTime:t},now);}smooth.sample(now,shown);if(prior!=null){assert.ok(shown.distance>=prior);maxStep=Math.max(maxStep,shown.distance-prior);}prior=shown.distance;}assert.ok(maxStep<1.3,'packet correction teleported opponent: '+maxStep);
+console.log('MOBILE_MOTION_OK 800ms replay history, continuous finish braking and bounded frame corrections', {maxStep});
+// Reconciliation must not hold the local car still while an offset decays.
+const corrected=new PredictedCar(config);corrected.reconcile({...player,vehicle:{...v,distance:20,speed:25}},snapshot);corrected.distance();corrected.reconcile({...player,vehicle:{...v,distance:10,speed:25}},snapshot);for(let i=0;i<20;i++){const before=corrected.distance();corrected.advance(1/60,'running',3);assert.ok(corrected.distance()>before,'local correction freezes the car');}
+smooth.push({vehicle:{distance:120,speed:40,rpm:5000,gear:3,started:true}},{serverTime:3,paused:true},3.2);smooth.sample(3.4,shown);assert.equal(shown.distance,120);smooth.sample(4,shown);assert.equal(shown.distance,120,'paused rival keeps extrapolating');
