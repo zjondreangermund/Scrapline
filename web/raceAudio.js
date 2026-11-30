@@ -1,3 +1,4 @@
+import {driveShift} from './driveShift.js';
 import {shiftEffectPcm} from './gearClick.js';
 import {engineLayerMix,lockedEngineMix,shiftEnvelope} from "./engineMix.js";
 import {steadyEngineLoop} from "./engineLoop.js";
@@ -99,20 +100,21 @@ export class RaceAudio {
   }
   gearChange(from=null,to=null,fast=false){
     const now=this.ctx?.currentTime||0,duration=fast?.065:.14;
+    const engineShift=driveShift(from,to,fast);
+    if(engineShift&&this.synthNode&&this.profile?.synthesis&&!this.profile?.recordedBank&&this.pageActive&&!this.muted)this.synthNode.port.postMessage({type:"shift",...engineShift});
     this.shiftUntil=now+duration;this.shiftState={start:now,end:now+duration,from,to};
     if(this.profile?.gearClick&&Number.isFinite(from)&&Number.isFinite(to)&&to<from)this.playShiftClick(duration);
   }
   playShiftClick(duration){
     const ctx=this.ctx;if(!ctx||this.muted||!this.pageActive||ctx.state!=='running')return;
     const turbo=this.profile?.synthesis?.turbo||0;
-    const start=ctx.currentTime+duration*.2;
-    if(!this.shiftClickBuffer||this.shiftClickTurbo!==turbo){
-      const pcm=shiftEffectPcm(ctx.sampleRate,turbo);
-      this.shiftClickBuffer=ctx.createBuffer(1,pcm.length,ctx.sampleRate);
-      this.shiftClickBuffer.getChannelData(0).set(pcm);this.shiftClickTurbo=turbo;
-    }
+    const start=ctx.currentTime;
+    // Each engagement follows its actual destination RPM and cylinder count.
+    const pcm=shiftEffectPcm(ctx.sampleRate,turbo,{toRpm:this.shiftState?.to,cylinders:this.profile?.synthesis?.cylinders||this.profile?.cylinders||4,duration:duration<.1?.075:.17});
+    this.shiftClickBuffer=ctx.createBuffer(1,pcm.length,ctx.sampleRate);
+    this.shiftClickBuffer.getChannelData(0).set(pcm);this.shiftClickTurbo=turbo;
     this.stopShiftClicks();
-    const source=ctx.createBufferSource(),gain=ctx.createGain();source.buffer=this.shiftClickBuffer;source.loop=false;gain.gain.value=.58;
+    const source=ctx.createBufferSource(),gain=ctx.createGain();source.buffer=this.shiftClickBuffer;source.loop=false;gain.gain.value=.4;
     source.connect(gain);gain.connect(ctx.destination);const voice={source,gain};this.shiftVoices.add(voice);
     source.onended=()=>{this.shiftVoices.delete(voice);source.disconnect();gain.disconnect();};source.start(start);source.stop(start+this.shiftClickBuffer.duration);
   }
@@ -160,9 +162,10 @@ export class RaceAudio {
     const now=this.ctx.currentTime,live=active&&!this.muted;
     const shift=shiftEnvelope(now,this.shiftState),audibleRpm=shift.rpm??rpm;
     if(this.synthNode){
-      this.synthNode.parameters.get('rpm').setTargetAtTime(Math.max(0,audibleRpm),now,.018);
-      this.synthNode.parameters.get('throttle').setTargetAtTime(Math.max(0,Math.min(1,throttle))*shift.torque,now,.012);
-      this.synthNode.parameters.get('level').setTargetAtTime(live?.42*shift.torque:0,now,live?.012:.005);
+      const threaded=!!this.profile?.synthesis&&!this.profile?.recordedBank,torque=threaded?1:shift.torque;
+      this.synthNode.parameters.get('rpm').setTargetAtTime(Math.max(0,threaded?rpm:audibleRpm),now,.018);
+      this.synthNode.parameters.get('throttle').setTargetAtTime(Math.max(0,Math.min(1,throttle))*torque,now,.012);
+      this.synthNode.parameters.get('level').setTargetAtTime(live?.42*torque:0,now,live?.012:.005);
       this.windGain?.gain.setTargetAtTime(live?Math.min(.004,(speed/60)**2*.004):0,now,.15);
       this.lastPitch=rpm;this.lastThrottle=throttle;return;
     }
