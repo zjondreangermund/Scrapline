@@ -1,3 +1,5 @@
+import {applyModular} from '../web/modularGolf.js';
+import {MODULAR_OPTIONS,stockSetup} from '../web/modularStyles.js';
 import {partSupport,applyGolfParts} from '../web/golfParts.js';
 import {BONNET_STYLES,INTERIOR_STYLES} from '../web/golfPartStyles.js';
 import {applyRims,buildRim,tintRims} from '../web/customRims.js';
@@ -40,7 +42,7 @@ const tyres=[];car.traverse(o=>{if(o.isMesh&&/tyrerubber/i.test(o.material?.name
 for(const {id} of WHEEL_STYLES.slice(1)){
  assert.ok(applyRims(car,id),id+' failed to fit existing rim assemblies');
  for(let i=0;i<4;i++){
-  const rim=wheels[i].getObjectByName('ScraplineCustomRim');assert.ok(rim&&rim.children.length===3);assert.ok(rim.scale.x>0);
+  const rim=wheels[i].getObjectByName('ScraplineCustomRim');assert.ok(rim&&rim.children.length===(id==='stock-steel'?4:3));assert.ok(rim.scale.x>0);
   assert.ok(wheelCentres[i].distanceTo(wheels[i].getWorldPosition(new THREE.Vector3()))<1e-8);
   assert.ok(rim.children.every(m=>m.geometry.attributes.position.array.every(Number.isFinite)));
  }
@@ -52,13 +54,14 @@ assert.ok(applyRims(car,'original'));assert.equal(car.getObjectByName('Scrapline
 console.log('CUSTOM_RIMS_OK six original styles fitted to all four real Golf wheels');
 
 bonnet.rotation.x=0;car.updateWorldMatrix(true,true);
+const beforeInterior=[];car.traverse(o=>{if(o.isMesh)beforeInterior.push(o);});
 const support=partSupport(car);assert.ok(support.bonnet,'factory bonnet not found');
 assert.ok(support.interior,'authored Golf interior material not found');
 for(const {id} of BONNET_STYLES){assert.ok(applyGolfParts(car,id,'original','#335577'));assert.equal(car.userData.bonnetStyle,id);}
 assert.ok(bonnet.getObjectByName('RaisedBonnetScoop'));
 for(const {id} of INTERIOR_STYLES){assert.ok(applyGolfParts(car,'original',id,'#335577'));assert.equal(car.userData.interiorStyle,id);}
 assert.equal(bonnet.getObjectByName('GolfBonnetAccessories'),undefined);
-assert.ok(applyGolfParts(car,'original','original'));
+assert.ok(applyGolfParts(car,'original','original'));assert.equal(car.getObjectByName('GolfSportInterior'),undefined);const afterInterior=[];car.traverse(o=>{if(o.isMesh)afterInterior.push(o);});assert.equal(beforeInterior.length,afterInterior.length,'interior geometry was added');const upholstery=car.getObjectByName('GolfMk1BlackSnow_Golf1inta');assert.ok(Array.isArray(upholstery.material)&&upholstery.geometry.groups.length===2);applyGolfParts(car,'original','red');assert.equal(upholstery.material[1].color.getHexString(),'8d252d');applyGolfParts(car,'original','original');
 console.log('GOLF_PARTS_OK authored bonnet and interior, fitted accessory geometry, original restore');
 
-car.updateWorldMatrix(true,true);car.traverse(o=>{if(o.isMesh){const b=new THREE.Box3().setFromObject(o);console.log('GOLF_PART',o.name,JSON.stringify((Array.isArray(o.material)?o.material:[o.material]).map(m=>m.name)),b.min.toArray().map(v=>+v.toFixed(3)),b.max.toArray().map(v=>+v.toFixed(3)));}});
+const stock=stockSetup();assert.ok(applyRims(car,'stock-steel'));assert.ok(applyModular(car,stock));const chassis=car.getObjectByName('GolfMk1BlackSnow_BodyPaint');const high=chassis.getWorldPosition(new THREE.Vector3()).y;applyModular(car,{height:-15});assert.ok(Math.abs(high-chassis.getWorldPosition(new THREE.Vector3()).y-.05)<1e-5);assert.ok(Math.abs(Math.min(...wheels.map(w=>new THREE.Box3().setFromObject(w).min.y))-.006)<.00001);for(const [key,opts] of Object.entries(MODULAR_OPTIONS))for(const [id] of opts){assert.ok(applyModular(car,{[key]:id}));assert.equal(car.userData.modular[key],id);}applyModular(car,{roof:'double',height:0,front:'track',rear:'track',skirts:'track',exhaust:'twin',spoiler:'wing'});assert.equal(car.getObjectByName('GolfModularParts').children.filter(o=>o.name==='SunroofGlassPanel').length,2);assert.equal(car.getObjectByName('GolfModularParts').children.filter(o=>o.name==='MufflerTip').length,2);assert.ok(car.clone(true).getObjectByName('SunroofGlassPanel'));applyModular(car,{});assert.equal(car.getObjectByName('GolfModularParts').children.length,0);console.log('MODULAR_GOLF_OK stock wheels, ride height, factory restoration, original upholstery, roof panels and accessory variants');

@@ -306,3 +306,5 @@
 
 /* Keep the integrated garage deck anchored, including landscape layouts. */
 .race-launch{top:auto;transform:none}
+
+.modular-editor{margin-top:12px}.modular-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;font-size:11px;letter-spacing:.09em}.modular-heading button{padding:8px;background:#222631;border:1px solid #625b68;color:#fff;font-size:10px;pointer-events:auto}.height-control{grid-column:1/-1}.height-control input{display:block;width:100%;accent-color:#ff3158;pointer-events:auto;touch-action:manipulation}.height-control output{float:right}.height-control small{font-size:10px;color:#a8a5b1}.editor{overscroll-behavior:contain}
