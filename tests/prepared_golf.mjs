@@ -1,3 +1,5 @@
+import {partSupport,applyGolfParts} from '../web/golfParts.js';
+import {BONNET_STYLES,INTERIOR_STYLES} from '../web/golfPartStyles.js';
 import {applyRims,buildRim,tintRims} from '../web/customRims.js';
 import {WHEEL_STYLES} from '../web/wheelStyles.js';
 import assert from 'node:assert/strict';
@@ -48,3 +50,13 @@ for(const {id} of WHEEL_STYLES.slice(1)){
 tintRims(car,true);assert.equal(car.getObjectByName('CustomRimFace').material.color.getHexString(),'252c35');
 assert.ok(applyRims(car,'original'));assert.equal(car.getObjectByName('ScraplineCustomRim'),undefined);
 console.log('CUSTOM_RIMS_OK six original styles fitted to all four real Golf wheels');
+
+bonnet.rotation.x=0;car.updateWorldMatrix(true,true);
+const support=partSupport(car);assert.ok(support.bonnet,'factory bonnet not found');
+assert.ok(support.interior,'authored Golf interior material not found');
+for(const {id} of BONNET_STYLES){assert.ok(applyGolfParts(car,id,'original','#335577'));assert.equal(car.userData.bonnetStyle,id);}
+assert.ok(bonnet.getObjectByName('RaisedBonnetScoop'));
+for(const {id} of INTERIOR_STYLES){assert.ok(applyGolfParts(car,'original',id,'#335577'));assert.equal(car.userData.interiorStyle,id);}
+assert.equal(bonnet.getObjectByName('GolfBonnetAccessories'),undefined);
+assert.ok(applyGolfParts(car,'original','original'));
+console.log('GOLF_PARTS_OK authored bonnet and interior, fitted accessory geometry, original restore');

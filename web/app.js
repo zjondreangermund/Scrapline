@@ -8,6 +8,8 @@ import { vehicleProfile,readGearbox,canAutoShift } from "./vehicles.js";
 import { rigWheels,groundVehicle } from "./carDetails.js";
 import {applyRims,supportsRims,tintRims} from "./customRims.js";
 import {WHEEL_STYLES,wheelStyle} from "./wheelStyles.js";
+import {BONNET_STYLES,INTERIOR_STYLES,bonnetStyle,interiorStyle} from "./golfPartStyles.js";
+import {partSupport,applyGolfParts} from "./golfParts.js";
 import { installWindowSeals } from "./windowSeals.js";
 import { DragRace } from "./race.js";
 
@@ -25,7 +27,9 @@ const toast = $("toast");
 const wheelsBtn = $("wheels-btn");
 const rimSelect=$("rim-style");
 for(const style of WHEEL_STYLES){const option=document.createElement("option");option.value=style.id;option.textContent=style.name;rimSelect.append(option);}
-let rimStyle="original";
+let rimStyle="original",hoodChoice="original",trimChoice="original";
+const hoodSelect=$("bonnet-style"),trimSelect=$("interior-style");
+for(const [select,styles] of [[hoodSelect,BONNET_STYLES],[trimSelect,INTERIOR_STYLES]])for(const style of styles){const option=document.createElement("option");option.value=style.id;option.textContent=style.name;select.append(option);}
 const lightsBtn = $("lights-btn");
 const bonnetBtn = $("bonnet-btn");
 const paints = [...document.querySelectorAll("[data-paint]")];
@@ -103,7 +107,7 @@ function init() {
   garageObjects = scene.children.slice(garageStart);
   garageObjects.forEach(object=>{if(object.isGroup)batchStaticScenery(object);});
   race = new DragRace({scene,camera,controls,getCar:()=>currentCar,garageObjects,onNotice:message});
-  if(globalThis.Colyseus?.Client)friends=new FriendRaces(race,{getSelection:()=>{if(!currentCar)throw Error('Wait for your car to load.');return {car:currentCar.userData.vehicleId||'golf-mk1',paint:paintColor,wheelDark,rimStyle:rimStyle,fourLights,gearbox:readGearbox(vehicleProfile(currentCar.userData.vehicleId||'golf-mk1'),localStorage)};},loadCar:loadFriendCar,disposeCar});
+  if(globalThis.Colyseus?.Client)friends=new FriendRaces(race,{getSelection:()=>{if(!currentCar)throw Error('Wait for your car to load.');return {car:currentCar.userData.vehicleId||'golf-mk1',paint:paintColor,wheelDark,rimStyle:rimStyle,bonnetStyle:hoodChoice,interiorStyle:trimChoice,fourLights,gearbox:readGearbox(vehicleProfile(currentCar.userData.vehicleId||'golf-mk1'),localStorage)};},loadCar:loadFriendCar,disposeCar});
   else $('friend-open').addEventListener('click',()=>message('Friend racing could not load. Refresh to try again.'));
   const resize = () => {
     if (!renderer) return;
@@ -162,10 +166,10 @@ function makeGarage() {
 
 }
 const key = "scrapline-garage-preferences";
-function savePrefs() {try{localStorage.setItem(key+'-'+(currentCar?.userData.vehicleId||'golf-mk1'),JSON.stringify({paintColor,wheelDark,fourLights,rimStyle}));}catch(e){}}
+function savePrefs() {try{localStorage.setItem(key+'-'+(currentCar?.userData.vehicleId||'golf-mk1'),JSON.stringify({paintColor,wheelDark,fourLights,rimStyle,bonnetStyle:hoodChoice,interiorStyle:trimChoice}));}catch(e){}}
 function loadPrefs() {
-  paintColor='#dfded8';wheelDark=false;fourLights=true;rimStyle='original';
-  try {const id=currentCar?.userData.vehicleId||'golf-mk1';const p=JSON.parse(localStorage.getItem(key+'-'+id)||(id==='golf-mk1'?localStorage.getItem(key):null)||"{}");paintColor=p.paintColor||paintColor;wheelDark=!!p.wheelDark;rimStyle=wheelStyle(p.rimStyle);fourLights=p.fourLights!==false;}catch(e){}
+  paintColor='#dfded8';wheelDark=false;fourLights=true;rimStyle='original';hoodChoice='original';trimChoice='original';
+  try {const id=currentCar?.userData.vehicleId||'golf-mk1';const p=JSON.parse(localStorage.getItem(key+'-'+id)||(id==='golf-mk1'?localStorage.getItem(key):null)||"{}");paintColor=p.paintColor||paintColor;wheelDark=!!p.wheelDark;rimStyle=wheelStyle(p.rimStyle);hoodChoice=bonnetStyle(p.bonnetStyle);trimChoice=interiorStyle(p.interiorStyle);fourLights=p.fourLights!==false;}catch(e){}
   paints.forEach(el=>el.classList.toggle("active",el.dataset.paint===paintColor));
 }
 function hasCabin(model){let found=false;model.traverse(o=>{if(/seat|interior|dashboard/i.test(o.name))found=true;});return found;}
@@ -206,6 +210,8 @@ function setModel(model,title,custom) {
   setupParts();
   rimSelect.disabled=!supportsRims(currentCar);if(rimSelect.disabled)rimStyle="original";
   rimSelect.value=rimStyle;if(!rimSelect.disabled&&!applyRims(currentCar,rimStyle,wheelDark)){rimStyle="original";rimSelect.value=rimStyle;}
+  const support=partSupport(currentCar);hoodSelect.disabled=!support.bonnet;trimSelect.disabled=!support.interior;
+  if(hoodSelect.disabled)hoodChoice='original';if(trimSelect.disabled)trimChoice='original';hoodSelect.value=hoodChoice;trimSelect.value=trimChoice;
   applyCustomization();
   controls.target.set(0,window.innerWidth<700?.65:.75,0);controls.update();
   clearLoading();
@@ -250,6 +256,7 @@ function applyCustomization() {
   paintMaterials.forEach(m=>m.color.copy(c));
   wheelMaterials.forEach(m=>m.color.set(wheelDark?"#252c35":"#aebbc7"));
   tintRims(currentCar,wheelDark);
+  applyGolfParts(currentCar,hoodChoice,trimChoice,paintColor);
   wheelsBtn.innerHTML=(wheelDark?"DARK ALLOY":"SILVER ALLOY")+" <span>↻</span>";
   lightPairs.forEach(o=>o.visible=o.name.toLowerCase().startsWith("headlights4_")?fourLights:!fourLights);
   if(lightPairs.length)lightsBtn.innerHTML=(fourLights?"4-LIGHT LOOK":"2-LIGHT LOOK")+" <span>↻</span>";
@@ -265,6 +272,8 @@ document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",(
 paints.forEach(b=>b.addEventListener("click",()=>{paintColor=b.dataset.paint;paints.forEach(x=>x.classList.toggle("active",x===b));applyCustomization();}));
 wheelsBtn.addEventListener("click",()=>{wheelDark=!wheelDark;applyCustomization();});
 rimSelect.addEventListener("change",()=>{const next=wheelStyle(rimSelect.value);if(applyRims(currentCar,next,wheelDark)){rimStyle=next;applyCustomization();}else{rimSelect.value=rimStyle;message("Rim fit unavailable on this model.");}});
+hoodSelect.addEventListener("change",()=>{if(bonnetOpen)bonnetBtn.click();hoodChoice=bonnetStyle(hoodSelect.value);applyCustomization();});
+trimSelect.addEventListener("change",()=>{trimChoice=interiorStyle(trimSelect.value);applyCustomization();});
 lightsBtn.addEventListener("click",()=>{if(!lightPairs.length){message("This model needs separately modeled light parts.");return;}fourLights=!fourLights;applyCustomization();});
 bonnetBtn.addEventListener("click",()=>{garageDirty=true;if(!bonnet){message("Bonnet opening needs a separate 3D bonnet part.");return;}bonnetOpen=!bonnetOpen;bonnet.rotation.x += (bonnetOpen?-.9:.9);bonnetBtn.textContent=bonnetOpen?"CLOSE BONNET":"OPEN BONNET";});
 function openDatabase() {
@@ -325,7 +334,7 @@ async function loadFriendCar(config){
   const prepared=model.getObjectByName('ScraplinePreparedVehicle')||model.getObjectByName('GolfMk1BlackSnow');if(prepared)Object.assign(model.userData,prepared.userData);model.userData.vehicleId=config.car;
   enhanceMaterials(model);const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());model.scale.multiplyScalar(entry.length/Math.max(.01,size.x,size.z));const fitted=new THREE.Box3().setFromObject(model),center=fitted.getCenter(new THREE.Vector3());model.position.set(-center.x,-fitted.min.y,-center.z);
   if(!model.userData.preparedAsset)installWindowSeals(model);rigWheels(model);groundVehicle(model,.006);
-  model.traverse(o=>{if(o.isMesh){const mats=(Array.isArray(o.material)?o.material:[o.material]).map(m=>{const copy=m.clone(),name=(m.name||'').toLowerCase();if(/bodypaint|body.paint|carpaint/.test(name))copy.color?.set(config.paint);if(/alloy|wheelhub|wheelout/.test(name+' '+o.name.toLowerCase()))copy.color?.set(config.wheelDark?'#252c35':'#aebbc7');return copy;});o.material=Array.isArray(o.material)?mats:mats[0];}const name=o.name.toLowerCase();if(name.startsWith('headlights2_')||name.startsWith('headlights4_'))o.visible=name.startsWith('headlights4_')?config.fourLights:!config.fourLights;});applyRims(model,config.rimStyle,config.wheelDark);return model;
+  model.traverse(o=>{if(o.isMesh){const mats=(Array.isArray(o.material)?o.material:[o.material]).map(m=>{const copy=m.clone(),name=(m.name||'').toLowerCase();if(/bodypaint|body.paint|carpaint/.test(name))copy.color?.set(config.paint);if(/alloy|wheelhub|wheelout/.test(name+' '+o.name.toLowerCase()))copy.color?.set(config.wheelDark?'#252c35':'#aebbc7');return copy;});o.material=Array.isArray(o.material)?mats:mats[0];}const name=o.name.toLowerCase();if(name.startsWith('headlights2_')||name.startsWith('headlights4_'))o.visible=name.startsWith('headlights4_')?config.fourLights:!config.fourLights;});applyRims(model,config.rimStyle,config.wheelDark);applyGolfParts(model,config.bonnetStyle,config.interiorStyle,config.paint);return model;
 }
 async function selectVehicle(id){
   const entry=catalogVehicle(id);if(!entry)throw new Error('Unknown car');

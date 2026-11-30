@@ -40,6 +40,14 @@ export function buildRim(style,dark=false){
   hub=.23;face=-.105;repeat(6,a=>metal.push(spoke(a,.17,.89,.082,.095,.035,face,.075)));
  }else if(style==='split-spoke'){
   hub=.24;face=-.12;repeat(5,a=>{metal.push(spoke(a-.09,.18,.88,.065,.048,-.08,face));metal.push(spoke(a+.09,.18,.88,.065,.048,.08,face));});
+ }else if(style==='basketweave'){
+  hub=.28;face=-.095;repeat(16,a=>{metal.push(spoke(a,.24,.89,.039,.031,.11,face));metal.push(spoke(a,.24,.89,.039,.031,-.11,face));});
+ }else if(style==='dish-four'){
+  hub=.29;face=-.23;repeat(4,a=>metal.push(spoke(a,.20,.90,.15,.12,.025,face,.095)));
+ }else if(style==='rally-eight'){
+  hub=.23;face=-.085;repeat(8,a=>metal.push(spoke(a,.18,.89,.08,.068,0,face,.08)));
+ }else if(style==='directional'){
+  hub=.24;face=-.085;repeat(7,a=>metal.push(spoke(a,.18,.89,.09,.07,.24,face,.085)));
  }else if(style==='turbofan'||style==='steelie'){
   hub=.36;face=-.12;
   // Individual thick segments create genuine openings, rather than a flat texture.
@@ -95,7 +103,9 @@ export function applyRims(car,style,dark=false){
   for(const mesh of original){if(mesh.userData.originalRimVisible===undefined)mesh.userData.originalRimVisible=mesh.visible;mesh.visible=style==='original'?mesh.userData.originalRimVisible:false;}
   if(style==='original')continue;
   const rim=buildRim(style,dark);rim.scale.setScalar(pose.radius);rim.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),pose.outward);
-  rim.position.copy(pose.outward).multiplyScalar(pose.front-.005*pose.radius);
+  // Keep the replacement's outside flange ahead of the retained tyre sidewall
+  // and its original alloy plane. A small clearance prevents black intersections.
+  rim.position.copy(pose.outward).multiplyScalar(pose.front+.075*pose.radius);
   pivot.add(rim);
  }
  car.userData.wheelStyle=style;return true;

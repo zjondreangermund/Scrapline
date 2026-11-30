@@ -12,9 +12,9 @@ const config=(name,car='golf-mk1')=>({car,name,paint:'#1b4568',wheelDark:true,fo
 const connect=async(opts,code)=>{const client=new Client(endpoint),room=code?await client.joinById(code,{...opts,code}):await client.create('friend',opts);room.onMessage('event',e=>events.push(e));room.onMessage('snapshot',s=>{room.snap=s;});room.onMessage('pong',()=>{});room.send('sync');clients.push(room);await wait(()=>room.snap,'initial snapshot');return {client,room};};let events=[];
 try{
  // Real HTTP and WebSocket clients with independent SDK instances and seats.
- const a=await connect({...config('Host'),rimStyle:'classic-mesh'}),b=await connect(config('Friend','supra-mk4'),a.room.roomId);
+ const a=await connect({...config('Host'),rimStyle:'classic-mesh',bonnetStyle:'scoop',interiorStyle:'red'}),b=await connect(config('Friend','supra-mk4'),a.room.roomId);
  assert.equal(a.room.snap.distance,QUARTER_MILE);assert.match(a.room.roomId,/^\d{6}$/);assert.notEqual(a.room.sessionId,b.room.sessionId);await wait(()=>a.room.snap.players.length===2,'both clients');
- assert.equal(a.room.snap.players[0].config.paint,'#1b4568');assert.equal(a.room.snap.players[0].config.rimStyle,'classic-mesh');assert.equal(b.room.snap.players[0].config.rimStyle,'classic-mesh');assert.equal(a.room.snap.players[1].config.car,'supra-mk4');
+ assert.equal(a.room.snap.players[0].config.paint,'#1b4568');assert.equal(a.room.snap.players[0].config.rimStyle,'classic-mesh');assert.equal(b.room.snap.players[0].config.rimStyle,'classic-mesh');assert.equal(b.room.snap.players[0].config.bonnetStyle,'scoop');assert.equal(b.room.snap.players[0].config.interiorStyle,'red');assert.equal(a.room.snap.players[1].config.car,'supra-mk4');
  await assert.rejects(new Client(endpoint).joinById(a.room.roomId,{...config('Third'),code:a.room.roomId}),/full|locked|not found/i);
  const denied=await fetch(endpoint+'/matchmake/joinOrCreate/friend',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});assert.equal(denied.status,404);
  const badOrigin=await fetch(endpoint+'/matchmake/create/friend',{method:'POST',headers:{'Content-Type':'application/json',origin:'https://unrelated.invalid'},body:JSON.stringify(config('Intruder'))});assert.equal(badOrigin.status,403);
