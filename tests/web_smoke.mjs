@@ -36,3 +36,9 @@ assert.match(audio,/export class RaceAudio/);
 const server=readFileSync("server.mjs","utf8");
 assert.match(server,/game\/assets/);
 console.log("SCRAPLINE_WEB_SMOKE_OK: 3D worlds, camera, car pivot, timing, controls and persistence");
+
+const deck=html.slice(html.indexOf('id="race-launch"'),html.indexOf('id="race-ui"'));
+assert.ok(deck.includes('id="studio-toggle"')&&deck.includes('class="view-controls"')&&deck.includes('id="distance-long"'));
+assert.match(css,/\.race-launch \.studio-toggle\{position:static/);
+assert.match(world,/\[0,6\.8,-14\]/);
+assert.ok(html.includes('id="bonnet-style"')&&html.includes('id="interior-style"'));

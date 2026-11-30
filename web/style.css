@@ -293,3 +293,14 @@
 @media(max-width:700px){.build-tag .build-version{display:block;font-size:8px;letter-spacing:.04em;margin-top:3px}}
 
 .rim-style{width:100%;min-height:38px;color:#fff;background:#121924;border:1px solid #697484;border-radius:4px;padding:6px;font:inherit;font-size:12px;pointer-events:auto;touch-action:manipulation}.rim-style:disabled{opacity:.45}
+
+/* One flow-based garage control deck: camera, customize, race, distance. */
+.race-launch{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px;align-items:stretch;right:5%;left:auto;width:min(440px,90%);bottom:40px;pointer-events:none}
+.race-launch .view-controls{position:static;grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;pointer-events:auto}
+.race-launch .view-controls button{min-width:0;min-height:36px;padding:8px 3px}
+.race-launch .studio-toggle{position:static;grid-column:1/-1;min-width:0;width:100%;min-height:44px;pointer-events:auto;touch-action:manipulation;padding:10px 14px}
+.race-launch .primary-race-btn,.race-launch .friend-open{min-width:0;width:100%;min-height:44px;padding:10px 8px;font-size:11px}
+.race-launch small{grid-column:1/-1;text-align:center}
+.editor{z-index:8;max-height:65dvh;overflow-y:auto}
+@media(max-width:700px){.race-launch{left:20px;right:20px;width:auto;bottom:max(36px,env(safe-area-inset-bottom));gap:6px}.race-launch .view-controls button{min-height:34px;font-size:9px}.race-launch .studio-toggle{min-height:40px}.race-launch .race-distance-choice button{min-height:42px}.custom-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.custom-cell{min-width:0}}
+@media(max-height:520px) and (min-width:701px){.race-launch{width:min(390px,48vw);bottom:22px;gap:4px}.race-launch .studio-toggle{min-height:34px}.race-launch .view-controls button{min-height:28px}.race-launch .race-distance-choice button,.race-launch .primary-race-btn,.race-launch .friend-open{min-height:35px}}

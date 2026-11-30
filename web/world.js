@@ -103,26 +103,27 @@ export function enhanceMaterials(model) {
 export function decorateGarage3D(scene) {
   const world=new THREE.Group();world.name="ScraplineMidnightStudio";scene.add(world);
   const wall=m("#0a0c13",.82,.08), frame=m("#242633",.4,.6);
-  box(world,[28,8,.3],[0,3.8,-7],wall);
-  for(const x of [-10,10]) box(world,[.25,8,22],[x,3.8,0],wall);
+  // All opaque studio objects sit beyond the 10.5 m orbit envelope.
+  box(world,[30,14,.3],[0,6.8,-14],wall);
+  for(const x of [-14,14]) box(world,[.25,14,30],[x,6.8,0],wall);
   const white=new THREE.MeshBasicMaterial({color:0xddebff,toneMapped:false});
   const red=new THREE.MeshBasicMaterial({color:0xf41b48,toneMapped:false});
   // Architectural light frames, with open space around the car silhouette.
-  for(const x of [-4.6,4.6]) {
-    box(world,[.12,4.5,.12],[x,2.25,-4.6],frame);
-    box(world,[.035,4.3,.035],[x,2.25,-4.5],x<0?white:red);
+  for(const x of [-11.8,11.8]) {
+    box(world,[.12,4.5,.12],[x,2.25,-12.6],frame);
+    box(world,[.035,4.3,.035],[x,2.25,-12.5],x<0?white:red);
   }
   for(const z of [-3,0,3]) {
-    box(world,[6,.07,.28],[0,4.8,z],frame);
-    box(world,[5.8,.015,.18],[0,4.75,z],white);
+    box(world,[6,.07,.28],[0,12.8,z],frame);
+    box(world,[5.8,.015,.18],[0,12.75,z],white);
   }
   for(let i=0;i<3;i++) {
-    const slash=box(world,[.33,4.4,.025],[3+i*.75,2.3,-6.8],red);
+    const slash=box(world,[.33,4.4,.025],[3+i*.75,2.3,-13.8],red);
     slash.rotation.z=-.48;
   }
   const sign=new THREE.Mesh(new THREE.PlaneGeometry(3.3,.82),
     new THREE.MeshBasicMaterial({map:textSprite("SCRAPLINE","#f41b48")}));
-  sign.position.set(-1.9,2.8,-6.79);world.add(sign);
+  sign.position.set(-1.9,2.8,-13.79);world.add(sign);
   return world;
 }
 
