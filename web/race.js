@@ -1,3 +1,5 @@
+import {tuningSetup,tuningKey} from './raceTuning.js';
+import {renderTimeSlip} from './raceStats.js';
 import {enginePower,engineSetup,engineBuildKey} from './engineUpgrades.js';
 import {dronePose} from './droneCamera.js';
 import {StreetAtmosphere} from './streetScene.js';
@@ -252,7 +254,7 @@ export class DragRace {
     return p.length===2?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):0;
   }
   getBest(){try{return Number(localStorage.getItem(this.bestKey()))||0}catch{return 0}}
-  bestKey(){const key=this.raceDistance===LONG_RACE?'scrapline-best-800m':'scrapline-best-quarter-mile';const carKey=this.profile.id==='golf-mk1'?key:key+'-'+this.profile.id,build=engineBuildKey(this.engineMods);return build==='stock'?carKey:carKey+'-'+build;}
+  bestKey(){const key=this.raceDistance===LONG_RACE?'scrapline-best-800m':'scrapline-best-quarter-mile';const carKey=this.profile.id==='golf-mk1'?key:key+'-'+this.profile.id,build=engineBuildKey(this.engineMods)+(tuningKey(this.tuning)==='balanced-balanced-balanced-balanced'?'':'-'+tuningKey(this.tuning));return build==='stock'?carKey:carKey+'-'+build;}
   selectDistance(value){this.raceDistance=raceDistance(value);if(this.finishGate)this.finishGate.position.z=4-this.raceDistance*METERS_TO_WORLD;const label=this.raceDistance===LONG_RACE?'800 M':'¼ MILE';for(const id of ['race-distance-title','best-distance-label']){const el=document.getElementById(id);if(el)el.textContent=label;}const total=document.getElementById('race-distance-total');if(total)total.textContent=String(Math.round(this.raceDistance));}
   renderBest(){this.ui.best.textContent=this.best?this.best.toFixed(2)+"s":"--.--"}
   saveBest(time) {
@@ -264,7 +266,7 @@ export class DragRace {
     const source=this.getCar();
     if(!source){this.notice("Choose a car first.");return;}
     this.selectDistance(this.networkDistance??document.getElementById('race-distance-choice')?.value);
-    this.profile=vehicleProfile(source.userData.vehicleId||'golf-mk1');this.engineMods=engineSetup(source.userData.engineMods);
+    this.profile=vehicleProfile(source.userData.vehicleId||'golf-mk1');this.engineMods=engineSetup(source.userData.engineMods);this.tuning=tuningSetup(source.userData.tuning);
     document.querySelectorAll('[data-player-car]').forEach(el=>el.textContent=this.profile.name.toUpperCase());
     this.best=this.getBest();this.renderBest();
     const allowed=canAutoShift(this.profile,readGearbox(this.profile,localStorage));
@@ -306,8 +308,8 @@ export class DragRace {
     this.camera.near=.12;this.camera.far=350;this.camera.updateProjectionMatrix();this.cameraOrbitTime=0;this.cameraAnchor=null;
     this.atmosphere.last=-1;this.atmosphere.update(Date.now(),4);
 
-    this.playerVehicle=newVehicle(enginePower(this.profile,this.engineMods),this.profile.drivetrain);
-    this.aiVehicle=newVehicle((this.profile.engine?.power||1)*(.94+Math.random()*.10),this.profile.drivetrain);
+    this.playerVehicle=newVehicle(enginePower(this.profile,this.engineMods),this.profile.drivetrain,this.tuning,this.raceDistance);
+    this.aiVehicle=newVehicle((this.profile.engine?.power||1)*(.94+Math.random()*.10),this.profile.drivetrain,undefined,this.raceDistance);
     this.aiDelay=.30+Math.random()*.28;
     const tune=tuneVehicle(this.profile.drivetrain),roll=Math.random();
     const stageRpm=roll<.2?this.profile.launch.max+650:roll<.3?this.profile.launch.min-1000:(this.profile.launch.min+this.profile.launch.max)/2;
@@ -377,7 +379,7 @@ export class DragRace {
   launch(kind){
     if(this.playerVehicle.started)return;
     this.audio.lockLaunchTone(this.playerVehicle.rpm,this.throttle?this.throttleValue:0);
-    beginLaunch(this.playerVehicle,kind,this.profile?.traction);
+    beginLaunch(this.playerVehicle,kind,this.profile?.traction,this.elapsed);
     this.audio.tyreSqueal(this.playerVehicle.lastTyreFeedback);
     if(kind==="perfect"){this.showSignal("PERFECT LAUNCH!","go");}
     else if(kind==="spin"){this.showSignal("WHEELSPIN!","spin");}
@@ -403,7 +405,7 @@ export class DragRace {
     if(this.phase!=="running"||this.finishTime)return;
     if(!this.playerVehicle.started){
       const reaction=this.greenShownAt==null?this.elapsed:Math.max(0,(inputNow-this.greenShownAt)/1000);
-      this.launch(launchQuality(this.playerVehicle.rpm,reaction,this.profile));return;
+      this.launch(launchQuality(this.playerVehicle.rpm,reaction,this.profile));this.playerVehicle.stats.reaction=reaction;return;
     }
     if(!this.manual)return;
     const q=shift(this.playerVehicle,true,this.profile.shift.min,this.profile.shift.max,this.profile.traction);
@@ -498,7 +500,7 @@ export class DragRace {
       }
     }
     if(this.elapsed>=this.aiDelay&&!a.started){
-      beginLaunch(a,launchQuality(a.rpm,this.aiDelay,this.profile),this.profile.traction);
+      beginLaunch(a,launchQuality(a.rpm,this.aiDelay,this.profile),this.profile.traction,Math.max(0,this.elapsed-dt));
       this.rivalAudio?.tyreSqueal(a.lastTyreFeedback);
     }
     if(a.started&&!this.aiFinishTime){
@@ -615,6 +617,7 @@ export class DragRace {
     this.ui.shift.classList.remove("ideal","shift-ready");
     document.body.classList.remove("perfect-shift-window","driving");
     this.ui.throttle.classList.remove("pressed");
+    renderTimeSlip(document.getElementById('race-time-slip'),this.playerVehicle?.stats,this.aiVehicle?.stats,[this.profile.name,'AI CHALLENGER']);
     if(this.finishTime)this.saveBest(this.finishTime);
     const won=!!this.finishTime&&(!this.aiFinishTime||this.finishTime<this.aiFinishTime);
     this.ui.result.hidden=false;

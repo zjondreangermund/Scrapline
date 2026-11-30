@@ -23,7 +23,7 @@ export function createWorkshop(doc,{focus=()=>{},renderRim=()=>null}={}){
   const tab=doc.createElement('button');tab.type='button';tab.textContent=title;tab.className='workshop-tab';tab.onclick=()=>{select(id);if(view)focus(view);};tabs.append(tab);buttons.set(id,tab);
   const panel=doc.createElement('section');panel.className='workshop-category';panel.dataset.category=id;host.append(panel);panels.set(id,panel);
   for(const field of ids){const el=$(field);if(!el)continue;const cell=el.closest('.custom-cell')||el.closest('.graphics-setting')||el;panel.append(cell);if(el.tagName==='SELECT'&&field!=='render-quality')wrapSelect(el);}
-  if(id==='engine'){panel.prepend($('engine-summary'));panel.append(editor.querySelector('.gearbox-upgrade'));}
+  if(id==='engine'){panel.prepend($('engine-summary'));panel.append($('tuning-studio'));panel.append(editor.querySelector('.gearbox-upgrade'));}
   if(id==='settings'){panel.append(editor.querySelector('.editor-foot'),$('audio-status'),$('audio-credit'));}
  }
  for(const node of [...editor.querySelectorAll(':scope > .custom-grid,:scope > .modular-editor,:scope > .local-note')])node.hidden=true;

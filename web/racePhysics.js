@@ -1,3 +1,5 @@
+import {tuningSetup,tunedDrivetrain,deliveryFactor} from './raceTuning.js';
+import {newRaceStats,observeRaceStep} from './raceStats.js';
 import { tyreFeedback,applyTyreFeedback,DEFAULT_TRACTION } from "./tyreFeedback.js";
 // Scrapline tuned arcade physics: SI units (metres, seconds, m/s), no fake progress.
 export const QUARTER_MILE = 402.336;
@@ -15,9 +17,9 @@ export function engineRpm(speed, gear, throttle=1,config) {
   const roadRpm=t.idle+(speed*3.6/top)*(t.rpmAtTop-t.idle);
   return clamp(roadRpm, t.idle+throttle*200, t.limiter);
 }
-export function newVehicle(power=1,tune) {
-  const config=tuneVehicle(tune);
-  return {power,tune:config,speed:0,distance:0,gear:1,rpm:config.idle,spinLeft:0,
+export function newVehicle(power=1,tune,setup,distance=QUARTER_MILE) {
+  const config=tunedDrivetrain(tuneVehicle(tune),setup);
+  return {power,tune:config,setup:tuningSetup(setup),stats:newRaceStats(distance),speed:0,distance:0,gear:1,rpm:config.idle,spinLeft:0,
     shiftPenalty:0,shiftBoost:0,launchBoost:0,started:false,launchKind:"",shiftQuality:""};
 }
 export function advanceFreeRev(v,dt,throttle){
@@ -36,12 +38,14 @@ export function launchQuality(rpm,reaction,profile){
   if(rpm<profile.launch.min)return 'bog';
   return reaction<=profile.launch.reaction?'perfect':'late';
 }
-export function beginLaunch(v, kind, traction=DEFAULT_TRACTION) {
+export function beginLaunch(v, kind, traction=DEFAULT_TRACTION,reaction=0) {
+  v.stats=newRaceStats(v.stats?.limit);Object.assign(v.stats,{launch:kind,launchRpm:v.rpm,reaction:Math.max(0,Number.isFinite(reaction)?reaction:0)});
   v.launchRpm=v.rpm;v.launchAge=0;
   v.started=true;
   v.launchKind=kind;
   const effect=tyreFeedback(kind,v.power,1,traction);applyTyreFeedback(v,effect);
   v.spinLeft=kind==="spin"||kind==="late"?effect.spin:0;
+  v.spinLeft*=v.setup?.tyres==='soft'?.75:v.setup?.tyres==='firm'?1.25:1;
   v.launchBoost=kind==="perfect"?1.15:0;
   v.shiftPenalty=kind==="bog"?.5:kind==="late"?.26:0;
 }
@@ -58,6 +62,8 @@ export function shift(v, manual=false, perfectMin=PERFECT_SHIFT_MIN, perfectMax=
     else if(rpm>t.lateRpm){quality="late";v.shiftPenalty=.35;}
     else v.shiftPenalty=.15;
   } else v.shiftPenalty=.08;
+  const clean=quality==='perfect'||!manual;v.shiftPenalty*=v.setup?.clutch==='quick'?(clean?.75:quality==='normal'?.9:1.3):v.setup?.clutch==='gentle'?(clean?1.25:quality==='normal'?1.1:.7):1;
+  if(v.stats&&!v.stats.finished&&v.stats.shifts.length<10)v.stats.shifts.push({from:v.gear,to:v.gear+1,rpm,time:v.stats.time,quality,auto:!manual});
   v.shiftFromRpm=v.rpm;v.shiftBlend=t.shiftSeconds;
   v.gear++;
   v.rpm=engineRpm(v.speed,v.gear,1,t);
@@ -68,13 +74,14 @@ export function shift(v, manual=false, perfectMin=PERFECT_SHIFT_MIN, perfectMax=
 export function advanceVehicle(v, dt, throttle, auto=false) {
   dt=clamp(dt,0,0.05);
   if (!v.started) {advanceFreeRev(v,dt,throttle);return v;}
+  const oldDistance=v.distance,oldSpeed=v.speed;
   const t=tuneVehicle(v.tune),kmh=v.speed*3.6;
   v.rpm=engineRpm(v.speed,v.gear,throttle,t);
   if(auto && v.rpm>=t.shiftAt && v.gear<t.gears.length-1)shift(v,false);
   const highRpmPenalty=v.rpm>t.limiter-600?clamp(1-(v.rpm-(t.limiter-600))/1600,.35,1):1;
   const powerCurve=clamp(1-.43*(kmh/225),.48,1);
   const gearDrive=[0,1.12,1.02,.96,.89,.83,.79,.75][v.gear];
-  let acceleration=7.0*v.power*powerCurve*gearDrive*highRpmPenalty*clamp(throttle,0,1);
+  let acceleration=7.0*v.power*deliveryFactor(v)*powerCurve*gearDrive*highRpmPenalty*clamp(throttle,0,1);
   // The rev limiter must constrain road speed in the selected gear.
   const coupledRpm=t.idle+(kmh/t.gears[v.gear])*(t.rpmAtTop-t.idle);
   // Taper only at the actual limiter, not inside the green shift band.
@@ -87,7 +94,7 @@ export function advanceVehicle(v, dt, throttle, auto=false) {
   // high-speed drag coefficient so later gears can reach their shift bands.
   const dragCoefficient=.00035+.00225*Math.exp(-Math.max(0,v.speed-25)/8);
   const aero=dragCoefficient*v.speed*v.speed;
-  const decel=throttle>0?0.17:1.65;
+  const decel=(throttle>0?0.17:1.65)+(v.setup?.tyres==='soft'?.15:v.setup?.tyres==='firm'?-.07:0);
   v.speed=clamp(v.speed+(acceleration-aero-decel)*dt,0,t.maxSpeed/3.6);
   v.distance+=v.speed*dt;
   v.spinLeft=Math.max(0,v.spinLeft-dt);
@@ -103,6 +110,7 @@ export function advanceVehicle(v, dt, throttle, auto=false) {
   const shiftMix=(v.shiftBlend||0)/t.shiftSeconds;
   v.rpm=roadRpm+((v.shiftFromRpm||roadRpm)-roadRpm)*shiftMix;
   if(launchMix>0)v.rpm=roadRpm+((v.launchRpm||roadRpm)-roadRpm)*launchMix;
+  observeRaceStep(v,oldDistance,oldSpeed,dt);
   return v;
 }
 
