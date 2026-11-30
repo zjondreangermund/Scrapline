@@ -19,6 +19,7 @@ const factory=createCanvas(120,80),ctx=factory.getContext('2d');ctx.fillStyle='w
 const studio=new AirbrushStudio({getCar:()=>null,getControls:()=>null,getCamera:()=>null,getViewport:()=>null,isGarage:()=>true,onDirty:()=>{}});
 await studio.open(true);
 for(const [type,ext] of [['image/jpeg','jpg'],['image/png','png'],['image/webp','webp']]){const data=factory.toBuffer(type);await studio.upload(new File([data],'flame.'+ext,{type}));assert.equal(studio.design.layers.length,['jpg','png','webp'].indexOf(ext)+1);assert.ok(studio.design.assets[studio.layer.asset].startsWith('data:image/webp'));}
+assert.equal(studio.baselines.get(studio.layer.asset).getContext('2d').getImageData(5,100,1,1).data[3],255,'restore baseline lost original cutout pixels');
 const $=id=>document.getElementById('airbrush-'+id);$('panel').value='hatch';$('panel').dispatchEvent(new w.Event('change'));assert.equal(studio.layer.panel,'hatch');$('mirror').click();assert.equal(studio.layer.mirror,true);$('duplicate').click();assert.equal(studio.design.layers.length,4);$('delete').click();assert.equal(studio.design.layers.length,3);$('undo').click();await delay(100);assert.equal(studio.design.layers.length,4);$('redo').click();await delay(100);assert.equal(studio.design.layers.length,3);
 await studio.save();const before=JSON.stringify(studio.design);studio.design.layers=[];await studio.open(true);assert.equal(JSON.stringify(studio.design),before,'reopened studio lost saved image/layers');
 await assert.rejects(studio.upload(new File(['<svg/>'],'bad.png',{type:'image/png'})),/valid JPG/);
