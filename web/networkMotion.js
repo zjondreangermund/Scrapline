@@ -3,11 +3,11 @@ import {newVehicle,advanceVehicle,advanceFreeRev,shift,beginLaunch,launchQuality
 import {vehicleProfile,canAutoShift} from './vehicles.js';
 const STEP=1/120;
 export class PredictedCar{
- constructor(config,distance=QUARTER_MILE){this.distanceLimit=raceDistance(distance);this.config=config;this.profile=vehicleProfile(config.car);this.auto=canAutoShift(this.profile,config.gearbox);this.vehicle=newVehicle(enginePower(this.profile,config.engineMods),this.profile.drivetrain);this.frames=[];this.seq=0;this.throttle=0;this.steer=0;this.action=false;this.remainder=0;this.offset=0;this.rpmOffset=0;this.lastDistance=0;this.paused=true;}
+ constructor(config,distance=QUARTER_MILE){this.distanceLimit=raceDistance(distance);this.config=config;this.profile=vehicleProfile(config.car);this.auto=canAutoShift(this.profile,config.gearbox);this.vehicle=newVehicle(enginePower(this.profile,config.engineMods),this.profile.drivetrain,config.tuning,this.distanceLimit);this.frames=[];this.seq=0;this.throttle=0;this.steer=0;this.action=false;this.remainder=0;this.offset=0;this.rpmOffset=0;this.lastDistance=0;this.paused=true;}
  command(seq,throttle,action=false,steer=0){if(!Number.isInteger(seq))return;this.seq=seq;this.throttle=throttle;this.steer=steer;if(action)this.action={seq};}
  integrate(frame,notify){const v=this.vehicle,p=this.profile;let result=null;
   if(frame.action&&frame.phase==='running'){
-   if(!v.started){beginLaunch(v,launchQuality(v.rpm,frame.elapsed,p),p.traction);result={type:'launch',gear:1};}
+   if(!v.started){beginLaunch(v,launchQuality(v.rpm,frame.elapsed,p),p.traction,frame.elapsed);result={type:'launch',gear:1};}
    else{const q=shift(v,true,p.shift.min,p.shift.max,p.traction);if(q!=='busy'&&q!=='max')result={type:'shift',gear:v.gear,from:v.shiftFromRpm,to:v.rpm};}
   }
   const gear=v.gear;if(frame.phase==='countdown')advanceFreeRev(v,STEP,frame.throttle);else if(frame.phase==='running')advanceVehicle(v,STEP,frame.throttle,this.auto);
