@@ -1,3 +1,4 @@
+import {liveryRoute} from './multiplayer/liveries.js';
 import {Server} from '@colyseus/core';
 import {WebSocketTransport} from '@colyseus/ws-transport';
 import {FriendRoom} from './multiplayer/FriendRoom.js';
@@ -11,7 +12,8 @@ const root = resolve(fileURLToPath(new URL(".", import.meta.url)));
 const sdkGzip=gzipSync(readFileSync(resolve(root,"node_modules/@colyseus/sdk/dist/colyseus.js")));
 const port = Number(process.env.PORT || 3000);
 const types = { ".wav":"audio/wav", ".mp3":"audio/mpeg", ".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".css":"text/css; charset=utf-8", ".json":"application/json; charset=utf-8", ".glb":"model/gltf-binary", ".svg":"image/svg+xml", ".png":"image/png", ".webp":"image/webp", ".jpg":"image/jpeg", ".ico":"image/x-icon" };
-function serve(req,res) {
+async function serve(req,res) {
+  if(req.url.startsWith("/api/liveries")&&await liveryRoute(req,res))return;
   if(req.method!=="GET"&&req.method!=="HEAD"){res.writeHead(405);res.end();return;}
   if(req.url==="/health"){res.writeHead(200,{"Content-Type":"application/json"});res.end(JSON.stringify({ok:true,multiplayer:true}));return;}
   let pathname;try{pathname=decodeURIComponent(new URL(req.url,"http://localhost").pathname);}catch{res.writeHead(400);res.end();return;}

@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {indexedDB} from 'fake-indexeddb';
+import {processAirbrush} from '../web/airbrushPixels.js';
+import {LiveryStorage} from '../web/liveryStorage.js';
+import {PlacementGesture} from '../web/liveryGestures.js';
+import {emptyLivery,defaultLayer,validateLivery,rasterInfo,PANELS} from '../web/liverySchema.js';
+import {LiveryRegistry,liveryRegistry} from '../multiplayer/liveries.js';
+import {startServer} from '../server.mjs';
+import {Client} from '@colyseus/sdk';
+import {setTimeout as delay} from 'node:timers/promises';
+const n=32,pixels=new Uint8ClampedArray(n*n*4).fill(255);for(let y=8;y<24;y++)for(let x=8;x<24;x++){const i=(y*n+x)*4;pixels[i]=220;pixels[i+1]=20;pixels[i+2]=40;}for(let y=13;y<19;y++)for(let x=13;x<19;x++)pixels.set([255,255,255,255],(y*n+x)*4);
+const out=processAirbrush(pixels,n,n,{style:false});assert.equal(out[3],0);assert.equal(out[(16*n+16)*4+3],255,'enclosed white detail removed');assert.ok(out[(8*n+8)*4+3]<255);assert.deepEqual(processAirbrush(pixels,n,n,{remove:false,style:false}),pixels);assert.equal(pixels[3],255,'input mutated');
+const transparent=pixels.slice();transparent[3]=0;for(let x=1;x<30;x++)transparent[x*4+3]=0;assert.equal(processAirbrush(transparent,n,n,{style:false,feather:0})[(5*n+5)*4+3],255,'transparent image was cut out again');
+const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==';
+const d=emptyLivery();d.assets.a=png;d.layers.push(defaultLayer('a'));assert.equal(validateLivery(d).layers.length,1);for(const value of [NaN,Infinity,-.6])assert.throws(()=>validateLivery({...d,layers:[{...d.layers[0],x:value}]}));assert.throws(()=>validateLivery({...d,layers:Array(13).fill(d.layers[0])}));assert.throws(()=>rasterInfo(Buffer.from('<svg/>')));
+const store=new LiveryStorage(indexedDB);await store.save(d);assert.deepEqual(JSON.parse(JSON.stringify(await new LiveryStorage(indexedDB).load('golf-mk1'))),d);assert.equal(await store.load('bmw-e36'),null);await assert.rejects(new LiveryStorage(null).save(d));
+const gesture=new PlacementGesture(),l=d.layers[0],bounds={width:200,height:100};gesture.down(1,{x:0,y:0},l,bounds);let moved=gesture.move(1,{x:50,y:25});assert.equal(moved.x,.25);assert.equal(moved.y,-.25);gesture.up(1,moved,bounds);gesture.down(1,{x:0,y:0},l,bounds);gesture.down(2,{x:100,y:0},l,bounds);moved=gesture.move(2,{x:0,y:200});assert.equal(moved.scale,l.scale*2);assert.equal(moved.rotation,90);gesture.clear();
+const registry=new LiveryRegistry({maxEntries:1,ttl:10});const id=registry.put(d);registry.pin(id);registry.clean(Date.now()+100);assert.ok(registry.get(id));assert.throws(()=>registry.put({...d,layers:[{...l,opacity:.4}]}));registry.release(id);registry.clean(Date.now()+100);assert.equal(registry.get(id),null);assert.equal(registry.bytes,0);
+const server=await startServer({listenPort:0,signals:false}),endpoint='http://localhost:'+server.port,rooms=[];
+try{
+ let r=await fetch(endpoint+'/api/liveries',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});assert.equal(r.status,201);const {id}=await r.json();assert.match(id,/^[a-f0-9]{64}$/);
+ r=await fetch(endpoint+'/api/liveries/'+id);assert.deepEqual(await r.json(),d);
+ r=await fetch(endpoint+'/api/liveries',{method:'POST',headers:{'Content-Type':'application/json',Origin:'https://evil.invalid'},body:JSON.stringify(d)});assert.equal(r.status,403);
+ r=await fetch(endpoint+'/api/liveries',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});assert.equal(r.status,400);
+ const a=await new Client(endpoint).create('friend',{car:'golf-mk1',liveryId:id});rooms.push(a);a.onMessage('snapshot',()=>{});a.onMessage('event',()=>{});
+ const b=await new Client(endpoint).joinById(a.roomId,{car:'golf-mk1',code:a.roomId});rooms.push(b);b.onMessage('event',()=>{});let snap;b.onMessage('snapshot',s=>snap=s);b.send('sync');for(let i=0;i<100&&!snap;i++)await delay(20);assert.equal(snap.players[0].config.liveryId,id);assert.ok(JSON.stringify(snap).length<5000);assert.ok(!JSON.stringify(snap).includes('base64'));
+ const remote=await(await fetch(endpoint+'/api/liveries/'+snap.players[0].config.liveryId)).json();assert.equal(remote.assets.a,d.assets.a);assert.equal(liveryRegistry.entries.get(id).pins,1);
+ await assert.rejects(new Client(endpoint).create('friend',{car:'golf-mk1',liveryId:'a'.repeat(64)}),/expired/i);
+ await a.leave();await b.leave();await delay(100);assert.equal(liveryRegistry.entries.get(id).pins,0,'room leaked registry pin');
+ console.log('LIVERY_OK cutout/enclosed details/transparency, schema, device persistence, drag/pinch/twist, bounded registry, real HTTP and two independent WebSocket clients');
+}finally{for(const r of rooms){r.reconnection.enabled=false;try{await r.leave();}catch{}}await server.gameServer.gracefullyShutdown(false);}

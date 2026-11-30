@@ -28,7 +28,7 @@ export class FriendRaces{
  clearPedal(){this.race.throttle=false;this.race.throttleValue=0;this.race.steerInput=0;this.race.ui.throttle.classList.remove('pressed');}
  async restore(){if(this.restored)return;this.restored=true;try{if(await this.session.restore())this.show();}catch(error){this.status(error.message);}}
  async connect(kind){if(this.session.room||this.connecting)return;this.connecting=true;$('friend-create').disabled=$('friend-join').disabled=true;this.status('Connecting…');
-  try{const config={...this.getSelection(),name:$('friend-name').value||'Racer',distance:raceDistance($('race-distance-choice')?.value)};if(kind==='create')await this.session.create(config);else await this.session.join($('friend-code-input').value.trim(),config);this.renderLobby();}catch(error){this.status(error.message||'Could not connect. Try again.');}finally{this.connecting=false;$('friend-create').disabled=$('friend-join').disabled=false;}
+  try{const config={...await this.getSelection(),name:$('friend-name').value||'Racer',distance:raceDistance($('race-distance-choice')?.value)};if(kind==='create')await this.session.create(config);else await this.session.join($('friend-code-input').value.trim(),config);this.renderLobby();}catch(error){this.status(error.message||'Could not connect. Try again.');}finally{this.connecting=false;$('friend-create').disabled=$('friend-join').disabled=false;}
  }
  renderLobby(){const s=this.latest,hasRoom=!!this.session.room;$('friend-setup').hidden=hasRoom;$('friend-room').hidden=!hasRoom;$('friend-code').textContent=this.session.room?.roomId||'------';$('friend-ready').disabled=!this.active||this.preparing||!s||s.players.length!==2||this.session.dropped||s.players.some(p=>!p.connected);
   $('friend-distance').textContent=raceDistance(s?.distance)===LONG_RACE?'800 M':'¼ MILE · 402 M';
@@ -43,7 +43,7 @@ export class FriendRaces{
   if(!$('friend-panel').hidden||['waiting','complete'].includes(s.phase))this.renderLobby();
  }
  async prepare(s){this.preparing=true;const version=this.generation;this.status('Preparing both cars…');const id=this.session.room.sessionId,own=s.players.find(p=>p.id===id),other=s.players.find(p=>p.id!==id);if(!own||!other){this.preparing=false;return;}
-  try{const load=async config=>{const car=await this.loadCar(config);if(version!==this.generation){this.disposeCar(car);throw Error('Room closed');}this.assets.push(car);return car;};const ownSource=this.race.getCar(),local=(ownSource?.userData.vehicleId||'golf-mk1')===own.config.car?ownSource:await load(own.config);const remote=await load(other.config);if(version!==this.generation)return;
+  try{const load=async config=>{const car=await this.loadCar(config);if(version!==this.generation){this.disposeCar(car);throw Error('Room closed');}this.assets.push(car);return car;};const ownSource=this.race.getCar(),local=(ownSource?.userData.vehicleId||'golf-mk1')===own.config.car&&(ownSource?.userData.liveryId||null)===(own.config.liveryId||null)?ownSource:await load(own.config);const remote=await load(other.config);if(version!==this.generation)return;
    // Enter through the existing scene/HUD setup, retaining graphics and controls.
    this.race.networkDistance=raceDistance(s.distance);
    this.race.networkOpponentProfile=drivingAudioProfile(vehicleProfile(other.config.car));

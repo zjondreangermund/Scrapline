@@ -13,7 +13,7 @@
     <div class="vignette"></div>
     <header class="top">
       <div class="brand"><span class="brand-icon">S<span class="brand-bar">/</span></span><span><b>SCRAPLINE</b><small>BUILT AFTER DARK</small></span></div>
-      <div class="build-tag"><span class="live-dot"></span>PLAYABLE BUILD <span class="build-version">• ALPHA 0.35</span></div>
+      <div class="build-tag"><span class="live-dot"></span>PLAYABLE BUILD <span class="build-version">• ALPHA 0.36</span></div>
     </header>
     <div id="garage-ui"><div class="car-label"><span class="eyebrow">THE GARAGE / 001</span><h1 id="car-heading">GOLF <em>MK1</em></h1><p id="model-tag">Loading 3D model…</p><div id="vehicle-picker" class="vehicle-picker" role="group" aria-label="Choose your car"></div></div>
 
@@ -42,6 +42,7 @@
 <div class="custom-cell"><label for="mod-spoiler">SPOILER</label><select id="mod-spoiler" class="rim-style"></select></div>
 <div class="custom-cell"><label for="mod-mirrors">MIRROR FINISH</label><select id="mod-mirrors" class="rim-style"></select></div>
 <div class="custom-cell height-control"><label for="mod-height">COILOVER HEIGHT <output id="mod-height-value">0 mm</output></label><input id="mod-height" type="range" min="-20" max="65" step="5" value="0"><small>Relative to imported ride height · cosmetic</small></div></div></section>
+      <button id="airbrush-open" class="option-btn airbrush-launch" type="button">AIRBRUSH STUDIO <span>↗</span></button><p class="local-note">Upload artwork, wrap painted panels and save your livery.</p>
       <div class="gearbox-upgrade"><span id="gearbox-status">5-SPEED MANUAL</span><button id="gearbox-upgrade">FIT AUTO CONVERSION</button><small>Prototype fitment · no currency charged</small></div>
       <p class="audio-status" id="audio-status">Golf GTI recording · Mk1 generation unverified</p>
       <p class="audio-credit" id="audio-credit"></p>
@@ -76,6 +77,33 @@
       <div class="race-result" id="race-result" hidden><div class="result-panel"><div class="eyebrow">DRAG STRIP RESULTS</div><h2 data-result-title>RACE COMPLETE</h2><div class="result-times"><p><span data-player-car>GOLF MK1</span> <strong data-result-player>--</strong></p><p><span data-opponent-name>AI CHALLENGER</span> <strong data-result-ai>--</strong></p></div><button class="retry-btn" onclick="document.getElementById('reset-race').click()">RACE AGAIN ↻</button><button class="retry-secondary" onclick="document.getElementById('back-garage').click()">BACK TO GARAGE</button></div></div>
     </section>
 
+
+    <section id="airbrush-studio" class="airbrush-studio" role="dialog" aria-modal="true" aria-label="Airbrush Studio" hidden>
+      <div class="airbrush-head"><div><small>GOLF MK1 · LIVERY STUDIO</small><h2>AIRBRUSH</h2></div><button id="airbrush-close" type="button" aria-label="Close Airbrush Studio">✕</button></div>
+      <p class="airbrush-instructions">Orbit the 3D car with a finger. Drag artwork below; pinch to resize and twist to rotate. Paint masks protect glass, lights, tyres and trim.</p>
+      <div class="airbrush-actions"><label class="airbrush-upload" for="airbrush-file">＋ UPLOAD IMAGE</label><input id="airbrush-file" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden><button id="airbrush-demo" type="button">TRY SAMPLE</button></div>
+      <div class="airbrush-row"><label>PANEL <select id="airbrush-panel"></select></label><button id="airbrush-place" type="button" aria-pressed="false">PLACE ON CAR</button><button id="airbrush-orbit" type="button" aria-pressed="false">360° PREVIEW</button></div>
+      <div class="airbrush-pad-wrap"><canvas id="airbrush-pad" width="512" height="186" aria-label="Touch artwork placement pad"></canvas></div><small class="airbrush-help">Drag · pinch · twist. Graphics outside the painted panel are clipped.</small>
+      <div class="airbrush-sliders">
+        <label>HORIZONTAL <input id="airbrush-x" type="range" min="-0.5" max="0.5" step="0.005" value="0"></label>
+        <label>VERTICAL <input id="airbrush-y" type="range" min="-0.5" max="0.5" step="0.005" value="0"></label>
+        <label>SIZE <input id="airbrush-scale" type="range" min="0.05" max="2" step="0.01" value="0.65"></label>
+        <label>ROTATE <input id="airbrush-rotation" type="range" min="-180" max="180" step="1" value="0"></label>
+        <label>OPACITY <input id="airbrush-opacity" type="range" min="0" max="1" step="0.01" value="0.95"></label>
+        <label>SOFT EDGES <input id="airbrush-softness" type="range" min="0" max="8" step="0.25" value="1"></label>
+        <label>FINISH <select id="airbrush-finish"><option value="gloss">Gloss paint</option><option value="satin">Satin paint</option><option value="matte">Matte paint</option></select></label>
+        <label>BLEND <select id="airbrush-blend"><option value="paint">Paint / airbrush</option><option value="multiply">Transparent ink</option></select></label>
+      </div>
+      <div class="airbrush-actions"><button id="airbrush-mirror" type="button">MIRROR</button><button id="airbrush-duplicate" type="button">DUPLICATE</button><button id="airbrush-delete" type="button">DELETE</button><button id="airbrush-undo" type="button">UNDO</button><button id="airbrush-redo" type="button">REDO</button></div>
+      <h3>LAYERS <small>12 layers · 4 images</small></h3><ol id="airbrush-layers" aria-label="Artwork layers"></ol>
+      <details class="airbrush-cutout"><summary>BACKGROUND &amp; AIRBRUSH TOOLS</summary><p>Auto cutout removes edge-connected backgrounds. Clear backgrounds work best; refine difficult photos with Erase/Restore.</p>
+        <label><input type="checkbox" id="airbrush-remove-bg" checked> AUTO REMOVE BACKGROUND</label><label><input type="checkbox" id="airbrush-style" checked> AIRBRUSH FINISH</label><label>CUTOUT TOLERANCE <input id="airbrush-tolerance" type="range" min="8" max="110" step="1" value="48"></label>
+        <canvas id="airbrush-art" width="256" height="256" aria-label="Artwork erase and restore preview"></canvas><div class="airbrush-actions"><button id="airbrush-erase" type="button" aria-pressed="false">ERASE</button><button id="airbrush-restore" type="button" aria-pressed="false">RESTORE</button><button id="airbrush-original" type="button">RESET CUTOUT</button></div><small id="airbrush-cutout-hint">Cutout controls use the original image for uploads in this editing session. Restore undoes brushing on saved artwork.</small>
+      </details>
+      <div class="airbrush-actions"><button id="airbrush-save" type="button">SAVE DESIGN</button><button id="airbrush-export" type="button">EXPORT BACKUP</button><label class="airbrush-upload" for="airbrush-backup">IMPORT BACKUP</label><input id="airbrush-backup" type="file" accept=".json,application/json" hidden></div>
+      <p id="airbrush-status" role="status" aria-live="polite">Saved per vehicle on this device. Export a backup to keep a separate copy.</p><small>Your artwork is shared with your opponent when you join a friend race. No paid image service is used.</small>
+    </section>
+
     <section id="friend-panel" class="friend-panel" aria-label="Race a Friend" hidden><div class="friend-card"><button id="friend-close" class="friend-close" aria-label="Close friend race">✕</button><div class="eyebrow">PRIVATE TWO-PLAYER RACE</div><h2>RACE A FRIEND</h2>
     <div id="friend-setup"><p>Choose your car in the garage before connecting.</p><label for="friend-name">Your name</label><input id="friend-name" maxlength="24" placeholder="Racer" autocomplete="nickname"><button id="friend-create">CREATE PRIVATE ROOM</button><label for="friend-code-input">Friend’s six-digit code</label><input id="friend-code-input" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="123456" autocomplete="off"><button id="friend-join">JOIN ROOM</button></div>
     <div id="friend-room" hidden><p>Share this code with your friend</p><p id="friend-distance">¼ mile</p><output id="friend-code">------</output><button id="friend-copy">COPY CODE</button><ul id="friend-players"></ul><button id="friend-ready" disabled>READY TO RACE</button><button id="friend-leave">LEAVE ROOM</button></div>
@@ -83,7 +111,7 @@
     <div id="friend-network" class="friend-network" role="status" hidden></div>
     <div class="toast" id="toast" aria-live="polite"></div>
     <div class="loading" id="loading"><div class="spinner"></div><span>PREPARING YOUR GARAGE…</span><small id="loading-details">Loading the vehicle and lighting</small></div>
-    <div class="unsupported" id="unsupported" hidden><b>3D graphics aren't available</b><span>Try opening this page in Chrome or another WebGL-capable browser.</span></div>
+    <div class="unsupported" id="unsupported" hidden><b>3D graphics aren't available</b><span>Try opening this page in Chrome or another WebGL-capable browser.</span><button id="airbrush-fallback" type="button">OPEN FLAT AIRBRUSH EDITOR</button></div>
   <p class="asset-credit"><a id="asset-model-link" href="https://sketchfab.com/3d-models/volkswagen-golf-mk1-tuning-191d4905f1274cee8539a39a0a672fd9" target="_blank" rel="noopener">Golf Mk1 by Black Snow</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · optimized for Scrapline</p>
 </main>
   <script src="/vendor/colyseus.js?v=0.18.10"></script>
