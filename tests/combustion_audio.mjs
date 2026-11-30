@@ -49,3 +49,14 @@ const startCount=nodes.length,a=vehicleProfile('golf-mk1').audio,b=vehicleProfil
 rapid.setProfile(a);const first=rapid.loadSample();rapid.setProfile(b);const second=rapid.loadSample();rapid.setProfile(a);const last=rapid.loadSample();resolveModule();await Promise.all([first,second,last]);assert.equal(nodes.length,startCount+1);assert.equal(rapid.synthNode.config,a.synthesis);
 globalThis.fetch=oldFetch;delete globalThis.AudioWorkletNode;
 console.log('COMBUSTION_WORKLET_OK: eight distinct presets, firing rate, finite output, variable blocks, shifts, stop, single module, disposal, stale-load rejection and no recording requests');
+
+// The GT3 reference is expressed only as an original engine profile, not a recording.
+const gt3=COMBUSTION_PROFILES['porsche-gt3-rs'];assert.equal(gt3.gt3Exhaust,true);assert.equal(gt3.turbo,0);assert.equal(gt3.cylinders,6);assert.equal(gt3.banks.length,6);assert.ok(Object.entries(COMBUSTION_PROFILES).every(([id,p])=>id==='porsche-gt3-rs'||!p.gt3Exhaust));
+for(const sr of [44100,48000]){
+ const motor=new CombustionEngine(sr,gt3),samples=new Float32Array(128);let peak=0,energy=0;
+ // Simulate staging, launch, rising revs, PDK drops and off-throttle overrun.
+ const steps=Math.ceil(sr*6/128);
+ for(let i=0;i<steps;i++){const t=i*128/sr;const rpm=t<.6?3500:t<2.2?3500+(t-.6)/1.6*5400:t<3.8?6200+(t-2.2)/1.6*2700:t<4.8?6500+(t-3.8)*2400:4200;motor.render(samples,rpm,t<4.8?1:.1,.42);for(const s of samples){assert.ok(Number.isFinite(s));peak=Math.max(peak,Math.abs(s));energy+=s*s;}}
+ assert.ok(peak<.30&&energy>1);motor.render(new Float32Array(sr),1100,0,0);motor.render(samples,1100,0,0);assert.ok(samples.every(x=>Math.abs(x)<1e-12));
+}
+console.log('GT3_REFERENCE_OK isolated six-cylinder profile, launch sweep, high RPM and PDK drops, two mobile sample rates, no clip or looping recording');

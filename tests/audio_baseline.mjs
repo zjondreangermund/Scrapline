@@ -8,7 +8,14 @@ import {RaceAudio} from '../web/raceAudio.js';
 import {DragRace} from '../web/race.js';
 const baseline=JSON.parse(readFileSync('tests/audio_baseline.json','utf8'));
 // Guard the engine's character while permitting the requested shift control.
-for(const [path,expected] of Object.entries(baseline.files))assert.equal(createHash('sha256').update(readFileSync(path)).digest('hex'),expected,'Unexpected engine source change: '+path);
+// Permit only the explicitly approved GT3 RS tuning. Reverse these narrow
+// edits before hashing; the remaining vehicle presets and shared core stay guarded.
+const gt3Edits={"web/combustionProfiles.js":[[" 'porsche-gt3-rs':preset(6,[0,1,0,1,0,1],4.0,[210,720,2100],[460,1950],.00125,.54),"," 'porsche-gt3-rs':{...preset(6,[0,1,0,1,0,1],4.0,[320,645,1930],[460,2250],.00105,.39),gt3Exhaust:true},"]],"web/combustionCore.js":[["const rough=pulse*(1+this.noise()*c.rasp*(.08+.2*this.throttle));","const rough=pulse*(1+this.noise()*c.rasp*(c.gt3Exhaust?.05+.10*this.throttle:.08+.2*this.throttle));"],["exhaust+=(rough*.32+bands[0].tick(rough)*1.8+bands[1].tick(rough)*1.1+bands[2].tick(rough)*c.rasp)*(bank===0?1:.91);","exhaust+=(rough*.32+bands[0].tick(rough)*(c.gt3Exhaust?2.25:1.8)+bands[1].tick(rough)*(c.gt3Exhaust?1.55:1.1)+bands[2].tick(rough)*(c.gt3Exhaust?.68:c.rasp))*(bank===0?1:c.gt3Exhaust?.98:.91);"],["const intake=this.intake[0].tick(intakePulse)*.4+this.intake[1].tick(intakePulse)*(.15+.45*this.throttle);","const intake=this.intake[0].tick(intakePulse)*.4+this.intake[1].tick(intakePulse)*(.15+.45*this.throttle+(c.gt3Exhaust?.55*this.throttle*clamp((this.rpm-3800)/5200,0,1):0));"],["const openness=.14+.28*this.throttle+c.rasp*.12;","const openness=.14+.28*this.throttle+c.rasp*.12+(c.gt3Exhaust?.14*this.throttle*clamp((this.rpm-3000)/6000,0,1):0);"]]};
+for(const [path,expected] of Object.entries(baseline.files)){
+ let source=readFileSync(path,'utf8');
+ for(const [original,updated] of gt3Edits[path]||[]){assert.ok(source.includes(updated),'Missing GT3 tuning');source=source.replace(updated,original);}
+ assert.equal(createHash('sha256').update(source).digest('hex'),expected,'Unexpected engine source change: '+path);
+}
 for(const entry of VEHICLE_CATALOG){const p=vehicleProfile(entry.id);const {gearClick,...engine}=drivingAudioProfile(p);assert.equal(gearClick,true,'gearbox clack is not enabled in real races');assert.deepEqual(engine,p.audio,'race still overrides the previous engine path');assert.equal(drivingAudioProfile(p).recordedBank,undefined);assert.equal(drivingAudioProfile(p).shiftStyle,undefined);}
 // Without an unlocked context, never allocate a challenger voice.
 const race=Object.create(DragRace.prototype);race.audio=new RaceAudio();race.prepareRivalAudio(vehicleProfile().audio);assert.equal(race.rivalAudio,null);
