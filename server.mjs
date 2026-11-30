@@ -25,7 +25,7 @@ async function serve(req,res) {
   const compressed=file.endsWith('.glb')&&!existsSync(file)&&existsSync(file+'.gz');
   if(compressed)file+='.gz';
   if (!existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end("Not found"); return; }
-  res.writeHead(200, { ...(compressed?{"Content-Encoding":"gzip","Vary":"Accept-Encoding"}:{}), "Content-Type":compressed?"model/gltf-binary":types[extname(file).toLowerCase()] || "application/octet-stream", "Cache-Control":file.endsWith(".glb") ? "public, max-age=3600" : "no-cache", "X-Content-Type-Options":"nosniff" });
+  res.writeHead(200, { ...(compressed?{"Content-Encoding":"gzip","Vary":"Accept-Encoding"}:{}), "Content-Type":compressed?"model/gltf-binary":types[extname(file).toLowerCase()] || "application/octet-stream", "Cache-Control":pathname.endsWith(".glb") ? "public, max-age=3600" : "no-cache", "X-Content-Type-Options":"nosniff" });
   if(req.method==='HEAD')res.end();else createReadStream(file).pipe(res);
 }
 export async function startServer({listenPort=port,hostname='0.0.0.0',signals=true}={}){
