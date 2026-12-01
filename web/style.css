@@ -424,3 +424,6 @@ body:not(.editor-open) #viewport,body.in-race #viewport{inset:0!important;width:
  }
  body.in-race .race-best{position:absolute;left:var(--pedal-left);bottom:3px;font-size:7px}
 }
+
+/* Clean cinematic finish: no overlay across the finish line or cars. */
+.finish-replay-label{position:absolute;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;z-index:13;pointer-events:none;white-space:nowrap;font-size:clamp(10px,2vw,15px);font-weight:850;letter-spacing:.12em;text-shadow:0 1px 5px #000;color:#fff;background:#07111aba;border:1px solid #a6b7c44d;border-radius:5px;padding:5px 10px}.finish-replay-label[hidden],.finish-replay-label strong:empty{display:none}.finish-replay-label strong{color:#8df6ab;border-left:1px solid #a6b7c477;padding-left:9px;font-size:inherit}.finish-replay-active .race-topbar,.finish-replay-active .race-hud,.finish-replay-active .race-bottom,.finish-replay-active .race-camera-panel,.finish-replay-active .race-signal,.finish-replay-active .launch-robot,.finish-replay-active .warmup-controls,.finish-replay-active .tyre-heat-meter,.finish-replay-active .friend-network{display:none!important}.finish-replay-active .vignette{background:linear-gradient(180deg,#08091035,transparent 18%,transparent 90%,#08091035)}
