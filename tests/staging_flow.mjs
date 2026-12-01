@@ -45,3 +45,9 @@ for(const p of [stock,modified,rear,awd]){assert.equal(p.v.distance,0);assert.eq
 console.log('BURNOUT_POSE_SMOKE_OK drivetrain-specific yaw, lane bounds, actual upgrade-driven smoke, AWD straight and no race timing contamination');
 
 const {burnoutCountersteer}=await import('../web/carDetails.js');for(const angle of [-.3,-.1,0,.1,.3]){const steer=burnoutCountersteer(angle);assert.ok(Math.abs(steer)<=.48);assert.ok(angle===0?steer===0:steer*angle<0);}console.log('BURNOUT_COUNTERSTEER_OK opposite direction, bounded wheel lock, straight at Ready');
+
+const {wheelSlip,beginGripAttempt}=await import('../web/differentialGrip.js');
+const diffPose=(mode,seed)=>{const v=newVehicle(1.3,smokeProfile.drivetrain);v.gripSeed=seed;let peak=0;for(let i=0;i<600;i++){advanceWarmup(v,1/120,1,true,{drivenAxle:'rear',differential:mode});peak=Math.max(peak,Math.abs(v.stagingYaw));}return {v,peak};};
+const split=diffPose('open',1),locked=diffPose('lsd',1),other=diffPose('open',2);assert.ok(split.peak>.025);assert.equal(locked.peak,0);assert.ok(Math.abs(split.v.stagingYaw)<.002);assert.notEqual(split.v.gripLane,other.v.gripLane);assert.equal(wheelSlip(split.v,split.v.gripSide),1);assert.ok(wheelSlip(split.v,-split.v.gripSide)<.15);assert.equal(wheelSlip(locked.v,-1),1);assert.equal(wheelSlip(locked.v,1),1);
+const launchV=newVehicle(1.3,smokeProfile.drivetrain);launchV.rpm=7000;beginLaunch(launchV,'spin',{drivenAxle:'rear',differential:'open'});let peakLaunch=0;for(let i=0;i<600;i++){const {advanceVehicle}=await import('../web/racePhysics.js');advanceVehicle(launchV,1/120,1);peakLaunch=Math.max(peakLaunch,Math.abs(launchV.launchYaw));}assert.ok(peakLaunch>.03);assert.ok(Math.abs(launchV.launchYaw)<.001);assert.ok(Math.abs(launchV.launchLateral)<.001);assert.equal(launchV.lateral,undefined);
+console.log('DIFFERENTIAL_GRIP_OK open-wheel spin, different seeded paths, straight LSD, automatic launch correction');
