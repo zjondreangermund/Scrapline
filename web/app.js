@@ -125,7 +125,7 @@ function init() {
   garageObjects = scene.children.slice(garageStart);
   garageObjects.forEach(object=>{if(object.isGroup)batchStaticScenery(object);});
   race = new DragRace({scene,camera,controls,getCar:()=>currentCar,garageObjects,onNotice:message});
-  if(globalThis.Colyseus?.Client)friends=new FriendRaces(race,{getSelection:async()=>{if(!currentCar)throw Error('Wait for your car to load.');return {liveryId:await studio.shareForRace(),car:currentCar.userData.vehicleId||'golf-mk1',paint:paintColor,wheelDark,rimStyle:rimStyle,bonnetStyle:hoodChoice,interiorStyle:trimChoice,modular,engineMods,tuning,fourLights,gearbox:readGearbox(vehicleProfile(currentCar.userData.vehicleId||'golf-mk1'),localStorage)};},loadCar:loadFriendCar,disposeCar});
+  if(globalThis.Colyseus?.Client)friends=new FriendRaces(race,{getPresence:()=>({car:currentCar?.userData.vehicleId||'golf-mk1',busy:race.phase!=='garage'}),getSelection:async()=>{if(!currentCar)throw Error('Wait for your car to load.');return {liveryId:await studio.shareForRace(),car:currentCar.userData.vehicleId||'golf-mk1',paint:paintColor,wheelDark,rimStyle:rimStyle,bonnetStyle:hoodChoice,interiorStyle:trimChoice,modular,engineMods,tuning,fourLights,gearbox:readGearbox(vehicleProfile(currentCar.userData.vehicleId||'golf-mk1'),localStorage)};},loadCar:loadFriendCar,disposeCar});
   else $('friend-open').addEventListener('click',()=>message('Friend racing could not load. Refresh to try again.'));
   const resize = () => {
     if (!renderer) return;
@@ -449,10 +449,11 @@ $("gearbox-upgrade").addEventListener("click",()=>{
   catch{message('Unable to save gearbox fitment on this device.');}
 });
 const tuningControls={};
-for(const [key,part] of Object.entries(TUNING_PARTS)){const label=document.createElement('label');label.textContent=part.name;const el=document.createElement('select');el.id='tuning-'+key;for(const [value,title] of part.options){const o=document.createElement('option');o.value=value;o.textContent=title;el.append(o);}label.append(el);$('tuning-controls').append(label);tuningControls[key]=el;el.addEventListener('change',()=>{tuning=tuningSetup({...tuning,[key]:el.value});applyCustomization();});}
+for(const [key,part] of Object.entries(TUNING_PARTS)){const label=document.createElement('label');label.textContent=part.name;const output=document.createElement('output');output.id='tuning-value-'+key;const el=document.createElement('input');Object.assign(el,{id:'tuning-'+key,type:'range',min:'0',max:'10000',step:'1'});const help=document.createElement('small');help.textContent=part.options[0][1]+' ↔ '+part.options[2][1];label.append(output,el,help);$('tuning-controls').append(label);tuningControls[key]=el;el.addEventListener('input',()=>{tuning=tuningSetup({...tuning,[key]:Number(el.value)});applyCustomization();});}
+$('tuning-copy').onclick=async()=>{const text=(currentCar?.userData.vehicleId||'golf-mk1')+' · '+Object.entries(tuningSetup(tuning)).map(([k,v])=>TUNING_PARTS[k].name+': '+(v/100).toFixed(2)).join(' / ');try{await navigator.clipboard.writeText(text);message('Exact tuning positions copied.');}catch{message(text);}};
 $('tuning-reset').onclick=()=>{tuning=tuningSetup({});applyCustomization();};
 const studioToggle=$("studio-toggle");
-function syncEngine(){for(const [key,el] of Object.entries(tuningControls))el.value=tuning[key];for(const [k,el] of Object.entries(engineControls))el.value=engineMods[k];const pct=Math.round(engineMultiplier(engineMods)*100);$("engine-power").textContent=(pct===100?"Stock · ":"Tuned · ")+pct+"%";}
+function syncEngine(){for(const [key,el] of Object.entries(tuningControls)){el.value=tuning[key];$('tuning-value-'+key).textContent=(tuning[key]/100).toFixed(2)+' / 100';}for(const [k,el] of Object.entries(engineControls))el.value=engineMods[k];const pct=Math.round(engineMultiplier(engineMods)*100);$("engine-power").textContent=(pct===100?"Stock · ":"Tuned · ")+pct+"%";}
 for(const [k,el] of Object.entries(engineControls))el.addEventListener("change",()=>{engineMods=engineSetup({...engineMods,[k]:el.value});applyCustomization();});
 $("engine-reset").addEventListener("click",()=>{engineMods=engineSetup({});applyCustomization();});
 function rimThumbnail(id){

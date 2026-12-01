@@ -1,4 +1,4 @@
-import {tuningSetup,tunedDrivetrain,deliveryFactor} from './raceTuning.js';
+import {tuningAxis,tuningSetup,tunedDrivetrain,deliveryFactor} from './raceTuning.js';
 import {newRaceStats,observeRaceStep} from './raceStats.js';
 import { tyreFeedback,applyTyreFeedback,DEFAULT_TRACTION } from "./tyreFeedback.js";
 // Scrapline tuned arcade physics: SI units (metres, seconds, m/s), no fake progress.
@@ -45,7 +45,7 @@ export function beginLaunch(v, kind, traction=DEFAULT_TRACTION,reaction=0) {
   v.launchKind=kind;
   const effect=tyreFeedback(kind,v.power,1,traction);applyTyreFeedback(v,effect);
   v.spinLeft=kind==="spin"||kind==="late"?effect.spin:0;
-  v.spinLeft*=v.setup?.tyres==='soft'?.75:v.setup?.tyres==='firm'?1.25:1;
+  v.spinLeft*=1+.25*tuningAxis(v.setup,'tyres');
   v.launchBoost=kind==="perfect"?1.15:0;
   v.shiftPenalty=kind==="bog"?.5:kind==="late"?.26:0;
 }
@@ -62,7 +62,7 @@ export function shift(v, manual=false, perfectMin=PERFECT_SHIFT_MIN, perfectMax=
     else if(rpm>t.lateRpm){quality="late";v.shiftPenalty=.35;}
     else v.shiftPenalty=.15;
   } else v.shiftPenalty=.08;
-  const clean=quality==='perfect'||!manual;v.shiftPenalty*=v.setup?.clutch==='quick'?(clean?.75:quality==='normal'?.9:1.3):v.setup?.clutch==='gentle'?(clean?1.25:quality==='normal'?1.1:.7):1;
+  const clean=quality==='perfect'||!manual;v.shiftPenalty*=1+tuningAxis(v.setup,'clutch')*(clean?-.25:quality==='normal'?-.1:.3);
   if(v.stats&&!v.stats.finished&&v.stats.shifts.length<10)v.stats.shifts.push({from:v.gear,to:v.gear+1,rpm,time:v.stats.time,quality,auto:!manual});
   v.shiftFromRpm=v.rpm;v.shiftBlend=t.shiftSeconds;
   v.gear++;
@@ -95,7 +95,7 @@ export function advanceVehicle(v, dt, throttle, auto=false) {
   // high-speed drag coefficient so later gears can reach their shift bands.
   const dragCoefficient=.00035+.00225*Math.exp(-Math.max(0,v.speed-25)/8);
   const aero=dragCoefficient*v.speed*v.speed;
-  const decel=(throttle>0?0.17:1.65)+(v.setup?.tyres==='soft'?.15:v.setup?.tyres==='firm'?-.07:0);
+  const decel=(throttle>0?0.17:1.65)+(tuningAxis(v.setup,'tyres')*(tuningAxis(v.setup,'tyres')<0?-.15:-.07));
   v.speed=clamp(v.speed+(acceleration-aero-decel)*dt,0,t.maxSpeed/3.6);
   v.distance+=v.speed*dt;
   v.spinLeft=Math.max(0,v.spinLeft-dt);

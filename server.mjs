@@ -1,6 +1,7 @@
 import {liveryRoute} from './multiplayer/liveries.js';
 import {Server} from '@colyseus/core';
 import {WebSocketTransport} from '@colyseus/ws-transport';
+import {OnlineRoom} from './multiplayer/OnlineRoom.js';
 import {FriendRoom} from './multiplayer/FriendRoom.js';
 import {requestGuard,sameOrigin} from './multiplayer/security.js';
 import { createReadStream, existsSync, statSync, readFileSync } from "node:fs";
@@ -31,7 +32,7 @@ async function serve(req,res) {
 export async function startServer({listenPort=port,hostname='0.0.0.0',signals=true}={}){
  const transport=new WebSocketTransport({maxPayload:2048,pingInterval:3000,pingMaxRetries:3,verifyClient:info=>sameOrigin(info.req)});
  const gameServer=new Server({transport,greet:false,gracefullyShutdown:signals,express:app=>{app.get('/',serve);app.use(serve);}});
- gameServer.define('friend',FriendRoom);await gameServer.listen(listenPort,hostname);
+ gameServer.define('friend',FriendRoom);gameServer.define('online',OnlineRoom);await gameServer.listen(listenPort,hostname);
  const http=transport.server,handlers=http.listeners('request'),guard=requestGuard();http.removeAllListeners('request');
  http.on('request',(req,res)=>{if(guard(req,res))for(const h of handlers)h(req,res);});
  return {gameServer,http,port:http.address().port};
