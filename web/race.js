@@ -15,7 +15,7 @@ import { decorateTrack3D, buildStripBuildings } from "./world.js";
 import { QUARTER_MILE, LONG_RACE, raceDistance, PERFECT_SHIFT_MIN, PERFECT_SHIFT_MAX, newVehicle, beginLaunch, shift, advanceVehicle, advanceFreeRev, launchQuality, pedalThrottle, tuneVehicle, brakeRunout, advanceSteering } from "./racePhysics.js";
 import {stageFrontBumper,placeOnStrip} from './startGrid.js';
 import { launchLampState,launchBulbs } from "./launchLights.js";
-import { spinWheel,groundVehicle } from "./carDetails.js";
+import { spinWheel,groundVehicle,prepareFrontSteering,setFrontSteering,burnoutCountersteer } from "./carDetails.js";
 import { RaceClock } from "./raceClock.js";
 import { batchStaticScenery } from "./staticBatching.js";
 import { vehicleProfile,canAutoShift,readGearbox } from "./vehicles.js";
@@ -355,6 +355,7 @@ export class DragRace {
     shadow.position.y=.054-car.position.y;
     stageFrontBumper(car,pivot);
     prepareBodyMotion(car,pivot);
+    prepareFrontSteering(car,this.findWheels(car));
     return car;
   }
   findWheels(vehicle){
@@ -555,6 +556,8 @@ export class DragRace {
     this.player.position.x=-2.85+(warming?p.stagingLateral||0:p.lateral||0);this.aiCar.position.x=2.85+(warming?a.stagingLateral||0:a.lateral||0);
     if(this.player.rotation)this.player.rotation.y=warming?p.stagingYaw||0:0;
     if(this.aiCar.rotation)this.aiCar.rotation.y=warming?a.stagingYaw||0:0;
+    setFrontSteering(this.player,warming?burnoutCountersteer(p.stagingYaw):0);
+    setFrontSteering(this.aiCar,warming?burnoutCountersteer(a.stagingYaw):0);
     placeOnStrip(this.player,p.distance+(this.phase==='warmup'?p.stagingOffset||0:0));placeOnStrip(this.aiCar,a.distance+(this.phase==='warmup'?a.stagingOffset||0:0));
     this.ui.signal.hidden=this.phase==='warmup'||this.phase==='countdown'||!p.started;
 
