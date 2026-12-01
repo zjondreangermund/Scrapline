@@ -15,7 +15,7 @@ export class RaceAudio {
       this.ownerChannel.onmessage=e=>{if(e.data?.type==='claim')this.setPageActive(false);};
     }
   }
-  setProfile(profile){this.stopEngineStart();
+  setProfile(profile){this.stopEngineStart();this.stopBurnout();
     if(this.profile===profile)return;
     this.clearEngine();this.profile=profile;this.sample=null;this.sampleLoading=null;this.shiftState=null;this.launchTone=null;
     if(this.ctx)this.loadSample();
@@ -96,7 +96,7 @@ export class RaceAudio {
     const buffer=this.ctx.createBuffer(1,pcm.length,this.ctx.sampleRate);buffer.getChannelData(0).set(pcm);const source=this.ctx.createBufferSource();source.buffer=buffer;source.connect(this.ctx.destination);this.startSource=source;this.engineStartUntil=this.ctx.currentTime+buffer.duration;source.onended=()=>{source.disconnect();if(this.startSource===source)this.startSource=null;};source.start();
   }
   stopEngineStart(){if(this.startSource){try{this.startSource.stop();}catch{}this.startSource.disconnect();this.startSource=null;}this.engineStartUntil=0;}
-  beginStaging(){this.launchTone=null;this.shiftState=null;this.shiftUntil=0;}
+  beginStaging(){this.stopBurnout();this.launchTone=null;this.shiftState=null;this.shiftUntil=0;}
   lockLaunchTone(rpm,throttle){
     const layers=this.profile?.steady?[this.profile.steady]:this.profile?.layers||this.engineVoices;
     if(!layers.length)return;
@@ -224,6 +224,43 @@ export class RaceAudio {
     }
     return buffer;
   }
+  // One continuous, seam-blended friction texture. No repeated skid attacks.
+  burnoutTexture(){
+    if(this.burnoutBuffer)return this.burnoutBuffer;
+    const ctx=this.ctx,sr=ctx.sampleRate,n=Math.ceil(sr*12),seam=Math.ceil(sr*.08);
+    const buffer=ctx.createBuffer(1,n,sr),data=buffer.getChannelData(0);
+    let seed=95137,fast=0,slow=0;
+    const noise=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;const x=seed/2147483648-1;fast+=.38*(x-fast);slow+=.036*(fast-slow);return (fast-slow)*.85+slow*.30;};
+    for(let i=0;i<n;i++)data[i]=noise();
+    for(let i=0;i<seam;i++){const mix=i/seam;data[i]=noise()*(1-mix)+data[i]*mix;}
+    this.burnoutBuffer=buffer;return buffer;
+  }
+  updateBurnout(vehicle,active){
+    const ctx=this.ctx;
+    if(!ctx||!this.pageActive||this.muted||!active){this.stopBurnout();return;}
+    const spin=Math.max(0,Math.min(1,(vehicle?.burnoutSpin||0)/55)),smoke=Math.max(0,Math.min(1,vehicle?.smokeLevel||0));
+    const now=ctx.currentTime,slip=vehicle?.tyreSpinLeft>0?Math.max(0,Math.min(1,spin*.7+smoke*.3)):0;
+    if(!this.burnoutVoice&&slip>.01){
+      const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+      source.buffer=this.burnoutTexture();source.loop=true;source.playbackRate.value=1;
+      filter.type='bandpass';filter.frequency.value=1000;filter.Q.value=.62;gain.gain.value=0;
+      source.connect(filter);filter.connect(gain);gain.connect(ctx.destination);source.start(now);
+      const voice={source,filter,gain};this.burnoutVoice=voice;
+      source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();};
+    }
+    const voice=this.burnoutVoice;if(!voice)return;
+    const clutch=shiftEnvelope(now,this.shiftState).torque;
+    // Keep the same source running through shifts: smoothly unload tyre pressure,
+    // lower the friction pitch with falling wheel speed, and recover on engagement.
+    voice.filter.frequency.setTargetAtTime(620+spin*1080,now,.055);
+    voice.gain.gain.setTargetAtTime(slip*.24*(.22+.78*clutch),now,slip>.01?.045:.065);
+  }
+  stopBurnout(){
+    const voice=this.burnoutVoice;if(!voice)return;
+    this.burnoutVoice=null;const now=this.ctx?.currentTime||0;
+    voice.gain.gain.cancelScheduledValues(now);voice.gain.gain.setTargetAtTime(0,now,.025);
+    try{voice.source.stop(now+.13);}catch{}
+  }
   tyreSqueal(effect){
     if(!effect||!this.ctx||this.muted)return;
     const ctx=this.ctx,start=ctx.currentTime,duration=Math.max(.04,Math.min(1.3,effect.duration));
@@ -239,7 +276,7 @@ export class RaceAudio {
     source.onended=()=>{this.tyreVoices.delete(voice);source.disconnect();gain.disconnect();};
     source.start(start,.12);source.stop(start+duration+.01);
   }
-  stop(){this.stopEngineStart();
+  stop(){this.stopEngineStart();this.stopBurnout();
     this.stopShiftClicks();
     this.tick(1100,0,false);const now=this.ctx?.currentTime||0;
     for(const voice of this.tyreVoices){
