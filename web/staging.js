@@ -41,7 +41,7 @@ export function advanceWarmup(v,dt,throttle,burnout=false,traction){
  const yawLimit=axle==='rear'?.22:axle==='front'?.085:0;
  const sideLimit=axle==='rear'?.42:axle==='front'?.22:0;
  const split=v.gripMode==='open'?1:0;
- const targetYaw=direction*yawLimit*amplitude*split,targetSide=awd?0:(v.gripLane||0)+direction*sideLimit*amplitude*split*(axle==='rear'?-1:1);
+ const targetYaw=direction*yawLimit*amplitude*split,targetSide=awd||!burnout?0:(v.gripLane||0)+direction*sideLimit*amplitude*split*(axle==='rear'?-1:1);
  v.stagingYaw=(v.stagingYaw||0)+(targetYaw-(v.stagingYaw||0))*(1-Math.exp(-dt*3.8));
  v.stagingLateral=clamp((v.stagingLateral||0)+(targetSide-(v.stagingLateral||0))*(1-Math.exp(-dt*3.2)),-.55,.55);
  const offset=clamp(v.stagingOffset||0,0,STAGING_MAX_METRES);
