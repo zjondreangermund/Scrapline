@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=5">
   <meta name="theme-color" content="#091018"><meta name="description" content="Scrapline - mobile 3D garage study for a customizable Volkswagen-inspired drag racer">
   <title>Scrapline | Mobile Garage</title>
-  <link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./style.css?v=063">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./style.css?v=064">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -14,7 +14,7 @@
     <header class="top">
       <div class="brand"><span class="brand-icon">S<span class="brand-bar">/</span></span><span><b>SCRAPLINE</b><small>BUILT AFTER DARK</small></span></div>
       <button id="fullscreen-garage" class="fullscreen-toggle" type="button" aria-pressed="false">⛶ FULLSCREEN</button><button id="landscape-start" type="button" aria-label="Enter landscape full screen">LANDSCAPE ↔</button>
-      <div class="build-tag"><span class="live-dot"></span>PLAYABLE BUILD <span class="build-version">• ALPHA 0.63</span></div>
+      <div class="build-tag"><span class="live-dot"></span>PLAYABLE BUILD <span class="build-version">• ALPHA 0.64</span></div>
     </header>
     <div id="garage-ui"><div class="car-label"><span class="eyebrow">THE GARAGE / 001</span><h1 id="car-heading">GOLF <em>MK1</em></h1><p id="model-tag">Loading 3D model…</p><div id="vehicle-picker" class="vehicle-picker" role="group" aria-label="Choose your car"></div></div>
 
@@ -68,6 +68,7 @@
         <button id="lighting-mode" class="camera-mode" type="button">LIGHT: AUTO</button><button id="camera-lock" aria-pressed="false" class="camera-mode" type="button">LOCK CAMERA</button>
       </div>
       <div id="launch-robot" class="launch-robot" role="status" aria-label="First yellow: stage" data-state="yellow1"><i class="robot-yellow1"></i><i class="robot-yellow2"></i><i class="robot-green"></i></div>
+      <div id="finish-replay-label" class="finish-replay-label" role="status" hidden><span>REPLAY</span><strong id="finish-replay-winner"></strong></div>
       <div class="race-signal" id="race-signal" data-signal="staging">STAGING</div>
       <div class="race-bottom"><div class="race-progress"><div class="progress-head"><span data-player-car>GOLF MK1</span><span><span id="distance-value">0</span> / <span id="race-distance-total">402</span> M</span></div><div class="progress-bar"><div id="player-progress"></div></div><div class="progress-head opponent-label"><span data-opponent-name>AI CHALLENGER</span><span>OPPONENT</span></div><div class="progress-bar ai-progress"><div id="opponent-progress"></div></div></div>
       <div class="instrument-cluster" aria-label="Vehicle instruments">      <div class="tach-ui" aria-label="Tachometer with perfect-shift zone">
@@ -121,5 +122,5 @@
   <p class="asset-credit"><a id="asset-model-link" href="https://sketchfab.com/3d-models/volkswagen-golf-mk1-tuning-191d4905f1274cee8539a39a0a672fd9" target="_blank" rel="noopener">Golf Mk1 by Black Snow</a> · <a id="asset-license-link" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · optimized for Scrapline</p>
 </main>
   <script src="/vendor/colyseus.js?v=0.18.10"></script>
-  <script type="module" src="./app.js?v=063"></script>
+  <script type="module" src="./app.js?v=064"></script>
 </body></html>
