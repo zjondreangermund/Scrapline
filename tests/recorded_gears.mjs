@@ -16,7 +16,7 @@ for(const id of ['golf-mk1','bmw-m4-f82']){
 }
 // Exercise the actual shared controller and controls without a browser/audio device.
 const elements=new Map();function el(id){if(!elements.has(id))elements.set(id,{value:850,textContent:'',disabled:true,handlers:{},attrs:{},append(){},setAttribute(k,v){this.attrs[k]=v},addEventListener(k,v){this.handlers[k]=v},setPointerCapture(){}});return elements.get(id);}
-globalThis.document={body:{dataset:{mode:'recorded'}},getElementById:el,createElement:()=>({}),addEventListener(){}};
+globalThis.document={body:{dataset:{mode:'recorded'}},getElementById:el,createElement:()=>({append(){}}),addEventListener(){}};
 globalThis.window={addEventListener(){}};let frame;globalThis.requestAnimationFrame=f=>{frame=f};
 await import('../web/soundCheck.js');let now=performance.now();const step=seconds=>{for(let i=0;i<seconds*120;i++)frame(now+=1000/120);};
 for(const [id,limit,count] of [['golf-mk1','6,500',5],['bmw-m4-f82','7,600',6]]){

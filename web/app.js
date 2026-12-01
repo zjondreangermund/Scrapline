@@ -1,3 +1,4 @@
+import {manufacturerGroups} from './manufacturers.js';
 import {TUNING_PARTS,tuningSetup} from './raceTuning.js';
 import {disposeCar} from './carResources.js';
 import {workshopZoom,fitZoom} from './workshopCamera.js';
@@ -127,6 +128,11 @@ function init() {
   race = new DragRace({scene,camera,controls,getCar:()=>currentCar,garageObjects,onNotice:message});
   if(globalThis.Colyseus?.Client)friends=new FriendRaces(race,{getPresence:()=>({car:currentCar?.userData.vehicleId||'golf-mk1',busy:race.phase!=='garage'}),getSelection:async()=>{if(!currentCar)throw Error('Wait for your car to load.');return {liveryId:await studio.shareForRace(),car:currentCar.userData.vehicleId||'golf-mk1',paint:paintColor,wheelDark,rimStyle:rimStyle,bonnetStyle:hoodChoice,interiorStyle:trimChoice,modular,engineMods,tuning,fourLights,gearbox:readGearbox(vehicleProfile(currentCar.userData.vehicleId||'golf-mk1'),localStorage)};},loadCar:loadFriendCar,disposeCar});
   else $('friend-open').addEventListener('click',()=>message('Friend racing could not load. Refresh to try again.'));
+  $('warmup-ready').addEventListener('click',()=>race.readyToRace());
+  $('warmup-gear').addEventListener('click',()=>race.shiftGear());
+  const burnout=$('warmup-burnout');burnout.addEventListener('pointerdown',e=>{e.preventDefault();burnout.setPointerCapture(e.pointerId);race.warmingBurnout=true;burnout.setAttribute('aria-pressed','true');race.onThrottleInput?.();});
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])burnout.addEventListener(type,()=>{race.warmingBurnout=false;burnout.setAttribute('aria-pressed','false');race.onThrottleInput?.();});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){race.warmingBurnout=false;burnout.setAttribute('aria-pressed','false');}});
   const resize = () => {
     if (!renderer) return;
     const w = Math.max(1, container.clientWidth), h = Math.max(1, container.clientHeight);
@@ -232,7 +238,7 @@ async function setModel(model,title,custom) {
   $('asset-model-link').textContent=(entry?.title||'Golf model')+' by '+(entry?.author||'Black Snow');
   $('asset-license-link').href=entry?.licenseUrl||'https://creativecommons.org/licenses/by/4.0/';
   $('asset-license-link').textContent=(entry?.license||'CC BY 4.0')+(entry?.nonCommercial?' · non-commercial model':'');
-  document.querySelectorAll('[data-vehicle]').forEach(b=>{const chosen=!custom&&b.dataset.vehicle===profile.id;b.setAttribute('aria-pressed',String(chosen));});
+  document.querySelectorAll('[data-vehicle]').forEach(b=>{const chosen=!custom&&b.dataset.vehicle===profile.id;b.setAttribute('aria-pressed',String(chosen));if(chosen){const group=b.closest('details');if(group)group.open=true;}});
   updateGearbox();
   setupParts();
   rimSelect.disabled=!supportsRims(currentCar);if(rimSelect.disabled)rimStyle="original";
@@ -393,9 +399,10 @@ async function selectVehicle(id){
     localStorage.setItem('scrapline-model-choice','default');localStorage.setItem('scrapline-selected-vehicle',entry.id);
   }catch(error){if(request===selectionRequest){clearLoading();message('Could not load '+entry.title+'. Try again.');}throw error;}
 }
-for(const entry of VEHICLE_CATALOG){
-  const button=document.createElement('button');button.type='button';button.dataset.vehicle=entry.id;button.textContent=entry.title;
-  button.setAttribute('aria-pressed','false');button.addEventListener('click',()=>selectVehicle(entry.id).catch(console.warn));$('vehicle-picker').appendChild(button);
+for(const [make,cars] of manufacturerGroups(VEHICLE_CATALOG)){
+ const group=document.createElement('details');group.className='manufacturer-group';group.open=make==='Volkswagen';const title=document.createElement('summary');title.textContent=make+' · '+cars.length;const list=document.createElement('div');list.className='manufacturer-cars';
+ for(const entry of cars){const button=document.createElement('button');button.type='button';button.dataset.vehicle=entry.id;button.textContent=entry.title;button.setAttribute('aria-pressed','false');button.addEventListener('click',()=>selectVehicle(entry.id).catch(console.warn));list.append(button);}
+ group.append(title,list);$('vehicle-picker').append(group);
 }
 $("use-default-model").addEventListener("click",()=>selectVehicle('golf-mk1').catch(console.warn));
 async function run() {

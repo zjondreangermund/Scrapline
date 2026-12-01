@@ -1,3 +1,4 @@
+import {manufacturerGroups} from './manufacturers.js';
 import {previewShift,advancePreviewRpm} from './recordedDrive.js';
 import {RECORDED_BANKS} from './recordedBanks.js';
 import {RaceAudio} from './raceAudio.js';
@@ -8,7 +9,7 @@ function getProfile(id='golf-mk1'){const p=vehicleProfile(id);return recorded?{.
 function maxRpm(){return recorded?profile.tach.redline:profile.audio.limiter||profile.drivetrain?.limiter||profile.tach.redline;}
 function readyText(){return recorded?'Recorded engine ready. Hold to rev.':audio.synthNode?'Engine ready. Hold to rev.':'Compatibility sound active on this browser.';}
 let profile=getProfile(),rpm=850,target=850,gear=1,running=false,holding=false,previous=performance.now(),selection=0,shiftLeft=0;
-for(const car of VEHICLE_CATALOG.filter(c=>!recorded||RECORDED_BANKS[c.id])){const option=document.createElement('option');option.value=car.id;option.textContent=car.title;$('car').append(option);}
+for(const [make,cars] of manufacturerGroups(VEHICLE_CATALOG.filter(c=>!recorded||RECORDED_BANKS[c.id]))){const group=document.createElement('optgroup');group.label=make;for(const car of cars){const option=document.createElement('option');option.value=car.id;option.textContent=car.title;group.append(option);}$('car').append(group);}
 const requested=new URLSearchParams(window.location?.search||'').get('car');if(requested&&Array.from($('car').options).some(o=>o.value===requested)){profile=getProfile(requested);$('car').value=requested;}
 function showProfile(){const c=vehicleProfile(profile.id).audio.synthesis;const layout=c.rotors?c.rotors+' ROTORS':c.cylinders+' CYLINDERS';$('layout').textContent=(profile.id==='bmw-m3-e30'&&!recorded?'APPROVED CUSTOM E30 TONE':(recorded?'REAL RECORDING · ':profile.audio.forcedInduction?'TURBO · ':'NATURALLY ASPIRATED · ')+layout);$('target').max=maxRpm();$('target').value=850;$('full-revs')?.setAttribute('aria-pressed','false');$('gear').textContent=gear;}
 function enableControls(enabled){for(const id of ['rev','shift','full-revs']){const button=$(id);if(button)button.disabled=!enabled;}}

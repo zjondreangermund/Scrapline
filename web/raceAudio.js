@@ -1,3 +1,4 @@
+import {engineStartPcm} from './engineStart.js';
 import {limiterIgnition} from './engineSoundVoices.js';
 import {driveShift} from './driveShift.js';
 import {shiftEffectPcm} from './gearClick.js';
@@ -14,7 +15,7 @@ export class RaceAudio {
       this.ownerChannel.onmessage=e=>{if(e.data?.type==='claim')this.setPageActive(false);};
     }
   }
-  setProfile(profile){
+  setProfile(profile){this.stopEngineStart();
     if(this.profile===profile)return;
     this.clearEngine();this.profile=profile;this.sample=null;this.sampleLoading=null;this.shiftState=null;this.launchTone=null;
     if(this.ctx)this.loadSample();
@@ -89,6 +90,12 @@ export class RaceAudio {
     }
     this.sample=this.engineVoices[0]?.buffer;this.sampleSource=this.engineVoices[0]?.source;this.sampleGain=this.engineVoices[0]?.gain;
   }
+  startEngine(idle=900){
+    if(!this.ctx||this.muted||!this.pageActive)return;
+    this.stopEngineStart();const pcm=engineStartPcm(this.ctx.sampleRate,this.profile?.synthesis,idle);if(!pcm)return;
+    const buffer=this.ctx.createBuffer(1,pcm.length,this.ctx.sampleRate);buffer.getChannelData(0).set(pcm);const source=this.ctx.createBufferSource();source.buffer=buffer;source.connect(this.ctx.destination);this.startSource=source;this.engineStartUntil=this.ctx.currentTime+buffer.duration;source.onended=()=>{source.disconnect();if(this.startSource===source)this.startSource=null;};source.start();
+  }
+  stopEngineStart(){if(this.startSource){try{this.startSource.stop();}catch{}this.startSource.disconnect();this.startSource=null;}this.engineStartUntil=0;}
   beginStaging(){this.launchTone=null;this.shiftState=null;this.shiftUntil=0;}
   lockLaunchTone(rpm,throttle){
     const layers=this.profile?.steady?[this.profile.steady]:this.profile?.layers||this.engineVoices;
@@ -160,7 +167,7 @@ export class RaceAudio {
   }
   tick(rpm,throttle,active,speed=0){
     if(!this.ctx||!this.pageActive)return;
-    const now=this.ctx.currentTime,live=active&&!this.muted;
+    const now=this.ctx.currentTime,live=active&&!this.muted&&now>=(this.engineStartUntil||0);
     const shift=shiftEnvelope(now,this.shiftState),audibleRpm=shift.rpm??rpm;
     if(this.synthNode){
       const threaded=!!this.profile?.synthesis&&!this.profile?.recordedBank,torque=threaded?1:shift.torque;
@@ -232,7 +239,7 @@ export class RaceAudio {
     source.onended=()=>{this.tyreVoices.delete(voice);source.disconnect();gain.disconnect();};
     source.start(start,.12);source.stop(start+duration+.01);
   }
-  stop(){
+  stop(){this.stopEngineStart();
     this.stopShiftClicks();
     this.tick(1100,0,false);const now=this.ctx?.currentTime||0;
     for(const voice of this.tyreVoices){

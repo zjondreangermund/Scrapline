@@ -19,7 +19,7 @@ for(const {id} of VEHICLE_CATALOG){
   audio.tick(revs,throttle,true,30);assert.deepEqual(audio.engineVoices.map(v=>v.gain.gain.value),locked,'Launch/driving changed the selected engine recordings');assert.equal(audio.engineFilter.frequency.value,cutoff);
  }
  audio.tick(p.shift.min,1,true,40);assert.deepEqual(audio.engineVoices.map(v=>v.gain.gain.value),locked);assert.equal(audio.engineFilter.frequency.value,cutoff,'Full throttle changed the held staging tone');
- const pitch=audio.engineVoices.map(v=>v.source.playbackRate.value);audio.gearChange(p.shift.min,4300,p.factoryGearbox==='dsg');audio.ctx.currentTime+=.04;audio.tick(4300,1,true,40);
+ const pitch=audio.engineVoices.map(v=>v.source.playbackRate.value),afterShift=Math.min(4300,p.shift.min*.68);audio.gearChange(p.shift.min,afterShift,p.factoryGearbox==='dsg');audio.ctx.currentTime+=.04;audio.tick(afterShift,1,true,40);
  assert.deepEqual(audio.engineVoices.map(v=>v.gain.gain.value),locked);assert.ok(audio.engineBus.gain.value<.36);assert.ok(audio.engineVoices.some((v,i)=>v.source.playbackRate.value<pitch[i]));
  audio.beginStaging();assert.equal(audio.launchTone,null);audio.tick(1200,.2,true);assert.deepEqual(audio.engineVoices.map(v=>v.gain.gain.value),before,'Restart switched the steady recording');
  // Lock before decode completes too; source loading must not lose the selection.

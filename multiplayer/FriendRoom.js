@@ -10,6 +10,7 @@ export class FriendRoom extends Room{
   let code;do{code=String(randomInt(100000,1000000));}while(codes.has(code));codes.add(code);this.roomId=code;
   await this.setPrivate(true);this.inviteTokens=options.inviteTokens;if(this.inviteTokens){this.autoDispose=false;this.clock.setTimeout(()=>{if(!this.clients.length)this.disconnect();},45000);}this.createdAt=performance.now();this.lastTick=this.createdAt;this.sim=new RaceSimulation(options.distance);this.buckets=new Map();this.liveryPins=[];this.age=0;this.completedAt=null;this.lastBroadcast=0;this.nextBroadcast=0;
   this.onMessage('input',(client,m)=>{if(this.allow(client,'input',60))this.sim.input(client.sessionId,m);});
+  this.onMessage('warmup',client=>{if(this.allow(client,'control',4)){this.sim.warmup(client.sessionId);this.sendState();}});
   this.onMessage('ready',client=>{if(this.allow(client,'control',4)){this.sim.ready(client.sessionId);this.sendState();}});
   this.onMessage('resume',client=>{if(this.allow(client,'control',4)){this.sim.resume(client.sessionId);this.sendState();}});
   this.onMessage('sync',client=>{if(this.allow(client,'control',4))client.send('snapshot',this.sim.snapshot(this.roomId));});
@@ -22,7 +23,7 @@ export class FriendRoom extends Room{
    if(['countdown','running'].includes(this.sim.phase))for(const p of this.sim.players)if(p.connected&&!p.restoring&&this.sim.time-p.lastInput>2){p.restoring=true;p.restoreAt=this.age;p.throttle=0;this.sim.updatePause();}
    for(const event of this.sim.events.splice(0))this.broadcast('event',event);
    const active=['countdown','running'].includes(this.sim.phase)&&!this.sim.paused;
-   const interval=active?.05:1;if(this.broadcastInterval!==interval){this.broadcastInterval=interval;this.nextBroadcast=this.age;}if(this.age>=this.nextBroadcast){this.sendState();this.nextBroadcast=this.age+interval-(this.age%interval);}
+   const warming=this.sim.phase==='waiting'&&this.sim.players.some(p=>p.throttle>0||p.burnout);const interval=active?.05:warming?.1:1;if(this.broadcastInterval!==interval){this.broadcastInterval=interval;this.nextBroadcast=this.age;}if(this.age>=this.nextBroadcast){this.sendState();this.nextBroadcast=this.age+interval-(this.age%interval);}
    if(this.sim.phase==='complete')this.completedAt??=this.age;else this.completedAt=null;
    if(this.age>300&&this.sim.phase==='waiting'||this.completedAt!=null&&this.age-this.completedAt>120)this.disconnect();
    for(const p of this.sim.players)if(p.restoring&&p.connected&&this.age-(p.restoreAt??this.age)>30)this.sim.leave(p.id);

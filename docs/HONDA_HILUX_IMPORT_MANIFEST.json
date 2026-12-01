@@ -1,0 +1,116 @@
+[
+  {
+    "id": "honda-dc5",
+    "stem": "2001_honda_integra_type-r_dc5",
+    "length": 4.385,
+    "tyre": "^tire$",
+    "paint": "car_honda_integratyperNone1",
+    "rim": "material_4|material_1",
+    "meta": {
+      "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+      "license": "CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)",
+      "source": "https://sketchfab.com/3d-models/2001-honda-integra-type-r-dc5-0fea873aaf694d1b98c308b0becd51ce",
+      "title": "2001 Honda Integra Type-R (DC5)"
+    }
+  },
+  {
+    "id": "honda-ek9-2000",
+    "stem": "2000_honda_civic_type_r_ek9",
+    "length": 4.185,
+    "tyre": "Wheel1A",
+    "paint": "hM_CarPaint_Max1",
+    "rim": "hM_Rim",
+    "meta": {
+      "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+      "license": "CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)",
+      "source": "https://sketchfab.com/3d-models/2000-honda-civic-type-r-ek9-4012706636b843d49ad3974af8fba593",
+      "title": "2000 Honda Civic Type R EK9"
+    }
+  },
+  {
+    "id": "honda-civic-si-1999",
+    "stem": "1999_honda_civic_si",
+    "length": 4.45,
+    "tyre": "Wheel1A",
+    "paint": "^CarPaint$",
+    "rim": "^wheel$",
+    "meta": {
+      "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+      "license": "CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)",
+      "source": "https://sketchfab.com/3d-models/1999-honda-civic-si-ce29e75eb129406f874e0423ab8869c3",
+      "title": "1999 Honda Civic Si"
+    }
+  },
+  {
+    "id": "honda-ek9-1998",
+    "stem": "honda_civic_type_r_-98_free_asset",
+    "length": 4.18,
+    "tyre": "^Tire_MAT$",
+    "paint": "^Body_MAT$",
+    "rim": "^Silver_MAT$",
+    "meta": {
+      "author": "tiedtke (https://sketchfab.com/tiedtke)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/honda-civic-type-r-98-free-asset-b9604dd71c6546ec842702682019492a",
+      "title": "Honda Civic Type R -98 (Free Asset)"
+    }
+  },
+  {
+    "id": "honda-db8",
+    "stem": "honda_integra_type-r_db8_updated",
+    "length": 4.52,
+    "tyre": "^rubber$",
+    "paint": "^paint$",
+    "rim": "wheel_metal",
+    "meta": {
+      "author": "Lexyc16 (https://sketchfab.com/Lexyc16)",
+      "license": "CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)",
+      "source": "https://sketchfab.com/3d-models/honda-integra-type-r-db8-updated-c592bf582a1b430daaef753418fab22f",
+      "title": "Honda Integra Type-R DB8 [Updated]"
+    }
+  },
+  {
+    "id": "honda-s2000",
+    "stem": "2018_honda_s2000_pandem_widebody_kit",
+    "length": 4.135,
+    "tyre": "TireBlur",
+    "paint": "PaintTNR",
+    "rim": "rimColor|r_bad",
+    "meta": {
+      "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+      "license": "CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)",
+      "source": "https://sketchfab.com/3d-models/2018-honda-s2000-pandem-widebody-kit-af667ff977224cedaa4961571babe6fd",
+      "title": "2018 Honda S2000 Pandem Widebody Kit"
+    }
+  },
+  {
+    "id": "toyota-hilux-2022",
+    "stem": "2022_toyota_hilux",
+    "length": 5.325,
+    "tyre": "^wheel_rf.5$",
+    "paint": "^primary$",
+    "rim": "^wheel_rf.0$",
+    "meta": {
+      "author": "BHP3D (https://sketchfab.com/BHP3D)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/2022-toyota-hilux-82bd37c5065040098fb0b86e07fcb959",
+      "title": "2022 Toyota Hilux"
+    },
+    "wheelObjects": "^wheel_rf",
+    "reverse": true
+  },
+  {
+    "id": "honda-fk8-2018",
+    "stem": "2018_honda_civic_type_r",
+    "length": 4.557,
+    "tyre": "Wheel1A",
+    "paint": "Paint_Material|RED_PAINT",
+    "rim": "Coloured_Material",
+    "meta": {
+      "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+      "license": "CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)",
+      "source": "https://sketchfab.com/3d-models/2018-honda-civic-type-r-c312252877204a44999bf084d1e19118",
+      "title": "2018 Honda Civic Type R"
+    }
+  }
+]
