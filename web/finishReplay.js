@@ -1,4 +1,14 @@
 // Small, bounded client-only history. Official race time is never slowed.
+export const FINISH_REPLAY_RATE=.175;
+// Use the official result, not the sampled camera poses, to select the winner.
+// The recorded crossing only determines when the label appears.
+export function replayWinnerLabel(frame,distance,winner){
+ if(!frame||!winner)return '';
+ if(winner==='p'&&frame.p.distance>=distance)return 'YOU WIN';
+ if(winner==='a'&&frame.a.distance>=distance)return 'OPPONENT WINS';
+ if(winner==='draw'&&Math.min(frame.p.distance,frame.a.distance)>=distance)return 'DRAW';
+ return '';
+}
 export class FinishReplay {
  constructor(distance){this.distance=distance;this.history=[];this.frames=null;this.time=0;this.captureEnd=Infinity;this.played=false;this.cursor=0;this.lastSample=-Infinity;}
  record(dt,p,a){
@@ -19,7 +29,7 @@ export class FinishReplay {
   this.played=true;this.cursor=this.frames[0].t;return true;
  }
  sample(dt){
-  this.cursor+=Math.max(0,Math.min(.1,dt))*.35;
+  this.cursor+=Math.max(0,Math.min(.1,dt))*FINISH_REPLAY_RATE;
   const last=this.frames.at(-1);if(this.cursor>=last.t)return null;
   let i=1;while(i<this.frames.length-1&&this.frames[i].t<this.cursor)i++;
   const a=this.frames[i-1],b=this.frames[i],u=Math.max(0,Math.min(1,(this.cursor-a.t)/(b.t-a.t||1)));
