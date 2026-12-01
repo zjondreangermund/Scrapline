@@ -1,3 +1,5 @@
+import {SEVEN_CAR_VOICES} from './sevenCarSounds.js';
+import {SEVEN_CAR_FLEET} from './sevenCarFleet.js';
 import {COMBUSTION_PROFILES} from './combustionProfiles.js';
 const inline=n=>Array(n).fill(0),v8=[0,1,0,1,1,0,1,0],sixBanks=[0,1,0,1,0,1];
 const voice=(label,cylinders,banks,displacement,exhaust,intake,pulse,rasp,boost=false,extra={})=>({label,engine:'performance',boost,config:{cylinders,banks,displacement,exhaust,intake,pulse,rasp,turbo:0,...extra},limiter:12000,gears:6});
@@ -41,3 +43,6 @@ export const FLEET_SOUND_IDS={
 };
 
 for(const [id,body] of Object.entries(exhaustBodies))Object.assign(ADDITIONAL_VOICES[id].config,body);
+
+Object.assign(ADDITIONAL_VOICES,SEVEN_CAR_VOICES);
+for(const car of SEVEN_CAR_FLEET)FLEET_SOUND_IDS[car.id]=car.soundVoice;
