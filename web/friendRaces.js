@@ -1,3 +1,4 @@
+import {OnlineRacers} from './onlineRacers.js';
 import {tuningKey} from './raceTuning.js';
 import {renderTimeSlip} from './raceStats.js';
 import {enginePower,engineSetup,engineBuildKey} from './engineUpgrades.js';
@@ -10,7 +11,7 @@ import {drivingAudioProfile} from './drivingAudio.js';
 import {newVehicle,raceDistance,LONG_RACE} from './racePhysics.js';
 const $=id=>document.getElementById(id);
 export class FriendRaces{
- constructor(race,{getSelection,loadCar,disposeCar=()=>{}}){
+ constructor(race,{getSelection,getPresence=null,loadCar,disposeCar=()=>{}}){
   Object.assign(this,{race,getSelection,loadCar,disposeCar,assets:[],active:false,preparing:false,prepareFailed:false,restored:false,latest:null,previous:null,receivedAt:0,lastInput:0,lastRace:-1,ended:false,generation:0});
   this.session=new FriendSession({Client:globalThis.Colyseus.Client,endpoint:location.origin,storage:sessionStorage,onSnapshot:s=>this.receive(s),onEvent:e=>this.event(e),onStatus:t=>this.status(t),onClosed:()=>{this.leaveAndExit();this.race.notice?.('Friend room closed. Create or join a new one.');}});
   this.original={};for(const key of ['enter','exit','tick','shiftGear','presentRivalAudio'])this.original[key]=race[key].bind(race);
@@ -24,6 +25,7 @@ export class FriendRaces{
   $('friend-create').addEventListener('click',()=>this.connect('create'));$('friend-join').addEventListener('click',()=>this.connect('join'));
   $('friend-ready').addEventListener('click',()=>{race.audio.unlock();this.session.ready();});$('friend-leave').addEventListener('click',()=>this.leaveAndExit());
   $('friend-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(this.session.room?.roomId||'');this.status('Room code copied.');}catch{this.status('Share the six-digit code shown above.');}});
+  this.online=getPresence?new OnlineRacers(this,getPresence):null;
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&this.active){this.clearPedal();this.session.input(0);}else if(this.active)this.session.room?.send('sync');});
  }
  status(text){$('friend-status').textContent=text;if(this.active)$('friend-network').textContent=text;}

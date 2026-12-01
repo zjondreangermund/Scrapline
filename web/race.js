@@ -254,7 +254,7 @@ export class DragRace {
     return p.length===2?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):0;
   }
   getBest(){try{return Number(localStorage.getItem(this.bestKey()))||0}catch{return 0}}
-  bestKey(){const key=this.raceDistance===LONG_RACE?'scrapline-best-800m':'scrapline-best-quarter-mile';const carKey=this.profile.id==='golf-mk1'?key:key+'-'+this.profile.id,build=engineBuildKey(this.engineMods)+(tuningKey(this.tuning)==='balanced-balanced-balanced-balanced'?'':'-'+tuningKey(this.tuning));return build==='stock'?carKey:carKey+'-'+build;}
+  bestKey(){const key=this.raceDistance===LONG_RACE?'scrapline-best-800m':'scrapline-best-quarter-mile';const carKey=this.profile.id==='golf-mk1'?key:key+'-'+this.profile.id,build=engineBuildKey(this.engineMods)+(tuningKey(this.tuning)===tuningKey({})?'':'-'+tuningKey(this.tuning));return build==='stock'?carKey:carKey+'-'+build;}
   selectDistance(value){this.raceDistance=raceDistance(value);if(this.finishGate)this.finishGate.position.z=4-this.raceDistance*METERS_TO_WORLD;const label=this.raceDistance===LONG_RACE?'800 M':'¼ MILE';for(const id of ['race-distance-title','best-distance-label']){const el=document.getElementById(id);if(el)el.textContent=label;}const total=document.getElementById('race-distance-total');if(total)total.textContent=String(Math.round(this.raceDistance));}
   renderBest(){this.ui.best.textContent=this.best?this.best.toFixed(2)+"s":"--.--"}
   saveBest(time) {
