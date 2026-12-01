@@ -1,0 +1,100 @@
+[
+  {
+    "id": "golf-r-2025",
+    "stem": "2025_volkswagen_golf_r",
+    "length": 4.29,
+    "tyre": "^tire$",
+    "paint": "CarPaint",
+    "rim": "rim",
+    "meta": {
+      "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+      "license": "CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)",
+      "source": "https://sketchfab.com/3d-models/2025-volkswagen-golf-r-d1a0e38cbb2b4cb3b0da13c2ccdcf730",
+      "title": "2025 Volkswagen Golf R"
+    }
+  },
+  {
+    "id": "golf-gti-mk2",
+    "stem": "1992_volkswagen_golf_gti_mk2",
+    "length": 3.99,
+    "tyre": "^tire$",
+    "paint": "carpaint",
+    "rim": "rim",
+    "meta": {
+      "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+      "license": "CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)",
+      "source": "https://sketchfab.com/3d-models/1992-volkswagen-golf-gti-mk2-1fb8f26b105445fbaa98ca2577f7067e",
+      "title": "1992 Volkswagen Golf GTI Mk2"
+    }
+  },
+  {
+    "id": "golf-clubsport-mk7",
+    "stem": "2016_volkswagen_golf_gti_clubsport_mk7",
+    "length": 4.27,
+    "tyre": "Wheel1A",
+    "paint": "CaarPaaint|CarPaint",
+    "rim": "rim",
+    "meta": {
+      "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+      "license": "CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)",
+      "source": "https://sketchfab.com/3d-models/2016-volkswagen-golf-gti-clubsport-mk7-492301d401ea4fb7bb1cb63e980051d0",
+      "title": "2016 Volkswagen Golf GTI Clubsport Mk7"
+    }
+  },
+  {
+    "id": "camaro-ss-1967",
+    "stem": "1967_chevrolet_camaro_ss_drag_car_free",
+    "length": 4.69,
+    "tyre": "^Material.073_0$",
+    "paint": "^Material.017$",
+    "rim": "^Material.055$",
+    "meta": {
+      "author": "DerpDude (https://sketchfab.com/mansoorsajidp)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/1967-chevrolet-camaro-ss-drag-car-free-2695389f724345cd904ce18d2af1d919",
+      "title": "1967 Chevrolet Camaro SS Drag Car [FREE]"
+    }
+  },
+  {
+    "id": "golf-gti-mk1-1976",
+    "stem": "1976_volkswagen_golf_gti_mk1",
+    "length": 3.71,
+    "tyre": "^tire$",
+    "paint": "^vM_CarPaint_Max1$",
+    "rim": "Rim",
+    "meta": {
+      "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+      "license": "CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)",
+      "source": "https://sketchfab.com/3d-models/1976-volkswagen-golf-gti-mk1-1fc46cb37bd748e3bb9355fcedaf3817",
+      "title": "1976 Volkswagen Golf GTI Mk1"
+    }
+  },
+  {
+    "id": "golf-r32-mk4",
+    "stem": "2002_volkswagen_golf_r32_mk4",
+    "length": 4.149,
+    "tyre": "TARMAC_TYRE_TREAD",
+    "paint": "^carPaint$",
+    "rim": "Disk",
+    "meta": {
+      "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+      "license": "CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)",
+      "source": "https://sketchfab.com/3d-models/2002-volkswagen-golf-r32-mk4-57fa4f06ba3e4eb09572796a4d76f546",
+      "title": "2002 Volkswagen Golf R32 Mk4"
+    }
+  },
+  {
+    "id": "golf-gti-mk5",
+    "stem": "volkswagen_golf_5_gti",
+    "length": 4.216,
+    "tyre": "^Nuovo$",
+    "paint": "^Nuovo.6$",
+    "rim": "^Nuovo.1$",
+    "meta": {
+      "author": "🇷🇴シRuletăシ🇷🇴 (https://sketchfab.com/romanian_guy_0069)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/volkswagen-golf-5-gti-bf4f60908ed94efaa8d907ef48787e70",
+      "title": "Volkswagen Golf 5 Gti"
+    }
+  }
+]

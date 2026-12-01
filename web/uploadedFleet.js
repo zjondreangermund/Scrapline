@@ -1,3 +1,4 @@
+import {SEVEN_CAR_FLEET} from './sevenCarFleet.js';
 // Uploaded model provenance and gameplay tuning. Performance values are game balancing, not factory specifications.
 export const UPLOADED_FLEET=[
   {
@@ -231,4 +232,5 @@ export const UPLOADED_FLEET=[
       275
     ]
   }
+, ...SEVEN_CAR_FLEET
 ];
