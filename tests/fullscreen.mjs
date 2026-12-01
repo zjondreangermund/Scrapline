@@ -23,3 +23,12 @@ console.log('FULLSCREEN_OK full buffer and viewport after split-screen/DPR chang
 const {safeSurfaceScale}=await import('../web/fullscreen.js');assert.equal(safeSurfaceScale(856,384,1.75,true),1);assert.ok(safeSurfaceScale(2400,1080,2,true)<1);assert.ok(safeSurfaceScale(9000,1080,2,false)<=4096/9000);
 renderer.getContext=()=>({drawingBufferWidth:900,drawingBufferHeight:540});syncRenderSurface(renderer,camera,container,.75);assert.deepEqual(viewport,[0,0,1200,720]);
 console.log('LANDSCAPE_SURFACE_OK mobile framebuffer cap and actual buffer viewport');
+
+const twoThumbCss=readFileSync('web/style.css','utf8').split('/* Two-thumb landscape racing:')[1];
+assert.ok(twoThumbCss,'landscape two-thumb layout missing');
+assert.match(twoThumbCss,/\.race-controls\{display:contents\}/);
+assert.match(twoThumbCss,/#shift\s*\{[^}]*grid-column:1;[^}]*justify-self:start/);
+assert.match(twoThumbCss,/#throttle\s*\{[^}]*grid-column:3;[^}]*justify-self:end/);
+assert.match(twoThumbCss,/\.instrument-cluster\{grid-column:2;[^}]*justify-self:center/);
+assert.match(twoThumbCss,/\.race-progress\s*\{[^}]*padding:[^;]*calc\(var\(--pedal-height\) \+ 10px\)/);
+console.log('TWO_THUMB_LANDSCAPE_OK left launch/shift, right throttle, centered gauges and reserved progress space');
