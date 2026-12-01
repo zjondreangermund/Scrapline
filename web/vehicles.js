@@ -88,6 +88,8 @@ for(const [id,config] of Object.entries(COMBUSTION_PROFILES)){
 }
 // The user approved this custom sound for the E30. Keep every other car intact.
 VEHICLES['bmw-m3-e30'].audio={...VEHICLES['bmw-m3-e30'].audio,synthesis:{...PREVIEW_VOICES['bmw-grumpy'].config,previewVoice:'bmw-grumpy',limiter:VEHICLES['bmw-m3-e30'].drivetrain.limiter},label:'E30 · approved grumpy custom sound'};
+// Approved Raptor exhaust, with airflow generated inside its own sound engine.
+VEHICLES['ford-raptor'].audio={...VEHICLES['ford-raptor'].audio,synthesis:{...PREVIEW_VOICES['raptor-truck'].config,previewVoice:'raptor-truck',limiter:VEHICLES['ford-raptor'].drivetrain.limiter},label:'Raptor · heavy exhaust with pipe airflow'};
 export function vehicleProfile(id='golf-mk1'){return VEHICLES[id]||VEHICLES.generic;}
 export function canAutoShift(profile,equippedGearbox){
   return ['dsg','automatic'].includes(profile.factoryGearbox)||equippedGearbox==='automatic-conversion';
