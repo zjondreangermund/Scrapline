@@ -363,3 +363,28 @@ body:not(.editor-open) #viewport,body.in-race #viewport{inset:0!important;width:
 :fullscreen .game,:-webkit-full-screen .game{width:100%;height:100dvh;min-height:0}
 .fullscreen-toggle{pointer-events:auto;background:#202b36;color:#f6f7f8;border:1px solid #647181;border-radius:5px;min-height:35px;padding:6px 9px;font-size:9px;font-weight:800;white-space:nowrap;touch-action:manipulation}.top>.fullscreen-toggle{margin-left:auto;margin-right:8px}.top #landscape-start{margin-left:0}.fullscreen-toggle[aria-pressed=true]{border-color:#e9b270;color:#e9b270}.race-actions{display:flex;align-items:center;gap:5px}.race-actions .fullscreen-toggle{min-height:30px;font-size:9px}
 @media(max-width:600px) and (orientation:portrait){.top>.fullscreen-toggle{font-size:8px;padding:5px;margin-right:4px;min-height:30px}.race-actions .fullscreen-toggle{font-size:8px;white-space:normal;max-width:65px;padding:4px}.race-actions{gap:3px}.race-topbar .race-title{min-width:0}}
+
+/* Landscape phone: identical instruments and driving controls, arranged around
+   the same full-width camera view instead of consuming the central road. */
+@media(orientation:landscape) and (max-height:600px){
+ body.in-race .race-topbar{padding:5px max(9px,env(safe-area-inset-right)) 4px max(9px,env(safe-area-inset-left));font-size:9px;gap:6px}
+ body.in-race .race-topbar button{padding:6px 8px;min-height:28px;font-size:8px}
+ body.in-race .race-hud{top:40px;left:50%;right:auto;transform:translateX(-50%);width:clamp(260px,43vw,440px);margin:0;gap:4px}
+ body.in-race .race-hud>div{padding:4px 7px}.race-hud strong{font-size:clamp(15px,3.6vh,22px)}.race-caption{font-size:7px}
+ body.in-race .tyre-heat-meter{left:max(8px,env(safe-area-inset-left));top:46px;width:108px;padding:5px 7px;font-size:8px}
+ body.in-race .warmup-controls{left:max(8px,env(safe-area-inset-left));top:91px}
+ body.in-race #warmup-ready{padding:8px 10px;font-size:10px}
+ body.in-race .race-camera-panel{right:max(8px,env(safe-area-inset-right));top:44px;max-width:125px;gap:3px}
+ body.in-race .race-camera-panel .camera-mode{min-width:0;font-size:8px;padding:5px;min-height:24px}
+ body.in-race .camera-sliders{padding:4px 6px;gap:3px}body.in-race .camera-sliders label{font-size:8px}
+ body.in-race .race-bottom{display:grid;grid-template-columns:minmax(110px,1fr) auto minmax(148px,1fr);gap:8px;padding:4px max(8px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:linear-gradient(transparent,#08111ac9)}
+ body.in-race .instrument-cluster{gap:5px;align-self:end}
+ body.in-race .instrument-cluster .tach-ui,body.in-race .speed-ui,body.in-race .instrument-cluster .tach-ring,body.in-race .speed-ring{width:clamp(65px,20vh,104px)}
+ body.in-race .instrument-cluster .tach-ring,body.in-race .speed-ring{height:clamp(65px,20vh,104px)}
+ body.in-race .instrument-cluster .shift-hint{width:clamp(65px,20vh,104px);font-size:7px}
+ body.in-race .race-controls{gap:5px;min-height:0;align-items:end}
+ body.in-race .shift-button,body.in-race .throttle-button{min-width:0;width:clamp(69px,11vw,115px);min-height:clamp(63px,22vh,94px);padding:5px;font-size:11px}
+ body.in-race .race-progress{padding:0 0 9px;align-self:end}body.in-race .race-best{position:absolute;left:8px;bottom:3px;font-size:7px}
+ body.in-race .launch-robot{top:94px;padding:5px;gap:4px}body.in-race .launch-robot i{width:18px;height:18px}
+ body.in-race .vignette{background:linear-gradient(180deg,#08091066,transparent 16%,transparent 78%,#08091099)}
+}
