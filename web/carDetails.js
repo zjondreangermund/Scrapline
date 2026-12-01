@@ -88,3 +88,25 @@ export function groundVehicle(car,surfaceY=0){
   car.position.copy(car.parent?car.parent.worldToLocal(target):target);
   car.updateWorldMatrix(true,true);
 }
+
+// Separate steering from the spinning hub. Preserve each imported wheel axis,
+// camber and fitment; never rotate the tyre mesh itself to steer.
+export function prepareFrontSteering(car,wheels){
+ if(car.frontSteeringPivots)return car.frontSteeringPivots;
+ car.updateWorldMatrix(true,true);
+ const forward=new THREE.Vector3(0,0,-1).transformDirection(car.matrixWorld);
+ const up=new THREE.Vector3(0,1,0).transformDirection(car.matrixWorld);
+ const front=[...wheels].sort((a,b)=>b.getWorldPosition(new THREE.Vector3()).dot(forward)-a.getWorldPosition(new THREE.Vector3()).dot(forward)).slice(0,2);
+ car.frontSteeringPivots=front.filter(w=>w.parent).map(w=>{
+  const parent=w.parent,pivot=new THREE.Group();pivot.name='FrontSteeringPivot';pivot.position.copy(w.position);
+  const axis=up.clone().applyQuaternion(parent.getWorldQuaternion(new THREE.Quaternion()).invert()).normalize();
+  parent.add(pivot);pivot.add(w);w.position.set(0,0,0);
+  return {pivot,axis};
+ });
+ return car.frontSteeringPivots;
+}
+export function setFrontSteering(car,angle=0){
+ const yaw=Number.isFinite(angle)?Math.max(-.48,Math.min(.48,angle)):0;
+ for(const {pivot,axis} of car?.frontSteeringPivots||[])pivot.quaternion.setFromAxisAngle(axis,yaw);
+}
+export function burnoutCountersteer(yaw=0){return Math.max(-.48,Math.min(.48,-1.65*(Number.isFinite(yaw)?yaw:0)));}

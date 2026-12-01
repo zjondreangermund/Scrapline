@@ -1,4 +1,5 @@
 import {advanceFreeRev,PERFECT_SHIFT_MIN,PERFECT_SHIFT_MAX} from './racePhysics.js';
+import {deliveryFactor,tuningAxis} from './raceTuning.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,Number.isFinite(v)?v:a));
 export const STAGING_MAX_METRES=12;
 export function warmupShift(v,range={min:PERFECT_SHIFT_MIN,max:PERFECT_SHIFT_MAX}){
@@ -23,7 +24,22 @@ export function advanceWarmup(v,dt,throttle,burnout=false,traction){
  v.tyreHeat=clamp((v.tyreHeat||0)+(spinning?Math.min(20,8+v.gear*3)*load:-2)*dt,0,100);
  v.burnoutSpin=spinning?v.rpm*2*Math.PI/60*Math.min(.19,.015+.02*v.gear)*load:0;
  v.tyreSpinLeft=spinning?.12:0;v.smokeLeft=spinning?.12:0;
- v.smokeLevel=spinning?Math.min(1,(v.rpm-v.tune.idle)/3500)*(awd?.65:1)*load:0;
+ // Power includes the server-validated intake, exhaust, ECU and internal upgrades.
+ const power=clamp((v.power||1)*deliveryFactor(v),.55,2.8);
+ const grip=1+.12*tuningAxis(v.setup,'tyres');
+ const slip=spinning?clamp((v.rpm-v.tune.idle)/3500,0,1)*throttle*load:0;
+ v.smokeLevel=spinning?clamp(slip*(.35+.85*power)*grip*(awd?.90:1),0,3):0;
+ // Rear drive steps its tail out; front drive tugs the nose. AWD stays
+ // straight. Limit the excursion within each lane, independently of race ET.
+ const axle=traction?.drivenAxle||'front';
+ v.stagingSwayTime=(v.stagingSwayTime||0)+(spinning?dt:0);
+ const direction=Math.sin(v.stagingSwayTime*1.35);
+ const amplitude=clamp((.58+.42*power)*slip*grip,0,1.35);
+ const yawLimit=axle==='rear'?.22:axle==='front'?.085:0;
+ const sideLimit=axle==='rear'?.42:axle==='front'?.22:0;
+ const targetYaw=direction*yawLimit*amplitude,targetSide=direction*sideLimit*amplitude*(axle==='rear'?-1:1);
+ v.stagingYaw=(v.stagingYaw||0)+(targetYaw-(v.stagingYaw||0))*(1-Math.exp(-dt*3.8));
+ v.stagingLateral=(v.stagingLateral||0)+(targetSide-(v.stagingLateral||0))*(1-Math.exp(-dt*3.2));
  const offset=clamp(v.stagingOffset||0,0,STAGING_MAX_METRES);
  const target=spinning&&!awd?Math.min(1.65,(STAGING_MAX_METRES-offset)*1.4)*throttle*load:0;
  v.stagingSpeed=awd?0:Math.max(0,(v.stagingSpeed||0)+(target-(v.stagingSpeed||0))*(1-Math.exp(-dt*5)));

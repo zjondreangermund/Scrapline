@@ -15,7 +15,7 @@ import { decorateTrack3D, buildStripBuildings } from "./world.js";
 import { QUARTER_MILE, LONG_RACE, raceDistance, PERFECT_SHIFT_MIN, PERFECT_SHIFT_MAX, newVehicle, beginLaunch, shift, advanceVehicle, advanceFreeRev, launchQuality, pedalThrottle, tuneVehicle, brakeRunout, advanceSteering } from "./racePhysics.js";
 import {stageFrontBumper,placeOnStrip} from './startGrid.js';
 import { launchLampState,launchBulbs } from "./launchLights.js";
-import { spinWheel,groundVehicle } from "./carDetails.js";
+import { spinWheel,groundVehicle,prepareFrontSteering,setFrontSteering,burnoutCountersteer } from "./carDetails.js";
 import { RaceClock } from "./raceClock.js";
 import { batchStaticScenery } from "./staticBatching.js";
 import { vehicleProfile,canAutoShift,readGearbox } from "./vehicles.js";
@@ -317,7 +317,7 @@ export class DragRace {
     this.aiStageThrottle=clamp((stageRpm-tune.idle)/(tune.limiter-tune.idle),0,1);
     this.phase="warmup";this.warmingBurnout=false;const readyControl=document.getElementById?.('warmup-ready');if(readyControl){readyControl.disabled=false;readyControl.textContent='READY TO RACE';}this.countdown=3.2;this.elapsed=0;this.throttle=false;this.throttleValue=0;
     this.earlyThrottle=false;this.finishTime=0;this.aiFinishTime=0;this.steerInput=0;this.finishReplay=new FinishReplay(this.raceDistance);
-    this.smoke.forEach(p=>{p.mesh.removeFromParent();p.mesh.material.dispose();});this.smoke=[];
+    this.smoke.forEach(p=>{p.mesh.removeFromParent();p.mesh.material.dispose();});this.smoke=[];this.playerSmokeCredit=this.rivalSmokeCredit=0;
     this.ui.throttle.classList.remove("pressed");
     this.ui.race.hidden=false;this.ui.result.hidden=true;this.ui.signal.style.opacity="1";
     this.ui.robot.hidden=false;this.ui.robot.dataset.state="yellow1";this.ui.signal.hidden=true;
@@ -355,6 +355,7 @@ export class DragRace {
     shadow.position.y=.054-car.position.y;
     stageFrontBumper(car,pivot);
     prepareBodyMotion(car,pivot);
+    prepareFrontSteering(car,this.findWheels(car));
     return car;
   }
   findWheels(vehicle){
@@ -460,7 +461,7 @@ export class DragRace {
     const axle=this.profile.traction?.drivenAxle||'front';
     return new Set(axle==='all'?sorted:axle==='rear'?sorted.slice(-2):sorted.slice(0,2));
   }
-  makeSmoke(amount=1,rival=false) {
+  makeSmoke(amount=1,rival=false,density=0) {
     if(!this.smokeTexture){
       const canvas=document.createElement('canvas');canvas.width=canvas.height=64;const ctx=canvas.getContext('2d');
       const gradient=ctx.createRadialGradient(32,32,2,32,32,31);
@@ -470,10 +471,14 @@ export class DragRace {
     const car=rival?this.aiCar:this.player;const wheels=rival?this.aiDrivenWheels:(this.playerDrivenWheels||this.drivenWheels(this.playerWheels));const driven=[...(wheels||[])].map(w=>w.getWorldPosition(new THREE.Vector3()));
     for(let j=0;j<amount;j++){
       const material=new THREE.SpriteMaterial({map:this.smokeTexture,color:0xd7dce0,transparent:true,opacity:.22,depthWrite:false});
-      const mesh=new THREE.Sprite(material),wheel=driven[Math.floor(Math.random()*driven.length)];
+      const mesh=new THREE.Sprite(material);const key=rival?'rivalSmokeWheel':'playerSmokeWheel';this[key]=(this[key]||0)+1;const wheel=driven[(this[key]-1)%driven.length];
       const position=wheel||new THREE.Vector3(car.position.x+(Math.random()-.5)*1.4,.1,car.position.z-1.2);
       mesh.position.copy(this.track.worldToLocal(position.clone()));mesh.position.y=.14;mesh.position.z+=.12;
-      mesh.scale.setScalar(.4+Math.random()*.2);this.track.add(mesh);this.smoke.push({mesh,life:0});
+      const heavy=density>0;
+      const lifetime=heavy?1.65+Math.min(1.1,density*.42):1.25;
+      const opacity=heavy?Math.min(.56,.27+density*.105):.25;
+      mesh.scale.setScalar(heavy?.62+density*.20+Math.random()*.24:.4+Math.random()*.2);material.opacity=opacity;
+      this.track.add(mesh);this.smoke.push({mesh,life:0,lifetime,opacity,heavy,rival});
     }
   }
   tick(dt){
@@ -547,7 +552,12 @@ export class DragRace {
     this.ui.robot.setAttribute('aria-label',lamp==='green'?'Green: launch':lamp==='ready'?'Both yellows: arms raised':lamp==='yellow1'?'First yellow: right lane ready':'Second yellow: left lane ready');
     const bulbs=launchBulbs(lamp);this.treeBulbs.forEach((bulb,i)=>bulb.material.emissive.set(bulbs[i]?(i===2?'#21ff71':'#ffae18'):'#27180d'));
     // Reposition during staging as well, including multiplayer rematches.
-    this.player.position.x=-2.85+(p.lateral||0);this.aiCar.position.x=2.85+(a.lateral||0);
+    const warming=this.phase==='warmup';
+    this.player.position.x=-2.85+(warming?p.stagingLateral||0:p.lateral||0);this.aiCar.position.x=2.85+(warming?a.stagingLateral||0:a.lateral||0);
+    if(this.player.rotation)this.player.rotation.y=warming?p.stagingYaw||0:0;
+    if(this.aiCar.rotation)this.aiCar.rotation.y=warming?a.stagingYaw||0:0;
+    setFrontSteering(this.player,warming?burnoutCountersteer(p.stagingYaw):0);
+    setFrontSteering(this.aiCar,warming?burnoutCountersteer(a.stagingYaw):0);
     placeOnStrip(this.player,p.distance+(this.phase==='warmup'?p.stagingOffset||0:0));placeOnStrip(this.aiCar,a.distance+(this.phase==='warmup'?a.stagingOffset||0:0));
     this.ui.signal.hidden=this.phase==='warmup'||this.phase==='countdown'||!p.started;
 
@@ -564,13 +574,30 @@ export class DragRace {
     for(const wheel of this.playerWheels)spinWheel(wheel,p.speed*dt+(this.phase==='warmup'?(p.stagingSpeed||0)*dt:0),p.tyreSpinLeft>0&&this.playerDrivenWheels?.has(wheel)?(p.burnoutSpin||24)*dt:0);
     for(const wheel of this.aiWheels)spinWheel(wheel,a.speed*dt+(this.phase==='warmup'?(a.stagingSpeed||0)*dt:0),a.tyreSpinLeft>0&&this.aiDrivenWheels?.has(wheel)?(a.burnoutSpin||18)*dt:0);
     // The shell pitches independently; the grounded wheel rigs remain fixed.
-    if(p.smokeLeft>0&&this.smoke.length<28&&Math.random()<Math.min(1,dt*24*(p.smokeLevel||.5)))this.makeSmoke(1);
-    if(this.phase==='warmup'&&a.smokeLeft>0&&this.smoke.length<28&&Math.random()<Math.min(1,dt*24*(a.smokeLevel||.5)))this.makeSmoke(1,true);
+    if(warming){
+      // Fixed emission credits avoid losing smoke at low mobile frame rates.
+      // Bound each lane to 36 sprites so even two tuned cars remain affordable.
+      for(const [v,rival,key] of [[p,false,'playerSmokeCredit'],[a,true,'rivalSmokeCredit']]){
+        const density=Math.max(0,Math.min(3,v.smokeLevel||0));
+        if(v.smokeLeft<=0||density===0){this[key]=0;continue;}
+        this[key]=(this[key]||0)+dt*(10+22*density);
+        const amount=Math.min(5,Math.floor(this[key]));this[key]-=amount;
+        const available=Math.max(0,72-this.smoke.length);
+        const ownAvailable=Math.max(0,36-this.smoke.filter(s=>s.rival===rival).length);
+        const count=Math.min(amount,available,ownAvailable);
+        if(count)this.makeSmoke(count,rival,density);
+      }
+    }else{
+      this.playerSmokeCredit=this.rivalSmokeCredit=0;
+      if(p.smokeLeft>0&&this.smoke.length<28&&Math.random()<Math.min(1,dt*24*(p.smokeLevel||.5)))this.makeSmoke(1);
+    }
     for(let i=this.smoke.length-1;i>=0;i--){
       const particle=this.smoke[i];particle.life+=dt;
-      particle.mesh.position.y+=dt*.42;particle.mesh.scale.multiplyScalar(1+dt*.8);
-      particle.mesh.material.opacity=Math.max(0,.25-particle.life*.2);
-      if(particle.life>1.25){particle.mesh.removeFromParent();if(!particle.mesh.isSprite)particle.mesh.geometry?.dispose();particle.mesh.material.dispose();this.smoke.splice(i,1);}
+      particle.mesh.position.y+=dt*(particle.heavy?.58:.42);if(particle.heavy)particle.mesh.position.z+=dt*.38;
+      particle.mesh.scale.multiplyScalar(1+dt*(particle.heavy?1.0:.8));
+      const lifetime=particle.lifetime||1.25;
+      particle.mesh.material.opacity=(particle.opacity||.25)*Math.max(0,1-particle.life/lifetime);
+      if(particle.life>lifetime){particle.mesh.removeFromParent();if(!particle.mesh.isSprite)particle.mesh.geometry?.dispose();particle.mesh.material.dispose();this.smoke.splice(i,1);}
     }
     this.updateShiftButton();this.updateGauge(p.rpm);this.ui.rpm.textContent=String(Math.round(p.rpm));
     const displaySpeed=(this.phase==='warmup'?p.stagingSpeed||0:p.speed)*3.6;this.ui.speed.textContent=String(Math.round(displaySpeed));
