@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=5">
   <meta name="theme-color" content="#091018"><meta name="description" content="Scrapline - mobile 3D garage study for a customizable Volkswagen-inspired drag racer">
   <title>Scrapline | Mobile Garage</title>
-  <link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./style.css?v=069">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./style.css?v=070">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -14,7 +14,7 @@
     <header class="top">
       <div class="brand"><span class="brand-icon">S<span class="brand-bar">/</span></span><span><b>SCRAPLINE</b><small>BUILT AFTER DARK</small></span></div>
       <button id="fullscreen-garage" class="fullscreen-toggle" type="button" aria-pressed="false">⛶ FULLSCREEN</button><button id="landscape-start" type="button" aria-label="Enter landscape full screen">LANDSCAPE ↔</button>
-      <div class="build-tag"><span class="live-dot"></span>PLAYABLE BUILD <span class="build-version">• ALPHA 0.69</span></div>
+      <div class="build-tag"><span class="live-dot"></span>PLAYABLE BUILD <span class="build-version">• ALPHA 0.70</span></div>
     </header>
     <div id="garage-ui"><div class="car-label"><span class="eyebrow">THE GARAGE / 001</span><h1 id="car-heading">GOLF <em>MK1</em></h1><p id="model-tag">Loading 3D model…</p><div id="vehicle-picker" class="vehicle-picker" role="group" aria-label="Choose your car"></div></div>
 
@@ -111,10 +111,11 @@
       <p id="airbrush-status" role="status" aria-live="polite">Saved per vehicle on this device. Export a backup to keep a separate copy.</p><small>Your artwork is shared with your opponent when you join a friend race. No paid image service is used.</small>
     </section>
 
-    <section id="friend-panel" class="friend-panel" aria-label="Race a Friend" hidden><div class="friend-card"><button id="friend-close" class="friend-close" aria-label="Close friend race">✕</button><div class="eyebrow">PRIVATE TWO-PLAYER RACE</div><h2>RACE A FRIEND</h2>
-    <div id="online-lobby"><h3>ONLINE RACERS</h3><p id="online-status" role="status">Connecting…</p><ul id="online-players"></ul><div id="online-invite" hidden><p id="online-invite-text"></p><button id="online-accept">ACCEPT</button><button id="online-reject">REJECT</button></div></div><div id="friend-setup"><p>Choose your car in the garage before connecting.</p><label for="friend-name">Your name</label><input id="friend-name" maxlength="24" placeholder="Racer" autocomplete="nickname"><button id="friend-create">CREATE PRIVATE ROOM</button><label for="friend-code-input">Friend’s six-digit code</label><input id="friend-code-input" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="123456" autocomplete="off"><button id="friend-join">JOIN ROOM</button></div>
+    <section id="friend-panel" class="friend-panel" aria-label="Race a Friend" hidden><div class="friend-card"><button id="friend-close" class="friend-close" aria-label="Close friend race">✕</button><div class="eyebrow">RACE OR WATCH LIVE</div><h2>RACE A FRIEND</h2>
+    <div id="online-lobby"><h3>ONLINE RACERS</h3><p id="online-status" role="status">Connecting…</p><ul id="online-players"></ul><div id="online-invite" hidden><p id="online-invite-text"></p><button id="online-accept">ACCEPT</button><button id="online-reject">REJECT</button></div></div><section class="live-races-section" aria-label="Live races"><h3>LIVE RACES</h3><p id="live-races-status" role="status">Checking live races…</p><ul id="live-races"></ul><small>Online challenges are watchable. Private rooms appear only when the host allows spectators.</small></section><div id="friend-setup"><p>Choose your car in the garage before connecting.</p><label for="friend-name">Your name</label><input id="friend-name" maxlength="24" placeholder="Racer" autocomplete="nickname"><label class="spectator-option"><input id="friend-spectators" type="checkbox"> Allow spectators for my private room</label><button id="friend-create">CREATE PRIVATE ROOM</button><label for="friend-code-input">Friend’s six-digit code</label><input id="friend-code-input" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="123456" autocomplete="off"><button id="friend-join">JOIN ROOM</button></div>
     <div id="friend-room" hidden><p>Share this code with your friend</p><p id="friend-distance">¼ mile</p><output id="friend-code">------</output><button id="friend-copy">COPY CODE</button><ul id="friend-players"></ul><button id="friend-ready" disabled>READY TO RACE</button><button id="friend-leave">LEAVE ROOM</button></div>
     <p id="friend-status" role="status">Server-controlled physics and results.</p><small>Paint, wheels and headlights travel with your car. Uploaded GLB files stay on your device; your friend sees the catalog version.</small></div></section>
+    <div id="spectator-hud" class="spectator-hud" aria-label="Spectator car selection" hidden><button id="spectator-follow-0" type="button" aria-pressed="true"><strong id="spectator-name-0"></strong><small id="spectator-stats-0"></small><span>FOLLOW</span></button><button id="spectator-follow-1" type="button" aria-pressed="false"><strong id="spectator-name-1"></strong><small id="spectator-stats-1"></small><span>FOLLOW</span></button></div>
     <div id="friend-network" class="friend-network" role="status" hidden></div>
     <div class="toast" id="toast" aria-live="polite"></div>
     <div class="loading" id="loading"><div class="spinner"></div><span>PREPARING YOUR GARAGE…</span><small id="loading-details">Loading the vehicle and lighting</small></div>
@@ -122,5 +123,5 @@
   <p class="asset-credit"><a id="asset-model-link" href="https://sketchfab.com/3d-models/volkswagen-golf-mk1-tuning-191d4905f1274cee8539a39a0a672fd9" target="_blank" rel="noopener">Golf Mk1 by Black Snow</a> · <a id="asset-license-link" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · optimized for Scrapline</p>
 </main>
   <script src="/vendor/colyseus.js?v=0.18.10"></script>
-  <script type="module" src="./app.js?v=069"></script>
+  <script type="module" src="./app.js?v=070"></script>
 </body></html>

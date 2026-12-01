@@ -29,7 +29,7 @@ export class RaceSimulation{
   p.seq=m.seq;p.lastControlAt=at;p.controls.push(command);
   replayControls(p,at,(player,dt,elapsed,phase,time)=>this.advancePlayer(player,dt,elapsed,phase,time));
   // A command on the current tick boundary is applied by the next step.
-  if((p.appliedSeq??-1)<m.seq)applyControl(p,command,this.phase);
+  for(const pending of p.controls)if(pending.seq>(p.appliedSeq??-1)&&pending.at<=this.time+1e-8)applyControl(p,pending,this.phase);
   p.lastInput=this.time;return true;
  }
  if(['countdown','running'].includes(this.phase)){p.controls??=[];p.controls.push({...m,at:this.time,receivedAt:this.time});p.appliedSeq=m.seq;}

@@ -54,3 +54,13 @@ for(let tick=0;tick<1000;tick++){
 }
 assert.equal(late.player('a').vehicle.stats.launch,'perfect');assert.notEqual(late.player('a').vehicle.stats.shifts[0].quality,'perfect','compensation awards a free perfect shift');
 console.log('SKILL_WINDOWS_OK delayed late shift remains non-perfect; no wider or automatic perfect window');
+
+// Two packets can arrive between physics ticks. Replaying the heartbeat must
+// preserve an earlier launch waiting at that same authoritative tick boundary.
+const burst=make();burst.setInputLatency('a',.2);while(burst.phase!=='running')burst.step(1/120);
+const stamp=burst.time;
+assert.ok(burst.input('a',{seq:1,at:stamp+.01,race:burst.race,throttle:.4,shift:true}));
+assert.ok(burst.input('a',{seq:2,at:stamp+.015,race:burst.race,throttle:.4,shift:false}));
+burst.step(1/120);assert.equal(burst.player('a').vehicle.started,true,'heartbeat cancels pending launch');assert.equal(burst.player('a').ack,2);
+assert.equal(burst.events.filter(e=>e.type==='launch').length,1);
+console.log('TIMED_BURST_OK heartbeat preserves a same-tick launch exactly once');

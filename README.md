@@ -165,3 +165,11 @@ All eight cars now have original engine-layout-inspired sound generated on the a
 ## Race a Friend
 
 Alpha 0.23 adds private two-player Colyseus/WebSocket races on the existing Railway service. Choose **RACE A FRIEND**, create/share a six-digit code, and have both racers ready up. See [friend-race setup, validation and operational limits](docs/FRIEND_RACES.md). Run `npm run test:multiplayer` for independent-client network and UI integration checks. Node 22 or newer is required.
+
+### Watch live races (Alpha 0.70)
+
+Open **Race a Friend → Live Races → Watch**. Select either driver's card to follow their car; camera modes, sound and fullscreen remain available. Spectators see the live race, official results and finish replay, and can leave with **Leave Race** or Escape.
+
+Online challenges are watchable. Code-based private rooms stay hidden unless the host selects **Allow spectators for my private room** before creating the room. The watch list and spectator stream never disclose the private race code or invite tokens.
+
+Each race supports up to 16 viewers on a separate read-only Colyseus room. Viewers receive a bounded 10 Hz stream, cannot send driving/readiness/rematch commands, and do not occupy racer seats, keep an abandoned race alive, or pause a race when they leave.

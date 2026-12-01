@@ -1,3 +1,4 @@
+import {SpectatorRaces} from './spectatorRaces.js';
 import {localRacePhase} from './serverClock.js';
 import {RacePlaybackClock} from './racePlaybackClock.js';
 import {OnlineRacers} from './onlineRacers.js';
@@ -18,17 +19,18 @@ export class FriendRaces{
   Object.assign(this,{race,getSelection,loadCar,disposeCar,assets:[],active:false,preparing:false,prepareFailed:false,restored:false,latest:null,previous:null,receivedAt:0,lastInput:0,lastRace:-1,ended:false,generation:0});
   this.session=new FriendSession({Client:globalThis.Colyseus.Client,endpoint:location.origin,storage:sessionStorage,onSnapshot:s=>this.receive(s),onEvent:e=>this.event(e),onStatus:t=>this.status(t),onClosed:()=>{this.leaveAndExit();this.race.notice?.('Friend room closed. Create or join a new one.');}});
   this.original={};for(const key of ['enter','exit','tick','shiftGear','presentRivalAudio'])this.original[key]=race[key].bind(race);
-  race.enter=()=>this.session.room?this.show():this.original.enter();
-  race.exit=()=>{this.leave();this.original.exit();};
-  race.tick=dt=>{if(this.active)this.tick(dt);else this.original.tick(dt);};
-  race.shiftGear=()=>{if(this.active){if(['waiting','running'].includes(localRacePhase(this.latest||{},this.session.serverNow()))&&!this.latest.paused&&!this.session.dropped){if(this.latest.phase==='waiting'){const own=this.latest.players.find(p=>p.id===this.session.room?.sessionId);if(own?.ready)return;if(!this.race.warmingBurnout){this.race.warmingBurnout=true;this.sendControl(false,true);return;}const v=this.prediction?.vehicle;if(!v||v.gear>=v.tune.gears.length-1)return;const next={...v};if(!warmupShift(next,this.race.profile.shift))return;this.race.audio.gearChange(v.rpm,next.rpm,this.race.profile.factoryGearbox==='dsg');}this.sendControl(true,true);}}else this.original.shiftGear();};
-  race.onThrottleInput=()=>{if(this.active)this.sendControl();};
-  race.presentRivalAudio=()=>{if(!this.active)return this.original.presentRivalAudio();const a=race.rivalAudio,p=race.aiVehicle;if(!a||!p)return;a.muted=race.audio.muted;a.pageActive=race.audio.pageActive;a.tyreBuffer=race.audio.tyreBuffer;const separation=Math.abs(race.playerVehicle.distance-p.distance);a.tick(p.rpm,p.throttle||0,!race.networkPaused&&(!race.aiFinishTime||p.speed>0),p.speed,separation);};
-  race.networkWarmupReady=()=>{if(!this.active)return false;this.clearPedal();race.warmingBurnout=false;this.session.ready();return true;};
-  $('friend-open').addEventListener('click',()=>this.show());$('friend-close').addEventListener('click',()=>{if(!this.session.room)$('friend-panel').hidden=true;else this.leaveAndExit();});
+  race.enter=()=>this.spectator?.busy?undefined:this.session.room?this.show():this.original.enter();
+  race.exit=()=>{if(this.spectator?.busy){this.spectator.stop();return;}this.leave();this.original.exit();};
+  race.tick=dt=>{if(this.spectator?.busy){if(this.spectator.active)this.spectator.tick(dt);return;}if(this.active)this.tick(dt);else this.original.tick(dt);};
+  race.shiftGear=()=>{if(this.spectator?.busy)return;if(this.active){if(['waiting','running'].includes(localRacePhase(this.latest||{},this.session.serverNow()))&&!this.latest.paused&&!this.session.dropped){if(this.latest.phase==='waiting'){const own=this.latest.players.find(p=>p.id===this.session.room?.sessionId);if(own?.ready)return;if(!this.race.warmingBurnout){this.race.warmingBurnout=true;this.sendControl(false,true);return;}const v=this.prediction?.vehicle;if(!v||v.gear>=v.tune.gears.length-1)return;const next={...v};if(!warmupShift(next,this.race.profile.shift))return;this.race.audio.gearChange(v.rpm,next.rpm,this.race.profile.factoryGearbox==='dsg');}this.sendControl(true,true);}}else this.original.shiftGear();};
+  race.onThrottleInput=()=>{if(this.spectator?.busy){this.clearPedal();return;}if(this.active)this.sendControl();};
+  race.presentRivalAudio=()=>{if(!this.active&&!this.spectator?.active)return this.original.presentRivalAudio();const a=race.rivalAudio,p=race.aiVehicle;if(!a||!p)return;a.muted=race.audio.muted;a.pageActive=race.audio.pageActive;a.tyreBuffer=race.audio.tyreBuffer;const separation=Math.abs(race.playerVehicle.distance-p.distance);a.tick(p.rpm,p.throttle||0,!race.networkPaused&&(!race.aiFinishTime||p.speed>0),p.speed,separation);};
+  race.networkWarmupReady=()=>{if(this.spectator?.busy)return true;if(!this.active)return false;this.clearPedal();race.warmingBurnout=false;this.session.ready();return true;};
+  $('friend-open').addEventListener('click',()=>this.show());$('friend-close').addEventListener('click',()=>{if(this.spectator?.busy){this.spectator.stop();$('friend-panel').hidden=true;return;}if(!this.session.room)$('friend-panel').hidden=true;else this.leaveAndExit();});
   $('friend-create').addEventListener('click',()=>this.connect('create'));$('friend-join').addEventListener('click',()=>this.connect('join'));
   $('friend-ready').addEventListener('click',()=>{race.audio.unlock();this.session.ready();});$('friend-leave').addEventListener('click',()=>this.leaveAndExit());
   $('friend-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(this.session.room?.roomId||'');this.status('Room code copied.');}catch{this.status('Share the six-digit code shown above.');}});
+  this.spectator=new SpectatorRaces(this);
   this.online=getPresence?new OnlineRacers(this,getPresence):null;
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&this.active){this.clearPedal();this.session.input(0);}else if(this.active)this.session.room?.send('sync');});
  }
@@ -36,8 +38,8 @@ export class FriendRaces{
  show(){if(this.session.room&&this.latest?.phase==='complete')this.session.room.send('warmup');if(!this.session.room&&this.race.phase!=='garage')this.original.exit();$('friend-panel').hidden=false;this.renderLobby();}
  clearPedal(){this.race.warmingBurnout=false;this.race.throttle=false;this.race.throttleValue=0;this.race.steerInput=0;this.race.ui.throttle.classList.remove('pressed');}
  async restore(){if(this.restored)return;this.restored=true;try{if(await this.session.restore())this.show();}catch(error){this.status(error.message);}}
- async connect(kind){if(this.session.room||this.connecting)return;this.connecting=true;$('friend-create').disabled=$('friend-join').disabled=true;this.status('Connecting…');
-  try{const config={...await this.getSelection(),name:$('friend-name').value||'Racer',distance:raceDistance($('race-distance-choice')?.value)};if(kind==='create')await this.session.create(config);else await this.session.join($('friend-code-input').value.trim(),config);this.renderLobby();}catch(error){this.status(error.message||'Could not connect. Try again.');}finally{this.connecting=false;$('friend-create').disabled=$('friend-join').disabled=false;}
+ async connect(kind){if(this.session.room||this.connecting||this.spectator?.busy)return;this.connecting=true;$('friend-create').disabled=$('friend-join').disabled=true;this.status('Connecting…');
+  try{const config={...await this.getSelection(),name:$('friend-name').value||'Racer',distance:raceDistance($('race-distance-choice')?.value),allowSpectators:$('friend-spectators')?.checked===true};if(kind==='create')await this.session.create(config);else await this.session.join($('friend-code-input').value.trim(),config);this.renderLobby();}catch(error){this.status(error.message||'Could not connect. Try again.');}finally{this.connecting=false;$('friend-create').disabled=$('friend-join').disabled=false;}
  }
  renderLobby(){const s=this.latest,hasRoom=!!this.session.room;$('friend-setup').hidden=hasRoom;$('friend-room').hidden=!hasRoom;$('friend-code').textContent=this.session.room?.roomId||'------';$('friend-ready').disabled=!this.active||this.preparing||!s||s.players.length!==2||this.session.dropped||s.players.some(p=>!p.connected);
   $('friend-distance').textContent=raceDistance(s?.distance)===LONG_RACE?'800 M':'¼ MILE · 402 M';

@@ -1,3 +1,4 @@
+import {registerRace,publishSpectators,unregisterRace} from './spectatorRegistry.js';
 import {liveryRegistry} from './liveries.js';
 import {Room,ServerError} from '@colyseus/core';
 import {randomInt} from 'node:crypto';
@@ -8,7 +9,7 @@ export class FriendRoom extends Room{
  async onCreate(options={}){
   if(codes.size>=Number(process.env.MAX_FRIEND_ROOMS||64))throw new ServerError(503,'Friend races are busy. Try again shortly.');
   let code;do{code=String(randomInt(100000,1000000));}while(codes.has(code));codes.add(code);this.roomId=code;
-  await this.setPrivate(true);this.inviteTokens=options.inviteTokens;if(this.inviteTokens){this.autoDispose=false;this.clock.setTimeout(()=>{if(!this.clients.length)this.disconnect();},45000);}this.createdAt=performance.now();this.lastTick=this.createdAt;this.sim=new RaceSimulation(options.distance);this.buckets=new Map();this.clockProbes=new Map();this.liveryPins=[];this.age=0;this.completedAt=null;this.lastBroadcast=0;this.nextBroadcast=0;
+  await this.setPrivate(true);this.inviteTokens=options.inviteTokens;if(this.inviteTokens){this.autoDispose=false;this.clock.setTimeout(()=>{if(!this.clients.length)this.disconnect();},45000);}this.createdAt=performance.now();this.lastTick=this.createdAt;this.sim=new RaceSimulation(options.distance);this.allowSpectators=options.allowSpectators===true;this.watchId=registerRace(this);this.lastSpectatorBroadcast=-Infinity;this.buckets=new Map();this.clockProbes=new Map();this.liveryPins=[];this.age=0;this.completedAt=null;this.lastBroadcast=0;this.nextBroadcast=0;
   this.onMessage('input',(client,m)=>{if(this.allow(client,'input',60))this.sim.input(client.sessionId,m);});
   this.onMessage('warmup',client=>{if(this.allow(client,'control',4)){this.sim.warmup(client.sessionId);this.sendState();}});
   this.onMessage('ready',client=>{if(this.allow(client,'control',4)){this.sim.ready(client.sessionId);this.sendState();}});
@@ -45,9 +46,9 @@ export class FriendRoom extends Room{
  onAuth(client,options){if(this.inviteTokens&&!this.inviteTokens.includes(options.inviteToken))throw new ServerError(403,'This challenge is private.');const config=selection(options);if(config.liveryId&&!liveryRegistry.get(config.liveryId))throw new ServerError(400,'Livery expired. Reconnect from the garage to share it again.');if(this.sim.players.length&&options.code!==this.roomId)throw new ServerError(403,'Room code is required.');return true;}
  onJoin(client,options){this.autoDispose=true;this.sim.add(client.sessionId,options);const id=this.sim.player(client.sessionId).config.liveryId;if(id){liveryRegistry.pin(id);this.liveryPins.push(id);}this.sendState();}
  allow(client,type,rate){const key=client.sessionId+type,now=Date.now();let b=this.buckets.get(key);if(!b||now-b.at>1000){b={at:now,n:0};this.buckets.set(key,b);}return ++b.n<=rate;}
- sendState(){this.lastBroadcast=this.age;this.broadcast('snapshot',this.sim.snapshot(this.roomId));}
+ sendState(){this.lastBroadcast=this.age;this.broadcast('snapshot',this.sim.snapshot(this.roomId));if(this.age-this.lastSpectatorBroadcast>=.099&&publishSpectators(this))this.lastSpectatorBroadcast=this.age;}
  async onDrop(client){this.sim.disconnect(client.sessionId);this.sendState();try{await this.allowReconnection(client,30);}catch{/* onLeave determines the forfeit */}}
  onReconnect(client){this.clockProbes.delete(client.sessionId);this.sim.player(client.sessionId).inputWindow=0;this.buckets.delete(client.sessionId+'control');this.buckets.delete(client.sessionId+'input');this.sim.reconnect(client.sessionId);this.sim.player(client.sessionId).restoreAt=this.age;this.sendState();}
  onLeave(client){this.clockProbes.delete(client.sessionId);this.sim.leave(client.sessionId);this.buckets.delete(client.sessionId+'input');this.buckets.delete(client.sessionId+'control');this.sendState();}
- onDispose(){for(const id of this.liveryPins)liveryRegistry.release(id);codes.delete(this.roomId);liveryRegistry.clean();}
+ onDispose(){unregisterRace(this.watchId);for(const id of this.liveryPins)liveryRegistry.release(id);codes.delete(this.roomId);liveryRegistry.clean();}
 }
