@@ -19,7 +19,7 @@ export class FriendRaces{
   race.enter=()=>this.session.room?this.show():this.original.enter();
   race.exit=()=>{this.leave();this.original.exit();};
   race.tick=dt=>{if(this.active)this.tick(dt);else this.original.tick(dt);};
-  race.shiftGear=()=>{if(this.active){if(['waiting','running'].includes(this.latest?.phase)&&!this.latest.paused&&!this.session.dropped){if(this.latest.phase==='waiting'){const own=this.latest.players.find(p=>p.id===this.session.room?.sessionId);if(own?.ready)return;if(!this.race.warmingBurnout){this.race.warmingBurnout=true;this.sendControl(false,true);return;}const v=this.prediction?.vehicle;if(!v||v.gear>=3)return;const next={...v};warmupShift(next);this.race.audio.gearChange(v.rpm,next.rpm,this.race.profile.factoryGearbox==='dsg');}this.sendControl(true,true);}}else this.original.shiftGear();};
+  race.shiftGear=()=>{if(this.active){if(['waiting','running'].includes(this.latest?.phase)&&!this.latest.paused&&!this.session.dropped){if(this.latest.phase==='waiting'){const own=this.latest.players.find(p=>p.id===this.session.room?.sessionId);if(own?.ready)return;if(!this.race.warmingBurnout){this.race.warmingBurnout=true;this.sendControl(false,true);return;}const v=this.prediction?.vehicle;if(!v||v.gear>=v.tune.gears.length-1)return;const next={...v};if(!warmupShift(next,this.race.profile.shift))return;this.race.audio.gearChange(v.rpm,next.rpm,this.race.profile.factoryGearbox==='dsg');}this.sendControl(true,true);}}else this.original.shiftGear();};
   race.onThrottleInput=()=>{if(this.active)this.sendControl();};
   race.presentRivalAudio=()=>{if(!this.active)return this.original.presentRivalAudio();const a=race.rivalAudio,p=race.aiVehicle;if(!a||!p)return;a.muted=race.audio.muted;a.pageActive=race.audio.pageActive;a.tyreBuffer=race.audio.tyreBuffer;const separation=Math.abs(race.playerVehicle.distance-p.distance);a.tick(p.rpm,p.throttle||0,!race.networkPaused&&(!race.aiFinishTime||p.speed>0),p.speed,separation);};
   race.networkWarmupReady=()=>{if(!this.active)return false;this.clearPedal();race.warmingBurnout=false;this.session.ready();return true;};
@@ -92,7 +92,7 @@ export class FriendRaces{
   r.playerVehicle.distance=distance;r.playerVehicle.rpm=rpm;
   const waiting=s.phase==='waiting';
   if(waiting){const ready=document.getElementById('warmup-ready');if(ready){ready.disabled=!!own.ready;ready.textContent=own.ready?'WAITING FOR OPPONENT':'READY TO RACE';}}else{const ready=document.getElementById('warmup-ready');if(ready){ready.disabled=false;ready.textContent='READY TO RACE';}}
-  if(waiting||paused){r.ui.signal.hidden=false;r.ui.signal.style.opacity='1';r.ui.signal.textContent=paused?'RECONNECTING · RACE PAUSED':'WAITING FOR BOTH RACERS';r.ui.shift.disabled=paused||own.ready||(r.warmingBurnout&&r.playerVehicle.gear>=3);}
+  if(waiting||paused){r.ui.signal.hidden=false;r.ui.signal.style.opacity='1';r.ui.signal.textContent=paused?'RECONNECTING · RACE PAUSED':'WAITING FOR BOTH RACERS';r.ui.shift.disabled=paused||own.ready||(r.warmingBurnout&&r.playerVehicle.gear>=r.playerVehicle.tune.gears.length-1);}
   r.ui.throttle.disabled=paused||s.phase==='complete'||own.finish!=null||(waiting&&own.ready);
   const networkText=paused?'Connection interrupted — race paused':s.phase==='complete'?s.reason:'ROOM '+s.code+' · '+(s.phase==='countdown'?'STAGING':s.phase==='waiting'?'WAITING':'LIVE');if($('friend-network').textContent!==networkText)$('friend-network').textContent=networkText;
   if(s.phase==='countdown'||s.phase==='running')$('friend-panel').hidden=true;
