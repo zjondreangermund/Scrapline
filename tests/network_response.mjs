@@ -50,3 +50,20 @@ console.log('MOBILE_MOTION_OK 800ms replay history, continuous finish braking an
 // Reconciliation must not hold the local car still while an offset decays.
 const corrected=new PredictedCar(config);corrected.reconcile({...player,vehicle:{...v,distance:20,speed:25}},snapshot);corrected.distance();corrected.reconcile({...player,vehicle:{...v,distance:10,speed:25}},snapshot);for(let i=0;i<20;i++){const before=corrected.distance();corrected.advance(1/60,'running',3);assert.ok(corrected.distance()>before,'local correction freezes the car');}
 smooth.push({vehicle:{distance:120,speed:40,rpm:5000,gear:3,started:true}},{serverTime:3,paused:true},3.2);smooth.sample(3.4,shown);assert.equal(shown.distance,120);smooth.sample(4,shown);assert.equal(shown.distance,120,'paused rival keeps extrapolating');
+// Close finishes must show the same order for either client despite packet jitter.
+const pair=[new OpponentBuffer(),new OpponentBuffer()];pair.forEach(b=>b.synchronized=true);
+let poses=[{},{}];
+for(let frame=0;frame<180;frame++){
+ const now=frame/60;
+ if(frame%3===0){const t=now-.15,jitter=[0,.03,.01,.06][frame/3%4];for(let i=0;i<2;i++)pair[i].push({vehicle:{distance:390+t*30+i*.6,speed:30,started:true,rpm:5000,gear:3}},{serverTime:t},now+jitter);}
+ poses=pair.map((b,i)=>b.sample(now,poses[i]));
+ assert.ok(poses[1].distance>poses[0].distance,'shared playback reverses official running order');
+ assert.equal(pair[0].lastTarget,pair[1].lastTarget,'cars rendered on different server ticks');
+}
+const {FinishReplay}=await import('../web/finishReplay.js');
+const replay=new FinishReplay(402);
+for(let tick=0;tick<70;tick++){const t=tick*.05;replay.record(.05,{distance:380+t*30,speed:30},{distance:380.6+t*30,speed:30});}
+assert.ok(replay.start());let lastFrame=replay.sample(0),count=0;
+while(true){const frame=replay.sample(1/60);if(!frame)break;assert.ok(frame.p.distance>lastFrame.p.distance&&frame.a.distance>lastFrame.a.distance,'one replay car freezes');assert.ok(frame.a.distance>frame.p.distance,'replay reverses winner');lastFrame=frame;count++;}
+assert.ok(count>100);
+console.log('PAIRED_FINISH_OK shared clock, close winner preserved, both replay cars continuous');

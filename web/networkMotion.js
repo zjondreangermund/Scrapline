@@ -18,13 +18,13 @@ export class PredictedCar{
  }
  reconcile(player,snapshot){const previousDistance=this.vehicle.distance,previousRpm=this.vehicle.rpm,previousGear=this.vehicle.gear,wasStarted=this.vehicle.started;
   Object.assign(this.vehicle,player.vehicle);this.finished=player.finish!=null;this.paused=snapshot.paused||player.restoring||!player.connected||player.dnf;
-  if(this.paused||this.finished){this.throttle=0;this.steer=0;this.action=false;this.seq=0;this.remainder=0;this.lastDistance=this.vehicle.distance;}
+  if(this.paused||this.finished){this.throttle=0;this.steer=0;this.action=false;this.seq=0;this.remainder=0;this.lastDistance=this.paused?this.vehicle.distance:Math.max(this.lastDistance,this.vehicle.distance);}
   const ack=player.ack??player.seq;this.frames=this.paused?[]:this.frames.filter(f=>f.seq>ack).slice(-240).map(f=>f.action&&f.actionSeq<=ack?{...f,action:false}:f);
   if(this.finished)this.frames=[];else for(const frame of this.frames)this.integrate(frame);
   if(!this.paused&&wasStarted&&this.vehicle.started)this.offset=Math.max(-20,Math.min(20,previousDistance+this.offset-this.vehicle.distance));else this.offset=0;
   this.rpmOffset=!this.paused&&previousGear===this.vehicle.gear?Math.max(-700,Math.min(700,previousRpm+this.rpmOffset-this.vehicle.rpm)):0;
  }
- advance(dt,phase,elapsed,notify){if(this.paused||!['waiting','running','countdown'].includes(phase))return this.vehicle;
+ advance(dt,phase,elapsed,notify){if(this.paused||!['waiting','running','countdown','complete'].includes(phase))return this.vehicle;
   if(this.finished){brakeRunout(this.vehicle,Math.min(.2,Math.max(0,dt)));this.smoothOffset(dt);return this.vehicle;}
   this.remainder+=Math.min(.2,Math.max(0,dt));while(this.remainder+1e-9>=STEP){const f={seq:this.seq,burnout:!!this.burnout,throttle:this.throttle,steer:this.steer,action:!!this.action,actionSeq:this.action?.seq,phase,elapsed};this.action=false;this.integrate(f,notify);this.frames.push(f);if(this.frames.length>240)this.frames.shift();this.remainder-=STEP;}
   this.smoothOffset(dt);this.rpmOffset*=Math.exp(-dt*18);return this.vehicle;
@@ -50,10 +50,10 @@ export class OpponentBuffer{
   for(const sample of this.samples){if(sample.time<=target)a=sample;if(sample.time>=target){b=sample;break;}b=last;}
   Object.assign(out,a.vehicle);
   if(b.time>a.time){const t=Math.max(0,Math.min(1,(target-a.time)/(b.time-a.time)));for(const key of ['distance','speed','lateral','stagingOffset','stagingSpeed','stagingYaw','stagingLateral','smokeLevel','launchYaw','launchLateral'])out[key]=(a.vehicle[key]||0)+((b.vehicle[key]||0)-(a.vehicle[key]||0))*t;if(a.vehicle.gear===b.vehicle.gear)out.rpm=a.vehicle.rpm+(b.vehicle.rpm-a.vehicle.rpm)*t;}
-  else if(target>last.time&&last.vehicle.started&&!last.frozen){Object.assign(out,last.vehicle);if(last.finished){let remaining=Math.min(.15,target-last.time);while(remaining>1e-6){const dt=Math.min(.05,remaining);brakeRunout(out,dt);remaining-=dt;}}else out.distance=Math.min(this.distanceLimit,last.vehicle.distance+last.vehicle.speed*Math.min(.15,target-last.time));}
+  else if(target>last.time&&last.vehicle.started&&!last.frozen&&!this.synchronized){Object.assign(out,last.vehicle);if(last.finished){let remaining=Math.min(.15,target-last.time);while(remaining>1e-6){const dt=Math.min(.05,remaining);brakeRunout(out,dt);remaining-=dt;}}else out.distance=Math.min(this.distanceLimit,last.vehicle.distance+last.vehicle.speed*Math.min(.15,target-last.time));}
   // Packet corrections change a target, never teleport the rendered car.
   const raw=out.distance,latest=this.samples.at(-1),frozen=latest.frozen&&latest.vehicle.speed===0;
-  if(this.displayDistance!=null&&!frozen){if(this.shownVersion!==this.version)this.correction=this.displayDistance+(this.displaySpeed??out.speed??0)*dt-raw;this.correction*=Math.exp(-dt*6);out.distance=Math.max(this.displayDistance,Math.min(raw+this.correction,this.displayDistance+(Math.max(this.displaySpeed||0,out.speed||0)+4)*dt));}
+  if(this.displayDistance!=null&&!frozen&&!this.synchronized){if(this.shownVersion!==this.version)this.correction=this.displayDistance+(this.displaySpeed??out.speed??0)*dt-raw;this.correction*=Math.exp(-dt*6);out.distance=Math.max(this.displayDistance,Math.min(raw+this.correction,this.displayDistance+(Math.max(this.displaySpeed||0,out.speed||0)+4)*dt));}
   else this.correction=0;
   this.shownVersion=this.version;this.displayDistance=out.distance;this.displaySpeed=out.speed;return out;
  }

@@ -427,3 +427,41 @@ body:not(.editor-open) #viewport,body.in-race #viewport{inset:0!important;width:
 
 /* Clean cinematic finish: no overlay across the finish line or cars. */
 .finish-replay-label{position:absolute;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;z-index:13;pointer-events:none;white-space:nowrap;font-size:clamp(10px,2vw,15px);font-weight:850;letter-spacing:.12em;text-shadow:0 1px 5px #000;color:#fff;background:#07111aba;border:1px solid #a6b7c44d;border-radius:5px;padding:5px 10px}.finish-replay-label[hidden],.finish-replay-label strong:empty{display:none}.finish-replay-label strong{color:#8df6ab;border-left:1px solid #a6b7c477;padding-left:9px;font-size:inherit}.finish-replay-active .race-topbar,.finish-replay-active .race-hud,.finish-replay-active .race-bottom,.finish-replay-active .race-camera-panel,.finish-replay-active .race-signal,.finish-replay-active .launch-robot,.finish-replay-active .warmup-controls,.finish-replay-active .tyre-heat-meter,.finish-replay-active .friend-network{display:none!important}.finish-replay-active .vignette{background:linear-gradient(180deg,#08091035,transparent 18%,transparent 90%,#08091035)}
+
+/* Garage panels own separate regions; expanded manufacturers scroll inside the picker. */
+body:not(.in-race):not(.editor-open) .car-label{top:84px;left:max(18px,env(safe-area-inset-left));width:min(360px,43vw);max-height:calc(100dvh - 110px);display:flex;flex-direction:column;pointer-events:auto}
+body:not(.in-race) .car-label h1{font-size:clamp(28px,4vw,54px);margin:8px 0}
+body:not(.in-race) .car-label p{margin:6px 0 10px;font-size:10px;line-height:1.5}
+body:not(.in-race) #vehicle-picker{width:100%;max-width:100%;min-height:0;max-height:34dvh;overflow:auto;background:#0b1621df;border:1px solid #41505d;border-radius:10px;padding:6px 10px;scrollbar-width:thin}
+#vehicle-picker .manufacturer-cars{gap:6px;padding:4px 0 8px}#vehicle-picker button{white-space:normal;text-align:left;line-height:1.4;border-radius:6px}
+body:not(.in-race) .race-launch{right:max(18px,env(safe-area-inset-right));width:min(390px,43vw);bottom:max(20px,env(safe-area-inset-bottom));padding:12px;border:1px solid #43515e;border-radius:12px;background:#0b1621e8;gap:8px}
+body:not(.in-race) .hint{display:none}
+/* Small status chips live below the top bar, keeping the burnout/road clear. */
+body.in-race .race-signal{top:122px;max-width:calc(100% - 32px);min-width:0;padding:7px 12px;font-size:clamp(11px,2.6vw,16px);line-height:1.5;letter-spacing:.06em;white-space:normal;pointer-events:none;box-shadow:none}
+body.in-race .friend-network{top:48px;bottom:auto;left:50%;right:auto;transform:translateX(-50%);max-width:calc(100% - 24px);width:max-content;font-size:9px;line-height:1.4;padding:4px 9px;pointer-events:none}
+body.in-race .tyre-heat-meter{top:150px}
+body.in-race .warmup-controls{top:205px;max-width:145px}
+body.in-race #warmup-ready{white-space:normal;line-height:1.45;font-size:10px;padding:9px 11px}
+@media(orientation:portrait){
+ body:not(.in-race):not(.editor-open) .car-label{top:80px;right:18px;width:auto;max-height:calc(100dvh - 330px)}
+ body:not(.in-race) #vehicle-picker{max-height:min(23dvh,180px)}
+ body:not(.in-race) .race-launch{left:18px;right:18px;width:auto;bottom:max(12px,env(safe-area-inset-bottom));padding:10px;gap:6px}
+ body:not(.in-race) .race-launch small{font-size:8px;line-height:1.35}
+ body:not(.in-race) .top{flex-wrap:wrap;gap:5px;padding:10px 14px}
+ body:not(.in-race) .build-tag{display:none}
+}
+@media(orientation:landscape) and (max-height:600px){
+ body:not(.in-race):not(.editor-open) .car-label{top:56px;width:32vw;max-height:calc(100dvh - 66px)}
+ body:not(.in-race) .car-label h1{font-size:26px}
+ body:not(.in-race) .car-label .eyebrow,body:not(.in-race) #model-tag{display:none}
+ body:not(.in-race) #vehicle-picker{max-height:calc(100dvh - 110px)}
+ body:not(.in-race) .race-launch{width:31vw;right:12px;bottom:10px;max-height:calc(100dvh - 60px);overflow:auto;padding:8px;gap:5px;pointer-events:auto}
+ body:not(.in-race) .race-launch small{display:none}
+ body:not(.in-race) .top{padding:7px 12px;gap:6px}
+ body:not(.in-race) .build-tag{font-size:7px;padding:6px}
+ body.in-race .race-signal{top:75px;max-width:40vw;padding:4px 9px;font-size:11px}
+ body.in-race .friend-network{top:37px;font-size:8px;padding:2px 8px}
+ body.in-race .tyre-heat-meter{top:43px}
+ body.in-race .warmup-controls{top:100px;max-width:118px}
+ body.in-race #warmup-ready{font-size:9px;padding:7px}
+}

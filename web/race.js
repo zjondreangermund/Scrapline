@@ -5,7 +5,7 @@ import {enginePower,engineSetup,engineBuildKey} from './engineUpgrades.js';
 import {dronePose} from './droneCamera.js';
 import {StreetAtmosphere} from './streetScene.js';
 import {RaceStarter} from './raceStarter.js';
-import {FinishReplay,replayWinnerLabel} from './finishReplay.js';
+import {FinishReplay,replayWinnerLabel,FINISH_REPLAY_RATE} from './finishReplay.js';
 import {SkidMarks} from './skidMarks.js';
 import {wheelSlip} from './differentialGrip.js';
 import {RivalAudio} from './rivalAudio.js';
@@ -620,7 +620,7 @@ export class DragRace {
     this.ui.player.style.width=(Math.min(1,p.distance/(this.raceDistance||QUARTER_MILE))*100).toFixed(2)+"%";
     this.ui.opponent.style.width=(Math.min(1,a.distance/(this.raceDistance||QUARTER_MILE))*100).toFixed(2)+"%";
     this.audio.tick(p.rpm,this.throttle?this.throttleValue:0,this.phase!=="complete"&&(!this.finishTime||p.speed>0)&&!this.networkPaused,p.speed);
-    if(this.phase==="running"&&!this.networkPaused)this.finishReplay?.record(dt,p,a);
+    if(this.phase==="running"&&!this.networkPaused&&!this.networkReplay)this.finishReplay?.record(dt,p,a);
     this.frameCamera(dt);
   }
   clearReplayPresentation(){
@@ -638,6 +638,8 @@ export class DragRace {
   advanceFinishReplay(dt){
     const frame=this.finishReplay?.sample(dt);if(!frame){if(this.player&&this.playerVehicle){placeOnStrip(this.player,this.playerVehicle.distance);placeOnStrip(this.aiCar,this.aiVehicle.distance);this.player.position.x=-2.85+(this.playerVehicle.lateral||0);this.aiCar.position.x=2.85+(this.aiVehicle.lateral||0);}return false;}
     for(const [car,pose] of [[this.player,frame.p],[this.aiCar,frame.a]]){placeOnStrip(car,pose.distance);car.position.x=(car===this.player?-2.85:2.85)+pose.lateral;}
+    for(const wheel of this.playerWheels||[])spinWheel(wheel,frame.p.speed*dt*FINISH_REPLAY_RATE,0);
+    for(const wheel of this.aiWheels||[])spinWheel(wheel,frame.a.speed*dt*FINISH_REPLAY_RATE,0);
     const z=4-(this.raceDistance||QUARTER_MILE);this.camera.position.set(16,3.1,z+1.5);this.camera.lookAt(0,.85,z);this.camera.fov=58;this.camera.clearViewOffset();this.camera.updateProjectionMatrix();
     this.ui.signal.hidden=true;
     const label=replayWinnerLabel(frame,this.raceDistance||QUARTER_MILE,this.replayWinner);
