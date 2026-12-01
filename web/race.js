@@ -174,7 +174,7 @@ export class DragRace {
     const release=()=>{this.throttle=false;this.throttleValue=0;th.classList.remove("pressed");this.onThrottleInput?.()};
     th.addEventListener("pointermove",event=>{
       if(!this.throttle||this.pedalStartY==null)return;
-      this.throttleValue=pedalThrottle(1+(this.pedalStartY-event.clientY)/100,!this.playerVehicle?.started,this.profile);this.onThrottleInput?.();
+      this.throttleValue=pedalThrottle(1+(this.pedalStartY-event.clientY)/100,this.phase!=='warmup'&&!this.playerVehicle?.started,this.profile);this.onThrottleInput?.();
     });
     th.addEventListener("pointerdown",press);
     th.addEventListener("pointerup",release);
@@ -336,7 +336,7 @@ export class DragRace {
     this.updateGauge(this.playerVehicle.rpm);this.updateSpeedometer(0,1);
     this.frameCamera(.5,true);
     this.updateShiftButton();
-    this.notice("Drag down to hold the green launch band, then tap LAUNCH on GREEN.");
+    this.notice("Rev and tap LAUNCH to warm tyres; shift to third, then tap READY TO RACE.");
   }
   cloneCar(source,x){
     const car=new THREE.Group();
@@ -396,14 +396,14 @@ export class DragRace {
     if(this.phase!=='warmup')return;
     const heat=this.playerVehicle.tyreHeat||0;
     this.playerVehicle=newVehicle(enginePower(this.profile,this.engineMods),this.profile.drivetrain,this.tuning,this.raceDistance);this.playerVehicle.tyreHeat=heat;
-    this.throttle=false;this.throttleValue=0;this.warmingBurnout=false;this.ui.throttle.classList.remove('pressed');this.phase='countdown';this.countdown=3.2;this.elapsed=0;this.clock.reset();
+    this.throttle=false;this.throttleValue=0;this.warmingBurnout=false;this.greenShownAt=null;this.ui.throttle.classList.remove('pressed');this.phase='countdown';this.countdown=3.2;this.elapsed=0;this.clock.reset();
   }
   showSignal(message,type) {
     this.ui.signal.textContent=message;this.ui.signal.dataset.signal=type;
     this.ui.signal.style.opacity="1";
   }
   updateShiftButton(){
-    if(this.phase==='warmup'){this.ui.shift.textContent='GEAR '+(this.playerVehicle?.gear===1?'2':'1');this.ui.shift.disabled=false;return;}
+    if(this.phase==='warmup'){const gear=this.playerVehicle?.gear||1;this.ui.shift.textContent=!this.warmingBurnout?'LAUNCH':gear<3?'GEAR '+(gear+1):'GEAR 3';this.ui.shift.disabled=!!this.warmingBurnout&&gear>=3;return;}
     const waiting=!this.playerVehicle?.started;
     this.ui.shift.textContent=waiting?'LAUNCH':this.manual?'SHIFT ▲':'AUTO';
     this.ui.shift.disabled=!!this.finishTime||(waiting?this.phase!=="running":!this.manual);
@@ -412,7 +412,7 @@ export class DragRace {
     if(this.phase==='running'&&!this.playerVehicle?.started&&this.greenShownAt==null)this.greenShownAt=now;
   }
   shiftGear(inputNow=performance.now()){
-    if(this.phase==='warmup'){const from=this.playerVehicle.rpm;warmupShift(this.playerVehicle);this.audio.gearChange(from,this.playerVehicle.rpm,this.profile.factoryGearbox==='dsg');return;}
+    if(this.phase==='warmup'){if(!this.warmingBurnout){this.warmingBurnout=true;return;}const from=this.playerVehicle.rpm;if(warmupShift(this.playerVehicle))this.audio.gearChange(from,this.playerVehicle.rpm,this.profile.factoryGearbox==='dsg');return;}
     if(this.phase!=="running"||this.finishTime)return;
     if(!this.playerVehicle.started){
       const reaction=this.greenShownAt==null?this.elapsed:Math.max(0,(inputNow-this.greenShownAt)/1000);
@@ -459,18 +459,18 @@ export class DragRace {
     const axle=this.profile.traction?.drivenAxle||'front';
     return new Set(axle==='all'?sorted:axle==='rear'?sorted.slice(-2):sorted.slice(0,2));
   }
-  makeSmoke(amount=1) {
+  makeSmoke(amount=1,rival=false) {
     if(!this.smokeTexture){
       const canvas=document.createElement('canvas');canvas.width=canvas.height=64;const ctx=canvas.getContext('2d');
       const gradient=ctx.createRadialGradient(32,32,2,32,32,31);
       if(gradient){gradient.addColorStop(0,'rgba(225,230,235,.65)');gradient.addColorStop(.45,'rgba(210,218,223,.30)');gradient.addColorStop(1,'rgba(210,218,223,0)');ctx.fillStyle=gradient;ctx.fillRect(0,0,64,64);}
       this.smokeTexture=new THREE.CanvasTexture(canvas);
     }
-    const driven=[...(this.playerDrivenWheels||this.drivenWheels(this.playerWheels))].map(w=>w.getWorldPosition(new THREE.Vector3()));
+    const car=rival?this.aiCar:this.player;const wheels=rival?this.aiDrivenWheels:(this.playerDrivenWheels||this.drivenWheels(this.playerWheels));const driven=[...(wheels||[])].map(w=>w.getWorldPosition(new THREE.Vector3()));
     for(let j=0;j<amount;j++){
       const material=new THREE.SpriteMaterial({map:this.smokeTexture,color:0xd7dce0,transparent:true,opacity:.22,depthWrite:false});
       const mesh=new THREE.Sprite(material),wheel=driven[Math.floor(Math.random()*driven.length)];
-      const position=wheel||new THREE.Vector3(this.player.position.x+(Math.random()-.5)*1.4,.1,this.player.position.z-1.2);
+      const position=wheel||new THREE.Vector3(car.position.x+(Math.random()-.5)*1.4,.1,car.position.z-1.2);
       mesh.position.copy(this.track.worldToLocal(position.clone()));mesh.position.y=.14;mesh.position.z+=.12;
       mesh.scale.setScalar(.4+Math.random()*.2);this.track.add(mesh);this.smoke.push({mesh,life:0});
     }
@@ -483,7 +483,7 @@ export class DragRace {
   }
   simulate(dt){
     if(this.phase==="complete"||this.phase==="replay")return;
-    if(this.phase==='warmup'){advanceWarmup(this.playerVehicle,dt,this.throttle?this.throttleValue:0,this.warmingBurnout);advanceWarmup(this.aiVehicle,dt,0,false);return;}
+    if(this.phase==='warmup'){advanceWarmup(this.playerVehicle,dt,this.throttle?this.throttleValue:0,this.warmingBurnout,this.profile.traction);advanceWarmup(this.aiVehicle,dt,0,false);return;}
     if(this.aiVehicle&&!this.aiVehicle.started)advanceFreeRev(this.aiVehicle,dt,this.aiStageThrottle??.55);
     if(this.phase==="countdown"){
       advanceFreeRev(this.playerVehicle,dt,this.throttle?this.throttleValue:0);
@@ -531,7 +531,7 @@ export class DragRace {
   }
   present(dt){
     const p=this.playerVehicle,a=this.aiVehicle;
-    const warmup=document.getElementById?.('warmup-controls');if(warmup){document.getElementById?.('warmup-burnout')?.setAttribute('aria-pressed',String(!!this.warmingBurnout));warmup.hidden=this.phase!=='warmup';const heat=document.getElementById?.('warmup-heat');if(heat)heat.textContent='TYRES '+Math.round(p.tyreHeat||0)+'% · GEAR '+p.gear;}
+    const warmup=document.getElementById?.('warmup-controls');if(warmup)warmup.hidden=this.phase!=='warmup';
     this.atmosphere?.update(Date.now(),4-p.distance);this.starter?.update(dt,this);
     updateBodyMotion(this.player,dt,{throttle:this.throttle?this.throttleValue:0,speed:p.speed,started:p.started,shifting:p.shiftBlend>0});
     updateBodyMotion(this.aiCar,dt,{throttle:a.started?1:.55,speed:a.speed,started:a.started,shifting:a.shiftBlend>0});
@@ -545,7 +545,7 @@ export class DragRace {
     const bulbs=launchBulbs(lamp);this.treeBulbs.forEach((bulb,i)=>bulb.material.emissive.set(bulbs[i]?(i===2?'#21ff71':'#ffae18'):'#27180d'));
     // Reposition during staging as well, including multiplayer rematches.
     this.player.position.x=-2.85+(p.lateral||0);this.aiCar.position.x=2.85+(a.lateral||0);
-    placeOnStrip(this.player,p.distance);placeOnStrip(this.aiCar,a.distance);
+    placeOnStrip(this.player,p.distance+(this.phase==='warmup'?p.stagingOffset||0:0));placeOnStrip(this.aiCar,a.distance+(this.phase==='warmup'?a.stagingOffset||0:0));
     this.ui.signal.hidden=this.phase==='warmup'||this.phase==='countdown'||!p.started;
 
     if(this.phase==="countdown"){
@@ -558,10 +558,17 @@ export class DragRace {
 
     if(this.ui.signal.style.opacity!=="0"&&this.elapsed>(this.launchMessageUntil||1.1))this.ui.signal.style.opacity="0";
 
-    for(const wheel of this.playerWheels)spinWheel(wheel,p.speed*dt,p.tyreSpinLeft>0&&this.playerDrivenWheels?.has(wheel)?(p.burnoutSpin||24)*dt:0);
-    for(const wheel of this.aiWheels)spinWheel(wheel,a.speed*dt,a.tyreSpinLeft>0&&this.aiDrivenWheels?.has(wheel)?(a.burnoutSpin||18)*dt:0);
+    for(const wheel of this.playerWheels)spinWheel(wheel,p.speed*dt+(this.phase==='warmup'?(p.stagingSpeed||0)*dt:0),p.tyreSpinLeft>0&&this.playerDrivenWheels?.has(wheel)?(p.burnoutSpin||24)*dt:0);
+    for(const wheel of this.aiWheels)spinWheel(wheel,a.speed*dt+(this.phase==='warmup'?(a.stagingSpeed||0)*dt:0),a.tyreSpinLeft>0&&this.aiDrivenWheels?.has(wheel)?(a.burnoutSpin||18)*dt:0);
     // The shell pitches independently; the grounded wheel rigs remain fixed.
-    if(p.smokeLeft>0&&this.smoke.length<18&&Math.random()<Math.min(1,dt*18*(p.smokeLevel||.5)))this.makeSmoke(1);
+    if(p.smokeLeft>0&&this.smoke.length<28&&Math.random()<Math.min(1,dt*24*(p.smokeLevel||.5)))this.makeSmoke(1);
+    if(this.phase==='warmup'){
+      if(a.smokeLeft>0&&this.smoke.length<28&&Math.random()<Math.min(1,dt*24*(a.smokeLevel||.5)))this.makeSmoke(1,true);
+      for(const [v,audio,key] of [[p,this.audio,'warmupTyreAudio'],[a,this.rivalAudio,'rivalWarmupTyreAudio']]){
+        this[key]=Math.max(0,(this[key]||0)-dt);
+        if(!this.networkPaused&&v.smokeLeft>0&&!this[key]){audio?.tyreSqueal?.({duration:.55,intensity:.7*(v.smokeLevel||.5)});this[key]=.55;}
+      }
+    }else{this.warmupTyreAudio=0;this.rivalWarmupTyreAudio=0;}
     for(let i=this.smoke.length-1;i>=0;i--){
       const particle=this.smoke[i];particle.life+=dt;
       particle.mesh.position.y+=dt*.42;particle.mesh.scale.multiplyScalar(1+dt*.8);
@@ -569,8 +576,8 @@ export class DragRace {
       if(particle.life>1.25){particle.mesh.removeFromParent();if(!particle.mesh.isSprite)particle.mesh.geometry?.dispose();particle.mesh.material.dispose();this.smoke.splice(i,1);}
     }
     this.updateShiftButton();this.updateGauge(p.rpm);this.ui.rpm.textContent=String(Math.round(p.rpm));
-    this.ui.speed.textContent=String(Math.round(p.speed*3.6));
-    this.updateSpeedometer(p.speed*3.6,p.gear);this.ui.gear.textContent=String(p.gear);
+    const displaySpeed=(this.phase==='warmup'?p.stagingSpeed||0:p.speed)*3.6;this.ui.speed.textContent=String(Math.round(displaySpeed));
+    this.updateSpeedometer(displaySpeed,p.gear);this.ui.gear.textContent=String(p.gear);
     this.ui.timer.textContent=(this.finishTime||this.elapsed).toFixed(2);
     this.ui.compactTimer.textContent=this.ui.timer.textContent;
     this.ui.distance.textContent=String(Math.floor(Math.min(this.raceDistance||QUARTER_MILE,p.distance)));

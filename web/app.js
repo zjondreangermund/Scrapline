@@ -129,10 +129,6 @@ function init() {
   if(globalThis.Colyseus?.Client)friends=new FriendRaces(race,{getPresence:()=>({car:currentCar?.userData.vehicleId||'golf-mk1',busy:race.phase!=='garage'}),getSelection:async()=>{if(!currentCar)throw Error('Wait for your car to load.');return {liveryId:await studio.shareForRace(),car:currentCar.userData.vehicleId||'golf-mk1',paint:paintColor,wheelDark,rimStyle:rimStyle,bonnetStyle:hoodChoice,interiorStyle:trimChoice,modular,engineMods,tuning,fourLights,gearbox:readGearbox(vehicleProfile(currentCar.userData.vehicleId||'golf-mk1'),localStorage)};},loadCar:loadFriendCar,disposeCar});
   else $('friend-open').addEventListener('click',()=>message('Friend racing could not load. Refresh to try again.'));
   $('warmup-ready').addEventListener('click',()=>race.readyToRace());
-  $('warmup-gear').addEventListener('click',()=>race.shiftGear());
-  const burnout=$('warmup-burnout');burnout.addEventListener('pointerdown',e=>{e.preventDefault();burnout.setPointerCapture(e.pointerId);race.warmingBurnout=true;burnout.setAttribute('aria-pressed','true');race.onThrottleInput?.();});
-  for(const type of ['pointerup','pointercancel','lostpointercapture'])burnout.addEventListener(type,()=>{race.warmingBurnout=false;burnout.setAttribute('aria-pressed','false');race.onThrottleInput?.();});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){race.warmingBurnout=false;burnout.setAttribute('aria-pressed','false');}});
   const resize = () => {
     if (!renderer) return;
     const w = Math.max(1, container.clientWidth), h = Math.max(1, container.clientHeight);
