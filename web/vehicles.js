@@ -1,3 +1,4 @@
+import {LSD_CARS} from './differentialGrip.js';
 import {PREVIEW_VOICES,FLEET_SOUND_IDS} from './engineSoundVoices.js';
 import {UPLOADED_FLEET} from './uploadedFleet.js';
 import {COMBUSTION_PROFILES} from './combustionProfiles.js';
@@ -93,6 +94,7 @@ for(const [id,voiceId] of Object.entries(FLEET_SOUND_IDS)){
  profile.audio={...profile.audio,limiter,forcedInduction:!!voice.boost||!!voice.config.turbo||['rx7-13b','supra-2jz'].includes(voiceId),
   synthesis:{...voice.config,previewVoice:voiceId,limiter},label:voice.label+' · generated sound'};
 }
+for(const [id,p] of Object.entries(VEHICLES))if(p.traction)p.traction.differential=p.traction.drivenAxle==='all'?'locked':LSD_CARS.has(id)?'lsd':'open';
 export function vehicleProfile(id='golf-mk1'){return VEHICLES[id]||VEHICLES.generic;}
 export function canAutoShift(profile,equippedGearbox){
   return ['dsg','automatic'].includes(profile.factoryGearbox)||equippedGearbox==='automatic-conversion';

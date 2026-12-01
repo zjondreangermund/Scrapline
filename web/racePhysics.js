@@ -1,3 +1,4 @@
+import {beginGripAttempt,launchGrip} from './differentialGrip.js';
 import {tuningAxis,tuningSetup,tunedDrivetrain,deliveryFactor} from './raceTuning.js';
 import {newRaceStats,observeRaceStep} from './raceStats.js';
 import { tyreFeedback,applyTyreFeedback,DEFAULT_TRACTION } from "./tyreFeedback.js";
@@ -42,7 +43,7 @@ export function beginLaunch(v, kind, traction=DEFAULT_TRACTION,reaction=0) {
   v.stats=newRaceStats(v.stats?.limit);Object.assign(v.stats,{launch:kind,launchRpm:v.rpm,reaction:Math.max(0,Number.isFinite(reaction)?reaction:0)});
   v.launchRpm=v.rpm;v.launchAge=0;
   v.started=true;
-  v.launchKind=kind;
+  v.launchKind=kind;beginGripAttempt(v,traction,'launch');
   const effect=tyreFeedback(kind,v.power,1,traction);applyTyreFeedback(v,effect);
   v.spinLeft=kind==="spin"||kind==="late"?effect.spin:0;
   v.spinLeft*=(1+.25*tuningAxis(v.setup,'tyres'))*(1-.18*Math.max(0,Math.min(1,(v.tyreHeat||0)/70)));
@@ -99,6 +100,7 @@ export function advanceVehicle(v, dt, throttle, auto=false) {
   v.speed=clamp(v.speed+(acceleration-aero-decel)*dt,0,t.maxSpeed/3.6);
   v.distance+=v.speed*dt;
   v.spinLeft=Math.max(0,v.spinLeft-dt);
+  launchGrip(v,dt);
   v.tyreSpinLeft=Math.max(0,(v.tyreSpinLeft||0)-dt);
   v.smokeLeft=Math.max(0,(v.smokeLeft||0)-dt);
   v.launchBoost=Math.max(0,v.launchBoost-dt);
@@ -122,7 +124,7 @@ export function brakeRunout(v,dt){
   if(v.speed<.025)v.speed=0;
   v.distance+=(old+v.speed)*.5*dt;
   v.rpm=engineRpm(v.speed,v.gear,0,v.tune);
-  v.tyreSpinLeft=0;v.smokeLeft=0;v.shiftBlend=0;
+  v.tyreSpinLeft=0;v.smokeLeft=0;v.shiftBlend=0;launchGrip(v,dt);
   return v;
 }
 // Lane-contained lateral movement; steering cannot change longitudinal ET.
