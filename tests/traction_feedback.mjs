@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {newVehicle,beginLaunch,advanceVehicle,pedalThrottle,shift} from '../web/racePhysics.js';
+import {newVehicle,beginLaunch,advanceVehicle,advanceFreeRev,pedalThrottle,shift} from '../web/racePhysics.js';
 import {tyreFeedback} from '../web/tyreFeedback.js';
 import {vehicleProfile} from '../web/vehicles.js';
 import {DragRace} from '../web/race.js';
 import {RaceAudio} from '../web/raceAudio.js';
 const profile=vehicleProfile();
 const centre=(profile.launch.min+profile.launch.max)/2;
-for(const raw of [.30,.38,.45,.55,.60])assert.ok(Math.abs(1100+pedalThrottle(raw,true,profile)*6100-centre)<1e-8,'Cannot hold launch detent');
+for(const raw of [.30,.38,.45,.55,.60]){const v=newVehicle();for(let i=0;i<500;i++)advanceFreeRev(v,1/120,pedalThrottle(raw,true,profile));assert.ok(Math.abs(v.rpm-centre)<1e-8,'Cannot hold launch detent');}
 assert.equal(pedalThrottle(1,true,profile),1);assert.equal(pedalThrottle(.45,false,profile),.45);
 function staged(rpm=3700){
  const race=Object.create(DragRace.prototype);const heard=[];

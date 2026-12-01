@@ -1,3 +1,4 @@
+import {limiterIgnition} from './engineSoundVoices.js';
 import {driveShift} from './driveShift.js';
 import {shiftEffectPcm} from './gearClick.js';
 import {engineLayerMix,lockedEngineMix,shiftEnvelope} from "./engineMix.js";
@@ -169,6 +170,8 @@ export class RaceAudio {
       this.windGain?.gain.setTargetAtTime(live?Math.min(.004,(speed/60)**2*.004):0,now,.15);
       this.lastPitch=rpm;this.lastThrottle=throttle;return;
     }
+    // Legacy recording fallback still gets a fuel cut if AudioWorklet is absent.
+    if(this.profile?.limiter)shift.torque*=.09+.91*limiterIgnition(now,audibleRpm,throttle,this.profile.limiter);
     if(!this.osc||!this.gain)return;
     if(this.engineVoices.length){
       const mix=this.profile?.steady?lockedEngineMix(audibleRpm,this.engineVoices,{weights:[1]}):this.launchTone?lockedEngineMix(audibleRpm,this.engineVoices,this.launchTone):engineLayerMix(audibleRpm,throttle,this.engineVoices);

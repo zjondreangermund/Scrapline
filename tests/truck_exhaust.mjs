@@ -9,7 +9,7 @@ for(const sr of [8000,24000,44100,48000]){
  assert.ok(peak<.71&&energy/n>.000001);
 }
 const p=vehicleProfile('bmw-m3-e30');assert.equal(p.audio.synthesis.previewVoice,'bmw-grumpy');assert.equal(p.audio.synthesis.limiter,p.drivetrain.limiter);assert.deepEqual(p.audio.synthesis.exhaust,PREVIEW_VOICES['bmw-grumpy'].config.exhaust);
-assert.equal(vehicleProfile('golf-mk1').audio.synthesis.previewVoice,undefined);
+assert.equal(vehicleProfile('golf-mk1').audio.synthesis.previewVoice,'golf-approved');
 const e=new EngineSoundPreview(44100,'bmw-grumpy',p.drivetrain.limiter);assert.equal(e.voice.limiter,7300);
 console.log('TRUCK_EXHAUST_OK separate low exhaust model; E30 approved tone/own limiter; Golf unchanged');
 

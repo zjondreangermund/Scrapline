@@ -1,3 +1,6 @@
+import {PerformanceSoundEngine} from './performanceSoundCore.js';
+import {ADDITIONAL_VOICES} from './fleetSoundProfiles.js';
+export {FLEET_SOUND_IDS} from './fleetSoundProfiles.js';
 import {TwinTurboSoundEngine} from './twinTurboSoundCore.js';
 import {TruckExhaustEngine} from './truckExhaustCore.js';
 import {CombustionEngine} from './combustionCore.js';
@@ -5,6 +8,7 @@ import {CombustionEngine} from './combustionCore.js';
 // Preserve the exact preset the user liked, then offer a small E30 voicing change.
 const original={cylinders:6,banks:[0,1,0,1,0,1],displacement:3.5,exhaust:[92,310,920],intake:[230,1080],pulse:.0027,rasp:.18,turbo:.5};
 export const PREVIEW_VOICES={
+ ...ADDITIONAL_VOICES,
  'rx7-13b':{label:'RX-7 · 13B twin-turbo rotary',engine:'rotary-13b',config:{rotors:2},limiter:8000,gears:5},
  'supra-2jz':{label:'Supra · 2JZ twin-turbo six',engine:'six-2jz',config:{cylinders:6},limiter:7200,gears:6},
  'bmw-original':{label:'E30 · original approved tone',config:original,limiter:6500,gears:5},
@@ -17,7 +21,7 @@ export function limiterIgnition(time,rpm,throttle,limiter=6500){return rpm>=limi
 export class EngineSoundPreview{
  constructor(sr,voice='bmw-original',limiter=null){
   if(!PREVIEW_VOICES[voice])throw Error('Unknown sound preview');
-  this.sr=sr;this.voice={...PREVIEW_VOICES[voice],...(Number.isFinite(limiter)?{limiter}: {})};this.engine=['rotary-13b','six-2jz'].includes(this.voice.engine)?new TwinTurboSoundEngine(sr,this.voice.engine):this.voice.engine==='truck'?new TruckExhaustEngine(sr):new CombustionEngine(sr,this.voice.config);this.frames=0;this.gate=1;this.smooth=1-Math.exp(-1/(sr*.0025));
+  this.sr=sr;this.voice={...PREVIEW_VOICES[voice],...(Number.isFinite(limiter)?{limiter}: {})};this.engine=this.voice.engine==='performance'?new PerformanceSoundEngine(sr,this.voice.config,this.voice.boost):['rotary-13b','six-2jz'].includes(this.voice.engine)?new TwinTurboSoundEngine(sr,this.voice.engine):this.voice.engine==='truck'?new TruckExhaustEngine(sr):new CombustionEngine(sr,this.voice.config);this.frames=0;this.gate=1;this.smooth=1-Math.exp(-1/(sr*.0025));
  }
  render(output,rpm,throttle,level){
   rpm=Math.max(0,Math.min(this.voice.limiter,Number.isFinite(rpm)?rpm:0));throttle=Math.max(0,Math.min(1,Number.isFinite(throttle)?throttle:0));

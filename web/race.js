@@ -313,7 +313,7 @@ export class DragRace {
     this.aiDelay=.30+Math.random()*.28;
     const tune=tuneVehicle(this.profile.drivetrain),roll=Math.random();
     const stageRpm=roll<.2?this.profile.launch.max+650:roll<.3?this.profile.launch.min-1000:(this.profile.launch.min+this.profile.launch.max)/2;
-    this.aiStageThrottle=clamp((stageRpm-tune.idle)/(tune.limiter-300-tune.idle),0,1);
+    this.aiStageThrottle=clamp((stageRpm-tune.idle)/(tune.limiter-tune.idle),0,1);
     this.phase="countdown";this.countdown=3.2;this.elapsed=0;this.throttle=false;this.throttleValue=0;
     this.earlyThrottle=false;this.finishTime=0;this.aiFinishTime=0;this.steerInput=0;this.finishReplay=new FinishReplay(this.raceDistance);
     this.smoke.forEach(p=>{p.mesh.removeFromParent();p.mesh.material.dispose();});this.smoke=[];

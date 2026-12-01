@@ -4,15 +4,15 @@
     "web/recordedEngineCore.js": "fa935d9d44965f8434a29360f436e1c11f7354425601af6f5e64b95961184486",
     "web/recordedEngineWorklet.js": "b7ee4dd35996da9a4b25d67976e544f257b501f3daccec90d2f36155e890dca9",
     "web/recordedTone.js": "e74a78446060e0173fe4e91cc962ed2b3fa6476400198ad658cedc06d7838593",
-    "web/soundCheck.js": "6efb123c081140cac0e55daee1815f9c2b52c6223abb2662fbdd9abad016e14e",
+    "web/soundCheck.js": "89d7f34bf28f80739b7212b27a5f11d600ccbc2136d3b6e5584c7381611f67f6",
     "web/combustionCore.js": "f3104c84ab8a2a0b12c0f31748d9c9410dbad46ea66d4ca4309ba2fb10303e68",
     "web/combustionProfiles.js": "58b08e2f9a32a2bd8b6d9b8d170ee9abd5c991b295077aff92fad6f60f413244",
-    "web/vehicles.js": "569cabb0184adcef5507e6c1794a83fdff181f17f83a7e08eabaa56b9b95be61",
+    "web/vehicles.js": "2211e60806259f2aee81e6c9b4adf6ed976d818e39f52cdef9e91c68aa08b84f",
     "web/engineMix.js": "5f12675e692bb77cf9d497e0d06159d82cc7d563e325af279eea02cb89512520",
     "web/engineLoop.js": "39a7712f7d18bc2b644de2580878c02f12d6bde6b1ed153ebe502415d0fe9adc",
     "web/engineWave.js": "45c2d8bcc67f7369e6fd8fb2b2c2a0d59386aa899cfa012ab40adbe1c2c2f366",
     "web/recordedBanks.js": "a6973fd6ae9607a1e6317bc9bb53d778a64d86223e1fcd288ec3a6e88d142e02",
     "web/recordedResampler.js": "30620b70613f898577347c465dfcdc40a296930bf0efe4f319ec504ce09b3795"
   },
-  "note": "The audio controller and worklet shift timing now implement reference-style torque cuts on the audio thread. The engine synthesis core, per-car presets and engine recordings below remain the restored baseline."
+  "note": "Original engine core and recordings remain guarded. The vehicle table and sound-check hashes include the requested individual fleet voices, approved RX-7/Supra fits and physics-matched limiters."
 }

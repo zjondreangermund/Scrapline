@@ -425,7 +425,7 @@ function updateGearbox(){
   $("gearbox-upgrade").hidden=["automatic","dsg"].includes(profile.factoryGearbox);
   $("audio-status").textContent=profile.audio?.label||"Synthesized engine fallback";
   const soundCredit={
-    'mazda-rx7':['Substitute turbo-six · authentic RX-7 sound pending: editboy23 · CC0','https://freesound.org/people/editboy23/sounds/496171/'],
+    'mazda-rx7':['Compatibility turbo-six recording: editboy23 · CC0','https://freesound.org/people/editboy23/sounds/496171/'],
     'bmw-e39':['Substitute M3 sound: ikbenraar · CC BY 4.0 · periodic resynthesis','https://freesound.org/people/ikbenraar/sounds/415276/'],
     'bmw-m4-f82':['Substitute turbo-six: editboy23 · CC0 · edited','https://freesound.org/people/editboy23/sounds/496171/'],
     'skyline-r33':['Substitute turbo-six: editboy23 · CC0 · edited','https://freesound.org/people/editboy23/sounds/496171/'],

@@ -12,7 +12,7 @@ document.getElementById('play').addEventListener('click',async()=>{
  stop();const version=generation,p=VEHICLES[car.value];audio.setProfile(drivingAudioProfile(p));audio.beginStaging();audio.unlock();status.textContent='Preparing audio…';
  if(!audio.ctx||audio.muted){status.textContent='Audio unavailable. Check browser sound permissions.';return;}
  await audio.loadSample();if(version!==generation)return;car.disabled=true;const v=newVehicle(p.engine.power,p.drivetrain);let age=0,last=performance.now(),remainder=0;
- const stage=((p.launch.min+p.launch.max)/2-v.tune.idle)/(v.tune.limiter-300-v.tune.idle);
+ const stage=((p.launch.min+p.launch.max)/2-v.tune.idle)/(v.tune.limiter-v.tune.idle);
  function tick(now){
   remainder+=Math.min(.25,(now-last)/1000);last=now;
   while(remainder>=1/120){const dt=1/120;age+=dt;remainder-=dt;

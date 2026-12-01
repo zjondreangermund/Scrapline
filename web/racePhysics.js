@@ -23,14 +23,14 @@ export function newVehicle(power=1,tune,setup,distance=QUARTER_MILE) {
     shiftPenalty:0,shiftBoost:0,launchBoost:0,started:false,launchKind:"",shiftQuality:""};
 }
 export function advanceFreeRev(v,dt,throttle){
-  const t=tuneVehicle(v.tune),range=t.limiter-300-t.idle;
+  const t=tuneVehicle(v.tune),range=t.limiter-t.idle;
   const target=t.idle+clamp(throttle,0,1)*range;
-  const rate=(target>v.rpm?4200:3500)*range/6100;
+  const rate=(target>v.rpm?4200:3500)*(range-300)/6100;
   v.rpm+=clamp(target-v.rpm,-rate*dt,rate*dt);return v.rpm;
 }
 export function pedalThrottle(raw,staging,profile){
   raw=clamp(raw,0,1);const t=tuneVehicle(profile.drivetrain);
-  if(staging&&raw>=.30&&raw<=.60)return ((profile.launch.min+profile.launch.max)/2-t.idle)/(t.limiter-300-t.idle);
+  if(staging&&raw>=.30&&raw<=.60)return ((profile.launch.min+profile.launch.max)/2-t.idle)/(t.limiter-t.idle);
   return raw;
 }
 export function launchQuality(rpm,reaction,profile){
