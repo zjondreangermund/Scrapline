@@ -7,7 +7,7 @@ export class PredictedCar{
  constructor(config,distance=QUARTER_MILE){this.distanceLimit=raceDistance(distance);this.config=config;this.profile=vehicleProfile(config.car);this.auto=canAutoShift(this.profile,config.gearbox);this.vehicle=newVehicle(enginePower(this.profile,config.engineMods),this.profile.drivetrain,config.tuning,this.distanceLimit);this.frames=[];this.seq=0;this.throttle=0;this.steer=0;this.action=false;this.remainder=0;this.offset=0;this.rpmOffset=0;this.lastDistance=0;this.paused=true;}
  command(seq,throttle,action=false,steer=0,burnout=false){if(!Number.isInteger(seq))return;this.seq=seq;this.burnout=burnout;this.throttle=throttle;this.steer=steer;if(action)this.action={seq};}
  integrate(frame,notify){const v=this.vehicle,p=this.profile;let result=null;
-  if(frame.action&&frame.phase==='waiting')warmupShift(v);
+  if(frame.action&&frame.phase==='waiting')warmupShift(v,p.shift);
   if(frame.action&&frame.phase==='running'){
    if(!v.started){beginLaunch(v,launchQuality(v.rpm,frame.elapsed,p),p.traction,frame.elapsed);result={type:'launch',gear:1};}
    else{const q=shift(v,true,p.shift.min,p.shift.max,p.traction);if(q!=='busy'&&q!=='max')result={type:'shift',gear:v.gear,from:v.shiftFromRpm,to:v.rpm};}

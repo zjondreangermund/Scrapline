@@ -336,7 +336,7 @@ export class DragRace {
     this.updateGauge(this.playerVehicle.rpm);this.updateSpeedometer(0,1);
     this.frameCamera(.5,true);
     this.updateShiftButton();
-    this.notice("Rev and tap LAUNCH to warm tyres; shift to third, then tap READY TO RACE.");
+    this.notice("Rev and tap LAUNCH to warm tyres; use every gear, then tap READY TO RACE.");
   }
   cloneCar(source,x){
     const car=new THREE.Group();
@@ -361,7 +361,7 @@ export class DragRace {
     const wheels=[];vehicle.traverse(node=>{if(node.name.startsWith('WheelSpin_')&&node.userData.spinAxis)wheels.push(node);});return wheels;
   }
   exit(){
-    document.getElementById?.('warmup-controls')?.setAttribute('hidden','');this.warmingBurnout=false;
+    document.getElementById?.('warmup-controls')?.setAttribute('hidden','');document.getElementById?.('tyre-heat-meter')?.setAttribute('hidden','');this.warmingBurnout=false;
     this.phase="garage";this.throttle=false;this.steerInput=0;this.finishReplay=null;this.contacts.clear();this.rivalAudio?.stop();this.rivalAudio?.clearEngine();this.rivalAudio=null;
     this.ui.race.hidden=true;document.body.classList.remove("in-race","driving","camera-locked","perfect-shift-window");
     this.track.visible=false;this.audio.stop();
@@ -403,7 +403,7 @@ export class DragRace {
     this.ui.signal.style.opacity="1";
   }
   updateShiftButton(){
-    if(this.phase==='warmup'){const gear=this.playerVehicle?.gear||1;this.ui.shift.textContent=!this.warmingBurnout?'LAUNCH':gear<3?'GEAR '+(gear+1):'GEAR 3';this.ui.shift.disabled=!!this.warmingBurnout&&gear>=3;return;}
+    if(this.phase==='warmup'){const gear=this.playerVehicle?.gear||1,max=(this.playerVehicle?.tune?.gears?.length||2)-1;this.ui.shift.textContent=!this.warmingBurnout?'LAUNCH':gear<max?'SHIFT ▲':'GEAR '+max;this.ui.shift.disabled=!!this.warmingBurnout&&gear>=max;return;}
     const waiting=!this.playerVehicle?.started;
     this.ui.shift.textContent=waiting?'LAUNCH':this.manual?'SHIFT ▲':'AUTO';
     this.ui.shift.disabled=!!this.finishTime||(waiting?this.phase!=="running":!this.manual);
@@ -412,7 +412,7 @@ export class DragRace {
     if(this.phase==='running'&&!this.playerVehicle?.started&&this.greenShownAt==null)this.greenShownAt=now;
   }
   shiftGear(inputNow=performance.now()){
-    if(this.phase==='warmup'){if(!this.warmingBurnout){this.warmingBurnout=true;return;}const from=this.playerVehicle.rpm;if(warmupShift(this.playerVehicle))this.audio.gearChange(from,this.playerVehicle.rpm,this.profile.factoryGearbox==='dsg');return;}
+    if(this.phase==='warmup'){if(!this.warmingBurnout){this.warmingBurnout=true;return;}const from=this.playerVehicle.rpm;if(warmupShift(this.playerVehicle,this.profile.shift))this.audio.gearChange(from,this.playerVehicle.rpm,this.profile.factoryGearbox==='dsg');return;}
     if(this.phase!=="running"||this.finishTime)return;
     if(!this.playerVehicle.started){
       const reaction=this.greenShownAt==null?this.elapsed:Math.max(0,(inputNow-this.greenShownAt)/1000);
@@ -433,7 +433,7 @@ export class DragRace {
   }
   updateGauge(rpm) {
     const profile=this.profile||vehicleProfile();
-    const launch=!this.playerVehicle?.started;
+    const launch=!this.playerVehicle?.started&&!(this.phase==='warmup'&&this.warmingBurnout);
     const range=launch?profile.launch:profile.shift;
     this.ui.tach.style.transform="translateX(-50%) rotate("+rpmAngle(rpm,profile.tach.maxRpm).toFixed(2)+"deg)";
     this.ui.tachReadout.textContent=(rpm/1000).toFixed(1);
@@ -441,6 +441,7 @@ export class DragRace {
     const perfect=rpm>=range.min&&rpm<=range.max;
     this.ui.tachHint.textContent=launch?(perfect?'HOLD REVS · LAUNCH ON GREEN':rpm>range.max?'EASE THROTTLE':'BUILD LAUNCH REVS'):
       perfect?'PERFECT SHIFT':rpm>range.max?'SHIFT NOW':'POWER BAND';
+    if(this.phase==='warmup'&&this.warmingBurnout&&this.playerVehicle.stagingFeedbackLeft>0){const quality=this.playerVehicle.shiftQuality;this.ui.tachHint.textContent=quality==='perfect'?'PERFECT SHIFT ✓':quality==='early'?'EARLY SHIFT':'LATE SHIFT';}
     this.ui.shift.classList.toggle("ideal",!launch&&perfect);
     this.ui.shift.classList.toggle("shift-ready",!launch&&rpm>=range.min);
     document.body.classList.toggle("perfect-shift-window",!launch&&perfect);
@@ -532,6 +533,7 @@ export class DragRace {
   present(dt){
     const p=this.playerVehicle,a=this.aiVehicle;
     const warmup=document.getElementById?.('warmup-controls');if(warmup)warmup.hidden=this.phase!=='warmup';
+    const heatMeter=document.getElementById?.('tyre-heat-meter');if(heatMeter){heatMeter.hidden=this.phase!=='warmup';const heat=Math.round(Math.max(0,Math.min(100,p.tyreHeat||0)));const fill=document.getElementById('tyre-heat-fill');if(fill)fill.style.width=heat+'%';const value=document.getElementById('tyre-heat-value');if(value)value.textContent=heat+'%';heatMeter.setAttribute('aria-valuenow',String(heat));heatMeter.dataset.brake=p.handbrake?'on':'off';}
     this.atmosphere?.update(Date.now(),4-p.distance);this.starter?.update(dt,this);
     updateBodyMotion(this.player,dt,{throttle:this.throttle?this.throttleValue:0,speed:p.speed,started:p.started,shifting:p.shiftBlend>0});
     updateBodyMotion(this.aiCar,dt,{throttle:a.started?1:.55,speed:a.speed,started:a.started,shifting:a.shiftBlend>0});

@@ -14,7 +14,7 @@
     <header class="top">
       <div class="brand"><span class="brand-icon">S<span class="brand-bar">/</span></span><span><b>SCRAPLINE</b><small>BUILT AFTER DARK</small></span></div>
       <button id="landscape-start" type="button" aria-label="Enter landscape full screen">LANDSCAPE ↔</button>
-      <div class="build-tag"><span class="live-dot"></span>PLAYABLE BUILD <span class="build-version">• ALPHA 0.56</span></div>
+      <div class="build-tag"><span class="live-dot"></span>PLAYABLE BUILD <span class="build-version">• ALPHA 0.57</span></div>
     </header>
     <div id="garage-ui"><div class="car-label"><span class="eyebrow">THE GARAGE / 001</span><h1 id="car-heading">GOLF <em>MK1</em></h1><p id="model-tag">Loading 3D model…</p><div id="vehicle-picker" class="vehicle-picker" role="group" aria-label="Choose your car"></div></div>
 
@@ -59,7 +59,7 @@
     <section id="race-ui" class="race-ui" aria-label="Drag racing controls" hidden>
       <div class="race-topbar"><button class="back-race" id="back-garage">‹ GARAGE</button><span class="race-title">SCRAPLINE <b id="race-distance-title">¼ MILE</b><strong class="compact-clock"><span id="compact-race-timer">0.00</span> s</strong></span><div class="race-actions"><button id="sound-toggle" class="sound-toggle" type="button">SOUND ON</button><button class="back-race" id="reset-race">↻ RESTART</button></div></div>
       <div class="race-hud" id="race-hud"><div><span class="race-caption">SPEED</span><strong><span id="speed-value">0</span><small>KM/H</small></strong></div><div><span class="race-caption">GEAR</span><strong id="gear-value">1</strong></div><div><span class="race-caption">RPM</span><strong id="rpm-value">1100</strong></div><div><span class="race-caption">RACE TIME</span><strong><span id="race-timer">0.00</span><small>S</small></strong></div></div>
-      <div id="warmup-controls" class="warmup-controls" hidden><button id="warmup-ready" type="button">READY TO RACE</button></div><div class="race-camera-panel">
+      <div id="tyre-heat-meter" class="tyre-heat-meter" role="meter" aria-label="Tyre heat" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><div class="tyre-heat-heading">TYRE HEAT <b id="tyre-heat-value">0%</b></div><div class="tyre-heat-track"><i id="tyre-heat-fill"></i></div><small class="handbrake-indicator">HANDBRAKE ON</small></div><div id="warmup-controls" class="warmup-controls" hidden><button id="warmup-ready" type="button">READY TO RACE</button></div><div class="race-camera-panel">
         <button id="camera-mode" class="camera-mode" type="button">CAMERA: DRONE ↻</button>
         <div class="camera-sliders">
           <label>ZOOM <input type="range" id="camera-zoom" min="4" max="12" step=".5" value="6" aria-label="Race camera distance"></label>
