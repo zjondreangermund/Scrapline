@@ -30,3 +30,14 @@ for(const [kind,id] of [['rx7','rx7-13b'],['supra','supra-2jz'],['bmw','bmw-grum
  dom.window.dispatchEvent(new dom.window.Event('pagehide'));assert.ok(stopped>0);dom.window.close();
 }
 console.log('TWIN_TURBO_PREVIEWS_OK rotary/six voices, staged boost, lift release, idle silence, four sample rates and per-car UI limits');
+// Validate the real preview worklet can reach each car's redline and dispose.
+let Processor;globalThis.sampleRate=44100;globalThis.AudioWorkletProcessor=class{constructor(){this.port={onmessage:null};}};globalThis.registerProcessor=(name,C)=>{if(name==='scrapline-raptor-preview')Processor=C;};
+await import('../web/raptorPreviewWorklet.js');
+for(const id of ['rx7-13b','supra-2jz']){
+ const p=new Processor({processorOptions:{voice:id}}),limit=PREVIEW_VOICES[id].limiter;assert.ok(Processor.parameterDescriptors.find(d=>d.name==='rpm').maxValue>=limit);
+ const a=new Float32Array(128),b=new Float32Array(128),params={rpm:new Float32Array([limit]),throttle:new Float32Array([1]),level:new Float32Array([.55])};
+ for(let n=0;n<400;n++){assert.equal(p.process([],[[a,b]],params),true);assert.deepEqual(a,b);assert.ok(a.every(Number.isFinite));}
+ p.port.onmessage({data:{type:'dispose'}});assert.equal(p.process([],[[a,b]],params),false);
+}
+delete globalThis.sampleRate;delete globalThis.AudioWorkletProcessor;delete globalThis.registerProcessor;
+console.log('TWIN_TURBO_AUDIO_THREAD_OK real preview routing, full redlines and disposal');
