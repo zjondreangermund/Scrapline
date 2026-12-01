@@ -8,13 +8,24 @@ export class FriendRoom extends Room{
  async onCreate(options={}){
   if(codes.size>=Number(process.env.MAX_FRIEND_ROOMS||64))throw new ServerError(503,'Friend races are busy. Try again shortly.');
   let code;do{code=String(randomInt(100000,1000000));}while(codes.has(code));codes.add(code);this.roomId=code;
-  await this.setPrivate(true);this.inviteTokens=options.inviteTokens;if(this.inviteTokens){this.autoDispose=false;this.clock.setTimeout(()=>{if(!this.clients.length)this.disconnect();},45000);}this.createdAt=performance.now();this.lastTick=this.createdAt;this.sim=new RaceSimulation(options.distance);this.buckets=new Map();this.liveryPins=[];this.age=0;this.completedAt=null;this.lastBroadcast=0;this.nextBroadcast=0;
+  await this.setPrivate(true);this.inviteTokens=options.inviteTokens;if(this.inviteTokens){this.autoDispose=false;this.clock.setTimeout(()=>{if(!this.clients.length)this.disconnect();},45000);}this.createdAt=performance.now();this.lastTick=this.createdAt;this.sim=new RaceSimulation(options.distance);this.buckets=new Map();this.clockProbes=new Map();this.liveryPins=[];this.age=0;this.completedAt=null;this.lastBroadcast=0;this.nextBroadcast=0;
   this.onMessage('input',(client,m)=>{if(this.allow(client,'input',60))this.sim.input(client.sessionId,m);});
   this.onMessage('warmup',client=>{if(this.allow(client,'control',4)){this.sim.warmup(client.sessionId);this.sendState();}});
   this.onMessage('ready',client=>{if(this.allow(client,'control',4)){this.sim.ready(client.sessionId);this.sendState();}});
   this.onMessage('resume',client=>{if(this.allow(client,'control',4)){this.sim.resume(client.sessionId);this.sendState();}});
   this.onMessage('sync',client=>{if(this.allow(client,'control',4))client.send('snapshot',this.sim.snapshot(this.roomId));});
-  this.onMessage('ping',(client,m)=>{if(this.allow(client,'control',4)&&Number.isFinite(m))client.send('pong',m);});
+  this.onMessage('ping',(client,m)=>{
+   if(!this.allow(client,'clock',4))return;
+   if(Number.isFinite(m)){client.send('pong',m);return;}
+   if(!m||m.version!==2||!Number.isFinite(m.sent))return;
+   const token=String(randomInt(1,2147483647));this.clockProbes.set(client.sessionId,{token,sent:performance.now()});
+   client.send('pong',{sent:m.sent,serverTime:this.sim.time,token});
+  });
+  this.onMessage('clockAck',(client,m)=>{
+   if(!this.allow(client,'clock',4))return;const probe=this.clockProbes.get(client.sessionId);
+   if(!probe||m!==probe.token)return;this.clockProbes.delete(client.sessionId);
+   this.sim.setInputLatency(client.sessionId,(performance.now()-probe.sent)/1000);
+  });
   this.onMessage('*',()=>{});
   this.setSimulationInterval(()=>{
    const now=performance.now(),dt=Math.min((now-this.lastTick)/1000,.25);this.lastTick=now;this.age=(now-this.createdAt)/1000;
@@ -36,7 +47,7 @@ export class FriendRoom extends Room{
  allow(client,type,rate){const key=client.sessionId+type,now=Date.now();let b=this.buckets.get(key);if(!b||now-b.at>1000){b={at:now,n:0};this.buckets.set(key,b);}return ++b.n<=rate;}
  sendState(){this.lastBroadcast=this.age;this.broadcast('snapshot',this.sim.snapshot(this.roomId));}
  async onDrop(client){this.sim.disconnect(client.sessionId);this.sendState();try{await this.allowReconnection(client,30);}catch{/* onLeave determines the forfeit */}}
- onReconnect(client){this.buckets.delete(client.sessionId+'control');this.buckets.delete(client.sessionId+'input');this.sim.reconnect(client.sessionId);this.sim.player(client.sessionId).restoreAt=this.age;this.sendState();}
- onLeave(client){this.sim.leave(client.sessionId);this.buckets.delete(client.sessionId+'input');this.buckets.delete(client.sessionId+'control');this.sendState();}
+ onReconnect(client){this.clockProbes.delete(client.sessionId);this.sim.player(client.sessionId).inputWindow=0;this.buckets.delete(client.sessionId+'control');this.buckets.delete(client.sessionId+'input');this.sim.reconnect(client.sessionId);this.sim.player(client.sessionId).restoreAt=this.age;this.sendState();}
+ onLeave(client){this.clockProbes.delete(client.sessionId);this.sim.leave(client.sessionId);this.buckets.delete(client.sessionId+'input');this.buckets.delete(client.sessionId+'control');this.sendState();}
  onDispose(){for(const id of this.liveryPins)liveryRegistry.release(id);codes.delete(this.roomId);liveryRegistry.clean();}
 }

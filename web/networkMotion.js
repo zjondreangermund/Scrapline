@@ -5,7 +5,7 @@ import {vehicleProfile,canAutoShift} from './vehicles.js';
 const STEP=1/120;
 export class PredictedCar{
  constructor(config,distance=QUARTER_MILE){this.distanceLimit=raceDistance(distance);this.config=config;this.profile=vehicleProfile(config.car);this.auto=canAutoShift(this.profile,config.gearbox);this.vehicle=newVehicle(enginePower(this.profile,config.engineMods),this.profile.drivetrain,config.tuning,this.distanceLimit);this.frames=[];this.seq=0;this.throttle=0;this.steer=0;this.action=false;this.remainder=0;this.offset=0;this.rpmOffset=0;this.lastDistance=0;this.paused=true;this.localRev=null;this.freeRevDisplay=false;}
- command(seq,throttle,action=false,steer=0,burnout=false){if(!Number.isInteger(seq))return;this.seq=seq;this.burnout=burnout;this.throttle=throttle;this.steer=steer;if(action)this.action={seq};}
+ command(seq,throttle,action=false,steer=0,burnout=false,at=null){if(!Number.isInteger(seq))return;this.seq=seq;this.burnout=burnout;this.throttle=throttle;this.steer=steer;if(action)this.action={seq,at};}
  integrate(frame,notify){const v=this.vehicle,p=this.profile,previousGear=v.gear;let result=null;
   if(frame.action&&frame.phase==='waiting')warmupShift(v,p.shift);
   if(frame.action&&frame.phase==='running'){
@@ -18,22 +18,28 @@ export class PredictedCar{
   if(frame.phase==='running')advanceSteering(v,STEP,frame.steer);v.distance=Math.min(this.distanceLimit,v.distance);if(result&&notify)notify(result);
  }
  reconcile(player,snapshot){const previousDistance=this.vehicle.distance,previousRpm=this.vehicle.rpm,previousGear=this.vehicle.gear,wasStarted=this.vehicle.started;
+  const ack=player.ack??player.seq;
+  const awaitingAction=this.timestamped&&this.frames.some(f=>f.action&&f.actionSeq>ack&&f.at<=snapshot.serverTime);
+  if(awaitingAction&&!snapshot.paused&&!player.restoring&&player.connected&&!player.dnf&&player.finish==null)return;
   Object.assign(this.vehicle,player.vehicle);this.finished=player.finish!=null;this.paused=snapshot.paused||player.restoring||!player.connected||player.dnf;
   if(this.paused||this.finished){this.throttle=0;this.steer=0;this.action=false;this.seq=0;this.remainder=0;this.lastDistance=this.paused?this.vehicle.distance:Math.max(this.lastDistance,this.vehicle.distance);}
-  const ack=player.ack??player.seq;this.frames=this.paused?[]:this.frames.filter(f=>f.seq>ack).slice(-240).map(f=>f.action&&f.actionSeq<=ack?{...f,action:false}:f);
+  this.frames=this.paused?[]:this.frames.filter(f=>this.timestamped&&Number.isFinite(f.at)?f.at>snapshot.serverTime+1e-8:f.seq>ack).slice(-240).map(f=>f.action&&f.actionSeq<=ack?{...f,action:false}:f);
   if(this.finished)this.frames=[];else for(const frame of this.frames)this.integrate(frame);
   if(!this.paused&&wasStarted&&this.vehicle.started)this.offset=Math.max(-20,Math.min(20,previousDistance+this.offset-this.vehicle.distance));else this.offset=0;
   if(this.paused){this.localRev=null;this.freeRevDisplay=false;}
   this.rpmOffset=!this.paused&&previousGear===this.vehicle.gear?Math.max(-this.vehicle.tune.limiter,Math.min(this.vehicle.tune.limiter,previousRpm+this.rpmOffset-this.vehicle.rpm)):0;
  }
- advance(dt,phase,elapsed,notify){if(this.paused||!['waiting','running','countdown','complete'].includes(phase))return this.vehicle;
+ advance(dt,phase,elapsed,notify,serverNow=null){if(this.paused||!['waiting','running','countdown','complete'].includes(phase))return this.vehicle;
   if(this.finished){brakeRunout(this.vehicle,Math.min(.2,Math.max(0,dt)));this.smoothOffset(dt);return this.vehicle;}
   // Free-rev instruments follow this device's pedal every animation frame.
   // Delayed snapshots can reconcile physics without pulling the needle back.
   this.freeRevDisplay=!this.vehicle.started&&!(phase==='waiting'&&this.burnout);
   if(this.freeRevDisplay){this.localRev??={rpm:this.vehicle.rpm,tune:this.vehicle.tune};this.localRev.tune=this.vehicle.tune;advanceFreeRev(this.localRev,Math.min(.2,Math.max(0,dt)),this.throttle);}
   else this.localRev=null;
-  this.remainder+=Math.min(.2,Math.max(0,dt));while(this.remainder+1e-9>=STEP){const f={seq:this.seq,burnout:!!this.burnout,throttle:this.throttle,steer:this.steer,action:!!this.action,actionSeq:this.action?.seq,phase,elapsed};this.action=false;this.integrate(f,notify);this.frames.push(f);if(this.frames.length>240)this.frames.shift();this.remainder-=STEP;}
+  this.remainder+=Math.min(.2,Math.max(0,dt));while(this.remainder+1e-9>=STEP){const at=Number.isFinite(serverNow)?serverNow-this.remainder+STEP:null;
+   const action=!!this.action;
+   const actionAt=action&&Number.isFinite(this.action.at)?this.action.at:at;
+   const f={seq:this.seq,at,burnout:!!this.burnout,throttle:this.throttle,steer:this.steer,action,actionSeq:this.action?.seq,phase,elapsed:Number.isFinite(serverNow)&&Number.isFinite(actionAt)?Math.max(0,elapsed-(serverNow-actionAt)):elapsed};if(action)this.action=false;this.integrate(f,notify);this.frames.push(f);if(this.frames.length>240)this.frames.shift();this.remainder-=STEP;}
   this.smoothOffset(dt);this.rpmOffset*=Math.exp(-dt*18);return this.vehicle;
  }
  smoothOffset(dt){const decay=this.offset*(1-Math.exp(-dt*6));this.offset-=this.offset>0?Math.min(decay,Math.max(0,this.vehicle.speed)*dt*.3):decay;}
@@ -64,4 +70,11 @@ export class OpponentBuffer{
   else this.correction=0;
   this.shownVersion=this.version;this.displayDistance=out.distance;this.displaySpeed=out.speed;return out;
  }
+}
+
+// One translation moves the camera and both lanes together. Relative race order
+// stays authoritative, and the offset disappears before either finish crossing.
+export function localPresentation(predictedDistance,ownDistance,rivalDistance,limit){
+ const weight=Math.max(0,Math.min(1,(limit-Math.max(predictedDistance,ownDistance,rivalDistance)-25)/60));
+ return {weight,offset:Math.max(-20,Math.min(20,predictedDistance-ownDistance))*weight};
 }
