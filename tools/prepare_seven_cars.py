@@ -21,7 +21,7 @@ for cfg in specs:
  for o in meshes:o.data.transform(o.matrix_world);o.matrix_world=Matrix.Identity(4)
  for o in list(bpy.context.scene.objects):
   if o.type!='MESH':bpy.data.objects.remove(o,do_unlink=True)
- if vid=='golf-clubsport-mk7':
+ if vid in {'golf-clubsport-mk7','honda-s2000'}:
   for o in list(meshes):
    if o.name=='Icosphere':meshes.remove(o);bpy.data.objects.remove(o,do_unlink=True)
  bpy.context.view_layer.update()
@@ -30,10 +30,13 @@ for cfg in specs:
  def centre(o):a,b=bounds([o]);return (a+b)/2
  def mat(o):return o.data.materials[0].name if o.data.materials else ''
  lo,hi=bounds(meshes);factor=cfg['length']/(hi.y-lo.y);mid=(hi+lo)/2;transform=Matrix.Diagonal((factor,factor,factor,1))@Matrix.Translation(Vector((-mid.x,-mid.y,-lo.z)))
- for o in meshes:o.data.transform(transform)
+ for o in meshes:
+  o.data=o.data.copy();o.data.transform(transform)
+  if cfg.get('reverse'):o.data.transform(Matrix.Rotation(math.pi,4,'Z'))
  bpy.context.view_layer.update();spinning=[]
  for o in list(meshes):
   tagged=re.search(cfg['tyre'],mat(o),re.I) or re.search(cfg['rim'],mat(o),re.I) or re.search(r'tyre|tire|rim|wheel|disk|brakedisc',o.name+' '+mat(o),re.I)
+  if cfg.get('wheelObjects') and not re.search(cfg['wheelObjects'],o.name):tagged=False
   if not tagged or re.search(r'steering|steerwheel|caliper|calliper|breaks|brake_[fr]|Int_',o.name,re.I):continue
   # Wheel-labelled parts that span the model are split at the chassis axes.
   for sx in [-1,1]:
@@ -64,8 +67,19 @@ for cfg in specs:
  for m in bpy.data.materials:
   n=m.name
   if re.search(cfg['paint'],n,re.I):m.name='BodyPaint' if not bpy.data.materials.get('BodyPaint') else 'BodyPaintSecondary'
-  elif re.search(cfg['tyre'],n,re.I):m.name='TyreRubber'
-  elif re.search(cfg['rim'],n,re.I):m.name='MachinedAlloy'
+  elif not cfg.get('wheelObjects') and re.search(cfg['tyre'],n,re.I):m.name='TyreRubber'
+  elif not cfg.get('wheelObjects') and re.search(cfg['rim'],n,re.I):m.name='MachinedAlloy'
+ if cfg.get('wheelObjects'):
+  copies={}
+  for o in meshes:
+   if assignments[o] is None:continue
+   for slot in o.material_slots:
+    m=slot.material
+    if not m:continue
+    label='TyreRubber' if re.search(cfg['tyre'],m.name,re.I) else 'MachinedAlloy' if re.search(cfg['rim'],m.name,re.I) else None
+    if label:
+     if m not in copies:copies[m]=m.copy();copies[m].name=label
+     slot.material=copies[m]
  total=sum(sum(len(p.vertices)-2 for p in o.data.polygons) for o in meshes);ratio=min(1,70000/max(1,total));groups={}
  for o in meshes:
   parent=pivots[assignments[o]] if assignments[o] is not None else root;m=o.matrix_world.copy();o.parent=parent;o.matrix_world=m

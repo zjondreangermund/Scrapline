@@ -1,3 +1,5 @@
+import {HONDA_HILUX_VOICES} from './hondaHiluxSounds.js';
+import {HONDA_HILUX_FLEET} from './hondaHiluxFleet.js';
 import {SEVEN_CAR_VOICES} from './sevenCarSounds.js';
 import {SEVEN_CAR_FLEET} from './sevenCarFleet.js';
 import {COMBUSTION_PROFILES} from './combustionProfiles.js';
@@ -46,3 +48,6 @@ for(const [id,body] of Object.entries(exhaustBodies))Object.assign(ADDITIONAL_VO
 
 Object.assign(ADDITIONAL_VOICES,SEVEN_CAR_VOICES);
 for(const car of SEVEN_CAR_FLEET)FLEET_SOUND_IDS[car.id]=car.soundVoice;
+
+Object.assign(ADDITIONAL_VOICES,HONDA_HILUX_VOICES);
+for(const car of HONDA_HILUX_FLEET)FLEET_SOUND_IDS[car.id]=car.soundVoice;

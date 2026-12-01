@@ -1,3 +1,4 @@
+import {advanceWarmup,warmupShift} from './staging.js';
 import {tuningSetup,tuningKey} from './raceTuning.js';
 import {renderTimeSlip} from './raceStats.js';
 import {enginePower,engineSetup,engineBuildKey} from './engineUpgrades.js';
@@ -248,7 +249,7 @@ export class DragRace {
     if(profile?.synthesis&&this.audio?.ctx){this.rivalAudio=new RivalAudio(this.audio,profile);this.rivalAudio.prepare();}
   }
   setAudioActive(active){if(!active)this.rivalAudio?.stop();this.audio.setPageActive(active);if(this.rivalAudio)this.rivalAudio.pageActive=active;}
-  presentRivalAudio(){const a=this.aiVehicle;if(!a||!this.rivalAudio)return;this.rivalAudio.muted=this.audio.muted;this.rivalAudio.pageActive=this.audio.pageActive;this.rivalAudio.tick(a.rpm,this.aiFinishTime?0:a.started?1:this.aiStageThrottle??.55,!this.networkPaused&&(this.phase==='countdown'||this.phase==='running')&&(!this.aiFinishTime||a.speed>0),a.speed,a.distance-this.playerVehicle.distance);}
+  presentRivalAudio(){const a=this.aiVehicle;if(!a||!this.rivalAudio)return;this.rivalAudio.muted=this.audio.muted;this.rivalAudio.pageActive=this.audio.pageActive;this.rivalAudio.tick(a.rpm,this.aiFinishTime||this.phase==='warmup'?0:a.started?1:this.aiStageThrottle??.55,!this.networkPaused&&(this.phase==='warmup'||this.phase==='countdown'||this.phase==='running')&&(!this.aiFinishTime||a.speed>0),a.speed,a.distance-this.playerVehicle.distance);}
   pinchDistance() {
     const p=[...this.contacts.values()];
     return p.length===2?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):0;
@@ -275,7 +276,7 @@ export class DragRace {
     this.dial=buildTachometer(document.querySelector('.tach-inner'),this.profile);
     buildSpeedometer(document.querySelector('.speed-inner'),this.profile);
     const audioProfile=drivingAudioProfile(this.profile);
-    this.audio.beginStaging();this.audio.setProfile(audioProfile);this.audio.unlock();
+    this.audio.beginStaging();this.audio.setProfile(audioProfile);this.audio.unlock();this.audio.startEngine?.(this.profile.drivetrain?.idle||1100);
     this.prepareRivalAudio(this.networkOpponentProfile||audioProfile);
     this.ui.cameraLock.textContent="LOCK CAMERA";this.ui.cameraLock.setAttribute?.("aria-pressed","false");
     this.clock.reset();this.queuedShiftUntil=0;this.greenShownAt=null;this.cameraLocked=false;this.contacts.clear();
@@ -314,7 +315,7 @@ export class DragRace {
     const tune=tuneVehicle(this.profile.drivetrain),roll=Math.random();
     const stageRpm=roll<.2?this.profile.launch.max+650:roll<.3?this.profile.launch.min-1000:(this.profile.launch.min+this.profile.launch.max)/2;
     this.aiStageThrottle=clamp((stageRpm-tune.idle)/(tune.limiter-tune.idle),0,1);
-    this.phase="countdown";this.countdown=3.2;this.elapsed=0;this.throttle=false;this.throttleValue=0;
+    this.phase="warmup";this.warmingBurnout=false;const readyControl=document.getElementById?.('warmup-ready');if(readyControl){readyControl.disabled=false;readyControl.textContent='READY TO RACE';}this.countdown=3.2;this.elapsed=0;this.throttle=false;this.throttleValue=0;
     this.earlyThrottle=false;this.finishTime=0;this.aiFinishTime=0;this.steerInput=0;this.finishReplay=new FinishReplay(this.raceDistance);
     this.smoke.forEach(p=>{p.mesh.removeFromParent();p.mesh.material.dispose();});this.smoke=[];
     this.ui.throttle.classList.remove("pressed");
@@ -360,6 +361,7 @@ export class DragRace {
     const wheels=[];vehicle.traverse(node=>{if(node.name.startsWith('WheelSpin_')&&node.userData.spinAxis)wheels.push(node);});return wheels;
   }
   exit(){
+    document.getElementById?.('warmup-controls')?.setAttribute('hidden','');this.warmingBurnout=false;
     this.phase="garage";this.throttle=false;this.steerInput=0;this.finishReplay=null;this.contacts.clear();this.rivalAudio?.stop();this.rivalAudio?.clearEngine();this.rivalAudio=null;
     this.ui.race.hidden=true;document.body.classList.remove("in-race","driving","camera-locked","perfect-shift-window");
     this.track.visible=false;this.audio.stop();
@@ -389,11 +391,19 @@ export class DragRace {
     this.updateShiftButton();
     this.launchMessageUntil=this.elapsed+1.25;
   }
+  readyToRace(){
+    if(this.networkWarmupReady?.())return;
+    if(this.phase!=='warmup')return;
+    const heat=this.playerVehicle.tyreHeat||0;
+    this.playerVehicle=newVehicle(enginePower(this.profile,this.engineMods),this.profile.drivetrain,this.tuning,this.raceDistance);this.playerVehicle.tyreHeat=heat;
+    this.throttle=false;this.throttleValue=0;this.warmingBurnout=false;this.ui.throttle.classList.remove('pressed');this.phase='countdown';this.countdown=3.2;this.elapsed=0;this.clock.reset();
+  }
   showSignal(message,type) {
     this.ui.signal.textContent=message;this.ui.signal.dataset.signal=type;
     this.ui.signal.style.opacity="1";
   }
   updateShiftButton(){
+    if(this.phase==='warmup'){this.ui.shift.textContent='GEAR '+(this.playerVehicle?.gear===1?'2':'1');this.ui.shift.disabled=false;return;}
     const waiting=!this.playerVehicle?.started;
     this.ui.shift.textContent=waiting?'LAUNCH':this.manual?'SHIFT ▲':'AUTO';
     this.ui.shift.disabled=!!this.finishTime||(waiting?this.phase!=="running":!this.manual);
@@ -402,6 +412,7 @@ export class DragRace {
     if(this.phase==='running'&&!this.playerVehicle?.started&&this.greenShownAt==null)this.greenShownAt=now;
   }
   shiftGear(inputNow=performance.now()){
+    if(this.phase==='warmup'){const from=this.playerVehicle.rpm;warmupShift(this.playerVehicle);this.audio.gearChange(from,this.playerVehicle.rpm,this.profile.factoryGearbox==='dsg');return;}
     if(this.phase!=="running"||this.finishTime)return;
     if(!this.playerVehicle.started){
       const reaction=this.greenShownAt==null?this.elapsed:Math.max(0,(inputNow-this.greenShownAt)/1000);
@@ -472,6 +483,7 @@ export class DragRace {
   }
   simulate(dt){
     if(this.phase==="complete"||this.phase==="replay")return;
+    if(this.phase==='warmup'){advanceWarmup(this.playerVehicle,dt,this.throttle?this.throttleValue:0,this.warmingBurnout);advanceWarmup(this.aiVehicle,dt,0,false);return;}
     if(this.aiVehicle&&!this.aiVehicle.started)advanceFreeRev(this.aiVehicle,dt,this.aiStageThrottle??.55);
     if(this.phase==="countdown"){
       advanceFreeRev(this.playerVehicle,dt,this.throttle?this.throttleValue:0);
@@ -519,6 +531,7 @@ export class DragRace {
   }
   present(dt){
     const p=this.playerVehicle,a=this.aiVehicle;
+    const warmup=document.getElementById?.('warmup-controls');if(warmup){document.getElementById?.('warmup-burnout')?.setAttribute('aria-pressed',String(!!this.warmingBurnout));warmup.hidden=this.phase!=='warmup';const heat=document.getElementById?.('warmup-heat');if(heat)heat.textContent='TYRES '+Math.round(p.tyreHeat||0)+'% · GEAR '+p.gear;}
     this.atmosphere?.update(Date.now(),4-p.distance);this.starter?.update(dt,this);
     updateBodyMotion(this.player,dt,{throttle:this.throttle?this.throttleValue:0,speed:p.speed,started:p.started,shifting:p.shiftBlend>0});
     updateBodyMotion(this.aiCar,dt,{throttle:a.started?1:.55,speed:a.speed,started:a.started,shifting:a.shiftBlend>0});
@@ -526,14 +539,14 @@ export class DragRace {
     document.body.classList.toggle('driving',this.phase==='running'&&p.started);
     document.body.classList.toggle('camera-locked',!!this.cameraLocked);
     const lamp=launchLampState(this.countdown,this.phase);
-    this.ui.robot.hidden=this.phase==='complete'||this.phase==='garage'||p.started&&this.elapsed>1.3;
+    this.ui.robot.hidden=this.phase==='warmup'||this.phase==='complete'||this.phase==='garage'||p.started&&this.elapsed>1.3;
     this.ui.robot.dataset.state=lamp;
     this.ui.robot.setAttribute('aria-label',lamp==='green'?'Green: launch':lamp==='ready'?'Both yellows: arms raised':lamp==='yellow1'?'First yellow: right lane ready':'Second yellow: left lane ready');
     const bulbs=launchBulbs(lamp);this.treeBulbs.forEach((bulb,i)=>bulb.material.emissive.set(bulbs[i]?(i===2?'#21ff71':'#ffae18'):'#27180d'));
     // Reposition during staging as well, including multiplayer rematches.
     this.player.position.x=-2.85+(p.lateral||0);this.aiCar.position.x=2.85+(a.lateral||0);
     placeOnStrip(this.player,p.distance);placeOnStrip(this.aiCar,a.distance);
-    this.ui.signal.hidden=this.phase==='countdown'||!p.started;
+    this.ui.signal.hidden=this.phase==='warmup'||this.phase==='countdown'||!p.started;
 
     if(this.phase==="countdown"){
       const n=Math.ceil(this.countdown);
@@ -545,8 +558,8 @@ export class DragRace {
 
     if(this.ui.signal.style.opacity!=="0"&&this.elapsed>(this.launchMessageUntil||1.1))this.ui.signal.style.opacity="0";
 
-    for(const wheel of this.playerWheels)spinWheel(wheel,p.speed*dt,p.tyreSpinLeft>0&&this.playerDrivenWheels?.has(wheel)?24*dt:0);
-    for(const wheel of this.aiWheels)spinWheel(wheel,a.speed*dt,a.tyreSpinLeft>0&&this.aiDrivenWheels?.has(wheel)?18*dt:0);
+    for(const wheel of this.playerWheels)spinWheel(wheel,p.speed*dt,p.tyreSpinLeft>0&&this.playerDrivenWheels?.has(wheel)?(p.burnoutSpin||24)*dt:0);
+    for(const wheel of this.aiWheels)spinWheel(wheel,a.speed*dt,a.tyreSpinLeft>0&&this.aiDrivenWheels?.has(wheel)?(a.burnoutSpin||18)*dt:0);
     // The shell pitches independently; the grounded wheel rigs remain fixed.
     if(p.smokeLeft>0&&this.smoke.length<18&&Math.random()<Math.min(1,dt*18*(p.smokeLevel||.5)))this.makeSmoke(1);
     for(let i=this.smoke.length-1;i>=0;i--){

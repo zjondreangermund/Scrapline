@@ -348,3 +348,9 @@
 .result-clock-label{font-size:10px;color:#e7b67a;letter-spacing:.08em;line-height:1.5}#race-time-slip .slip-note{border:1px solid #5c6c77;padding:9px;margin:0 0 12px;color:#f0d6b1}
 
 #online-players{padding:0;list-style:none;max-height:28vh;overflow:auto}#online-players li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #40505d}#online-players button{width:auto;margin:0}#online-invite{padding:12px;border:2px solid #e3b65b}#tuning-controls input[type=range]{width:100%;touch-action:pan-y}#tuning-controls output{display:block;color:#ebbf68;font-variant-numeric:tabular-nums}#tuning-controls small{display:block;line-height:1.5}
+
+.warmup-controls{position:absolute;z-index:12;top:90px;left:14px;display:flex;flex-wrap:wrap;gap:8px;max-width:390px;padding:12px;background:#101d28ee;border:1px solid #c5a866;border-radius:12px}.warmup-controls[hidden]{display:none}.warmup-controls strong,.warmup-controls small{width:100%}.warmup-controls button{padding:10px;font-size:12px;touch-action:none;user-select:none}.warmup-controls button[aria-pressed=true]{background:#ad4c23}#warmup-ready{background:#356e40}
+
+#vehicle-picker .manufacturer-group{width:100%;display:block;border-top:1px solid #46525e;padding:8px 0}#vehicle-picker .manufacturer-group summary{cursor:pointer;color:#e2b96c;padding:8px;font-weight:800}#vehicle-picker .manufacturer-cars{display:flex;flex-wrap:wrap;gap:8px}
+
+#vehicle-picker{display:block;max-height:28vh;overflow-x:hidden;overflow-y:auto;touch-action:pan-y}.warmup-controls{width:min(52vw,330px);max-width:calc(100% - 28px);box-sizing:border-box}.warmup-controls button{flex:1 1 100px}

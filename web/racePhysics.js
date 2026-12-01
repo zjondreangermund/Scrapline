@@ -45,7 +45,7 @@ export function beginLaunch(v, kind, traction=DEFAULT_TRACTION,reaction=0) {
   v.launchKind=kind;
   const effect=tyreFeedback(kind,v.power,1,traction);applyTyreFeedback(v,effect);
   v.spinLeft=kind==="spin"||kind==="late"?effect.spin:0;
-  v.spinLeft*=1+.25*tuningAxis(v.setup,'tyres');
+  v.spinLeft*=(1+.25*tuningAxis(v.setup,'tyres'))*(1-.18*Math.max(0,Math.min(1,(v.tyreHeat||0)/70)));
   v.launchBoost=kind==="perfect"?1.15:0;
   v.shiftPenalty=kind==="bog"?.5:kind==="late"?.26:0;
 }
