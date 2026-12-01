@@ -55,7 +55,7 @@ let renderer, scene, camera, controls, currentCar = null, bonnet = null, race = 
 let workshopFrame=null,resizeViewport=()=>{};
 let garageObjects = [];
 const mobileDevice=matchMedia("(pointer:coarse)").matches;
-let qualityMode=localStorage.getItem('scrapline-render-quality')||'auto',adaptiveScale=1.25;
+let qualityMode=localStorage.getItem('scrapline-render-quality')||'auto',adaptiveScale=mobileDevice?1:1.25;
 let resolutionScale=renderScale(qualityMode,devicePixelRatio||1,false,adaptiveScale,mobileDevice);
 let frameCost=0,qualityFrames=0,qualityStarted=0;
 let paintMaterials = [], wheelMaterials = [], lightPairs = [];
@@ -183,7 +183,7 @@ function init() {
     // Reduce pixel work only after sustained slow frames, including GPU/CPU stalls.
     frameCost+=Math.max(performance.now()-start,dt*1000);qualityFrames++;
     if(!qualityStarted)qualityStarted=now;
-    if(now-qualityStarted>2500){
+    if(now-qualityStarted>1000){
       if((qualityMode==='auto'||mobileDevice&&qualityMode==='sharp')&&race?.phase!=='garage')adaptiveScale=nextAdaptiveScale(adaptiveScale,frameCost/qualityFrames);
       frameCost=0;qualityFrames=0;qualityStarted=now;
     }
