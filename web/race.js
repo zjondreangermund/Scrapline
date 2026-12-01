@@ -5,7 +5,7 @@ import {enginePower,engineSetup,engineBuildKey} from './engineUpgrades.js';
 import {dronePose} from './droneCamera.js';
 import {StreetAtmosphere} from './streetScene.js';
 import {RaceStarter} from './raceStarter.js';
-import {FinishReplay} from './finishReplay.js';
+import {FinishReplay,replayWinnerLabel} from './finishReplay.js';
 import {SkidMarks} from './skidMarks.js';
 import {wheelSlip} from './differentialGrip.js';
 import {RivalAudio} from './rivalAudio.js';
@@ -284,6 +284,7 @@ export class DragRace {
     this.ui.cameraLock.textContent="LOCK CAMERA";this.ui.cameraLock.setAttribute?.("aria-pressed","false");
     this.clock.reset();this.queuedShiftUntil=0;this.greenShownAt=null;this.cameraLocked=false;this.contacts.clear();
     document.body.classList.remove("camera-locked","driving");
+    this.clearReplayPresentation();
     this.skidMarks?.breakPaths();
     if(this.player) {this.track.remove(this.player);this.track.remove(this.aiCar);}
     this.player=this.cloneCar(source,-2.85);
@@ -368,6 +369,7 @@ export class DragRace {
     const wheels=[];vehicle.traverse(node=>{if(node.name.startsWith('WheelSpin_')&&node.userData.spinAxis)wheels.push(node);});return wheels;
   }
   exit(){
+    this.clearReplayPresentation();
     this.skidMarks?.clear();this.gripRun=0;
     document.getElementById?.('warmup-controls')?.setAttribute('hidden','');document.getElementById?.('tyre-heat-meter')?.setAttribute('hidden','');this.warmingBurnout=false;
     this.phase="garage";this.throttle=false;this.steerInput=0;this.finishReplay=null;this.contacts.clear();this.rivalAudio?.stop();this.rivalAudio?.clearEngine();this.rivalAudio=null;
@@ -621,11 +623,26 @@ export class DragRace {
     if(this.phase==="running"&&!this.networkPaused)this.finishReplay?.record(dt,p,a);
     this.frameCamera(dt);
   }
+  clearReplayPresentation(){
+    document.body.classList.remove('finish-replay-active');
+    const strip=document.getElementById('finish-replay-label');if(strip)strip.hidden=true;
+    const winner=document.getElementById('finish-replay-winner');if(winner)winner.textContent='';
+    this.replayWinner=null;this.replayWinnerShown='';
+  }
+  startReplayPresentation(winner){
+    this.clearReplayPresentation();this.replayWinner=winner;
+    document.body.classList.add('finish-replay-active');
+    this.ui.signal.hidden=true;
+    const strip=document.getElementById('finish-replay-label');if(strip)strip.hidden=false;
+  }
   advanceFinishReplay(dt){
     const frame=this.finishReplay?.sample(dt);if(!frame){if(this.player&&this.playerVehicle){placeOnStrip(this.player,this.playerVehicle.distance);placeOnStrip(this.aiCar,this.aiVehicle.distance);this.player.position.x=-2.85+(this.playerVehicle.lateral||0);this.aiCar.position.x=2.85+(this.aiVehicle.lateral||0);}return false;}
     for(const [car,pose] of [[this.player,frame.p],[this.aiCar,frame.a]]){placeOnStrip(car,pose.distance);car.position.x=(car===this.player?-2.85:2.85)+pose.lateral;}
     const z=4-(this.raceDistance||QUARTER_MILE);this.camera.position.set(16,3.1,z+1.5);this.camera.lookAt(0,.85,z);this.camera.fov=58;this.camera.clearViewOffset();this.camera.updateProjectionMatrix();
-    this.showSignal("SLOW-MOTION FINISH","go");this.ui.signal.hidden=false;return true;
+    this.ui.signal.hidden=true;
+    const label=replayWinnerLabel(frame,this.raceDistance||QUARTER_MILE,this.replayWinner);
+    if(label&&!this.replayWinnerShown){this.replayWinnerShown=label;const winner=document.getElementById('finish-replay-winner');if(winner)winner.textContent=label;}
+    return true;
   }
   frameCamera(dt,teleport=false){
     if(!this.player)return;
@@ -668,7 +685,8 @@ export class DragRace {
   }
   finish(){
     if(this.phase==="complete")return;
-    if(this.finishReplay?.start()){this.phase="replay";this.throttle=false;this.audio.stop();this.rivalAudio?.stop();return;}
+    if(this.finishReplay?.start()){this.phase="replay";this.throttle=false;this.audio.stop();this.rivalAudio?.stop();this.startReplayPresentation(this.finishTime&&(!this.aiFinishTime||this.finishTime<this.aiFinishTime)?'p':this.aiFinishTime?'a':null);return;}
+    this.clearReplayPresentation();
     this.phase="complete";this.throttle=false;this.audio.stop();this.rivalAudio?.stop();
     this.ui.shift.classList.remove("ideal","shift-ready");
     document.body.classList.remove("perfect-shift-window","driving");
