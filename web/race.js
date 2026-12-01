@@ -412,7 +412,7 @@ export class DragRace {
     if(this.phase==='running'&&!this.playerVehicle?.started&&this.greenShownAt==null)this.greenShownAt=now;
   }
   shiftGear(inputNow=performance.now()){
-    if(this.phase==='warmup'){if(!this.warmingBurnout){this.warmingBurnout=true;this.updateShiftButton();return;}const from=this.playerVehicle.rpm;if(warmupShift(this.playerVehicle))this.audio.gearChange(from,this.playerVehicle.rpm,this.profile.factoryGearbox==='dsg');this.updateShiftButton();return;}
+    if(this.phase==='warmup'){if(!this.warmingBurnout){this.warmingBurnout=true;return;}const from=this.playerVehicle.rpm;if(warmupShift(this.playerVehicle))this.audio.gearChange(from,this.playerVehicle.rpm,this.profile.factoryGearbox==='dsg');return;}
     if(this.phase!=="running"||this.finishTime)return;
     if(!this.playerVehicle.started){
       const reaction=this.greenShownAt==null?this.elapsed:Math.max(0,(inputNow-this.greenShownAt)/1000);
