@@ -1,6 +1,21 @@
 import {COMBUSTION_PROFILES} from './combustionProfiles.js';
 const inline=n=>Array(n).fill(0),v8=[0,1,0,1,1,0,1,0],sixBanks=[0,1,0,1,0,1];
 const voice=(label,cylinders,banks,displacement,exhaust,intake,pulse,rasp,boost=false,extra={})=>({label,engine:'performance',boost,config:{cylinders,banks,displacement,exhaust,intake,pulse,rasp,turbo:0,...extra},limiter:12000,gears:6});
+// Individual exhaust bodies, built on the heavier pressure-pulse direction.
+const exhaustBodies={
+ 'e92-v8':{exhaust:[88,235,670],tail:.008,body:1.65,bark:1.04,edge:.16,balance:.45,cutoff:[410,610]},
+ 'e39-v8':{exhaust:[65,155,420],tail:.012,body:1.95,bark:.78,edge:.07,balance:.38,cutoff:[300,370]},
+ 'e36-six':{exhaust:[90,245,690],manifolds:[0,0,1,1,0,1],tail:.009,body:1.7,bark:.83,edge:.13,balance:.48,cutoff:[360,460]},
+ 'e46-gtr-v8':{exhaust:[98,285,790],tail:.007,body:1.65,bark:1.16,edge:.2,balance:.49,cutoff:[440,680]},
+ 'm4-turbo6':{exhaust:[78,205,590],manifolds:[0,0,0,1,1,1],tail:.010,body:1.9,bark:.94,edge:.11,balance:.44,cutoff:[340,470]},
+ 'r33-rb26':{exhaust:[102,275,760],manifolds:[0,0,1,0,1,1],tail:.008,body:1.72,bark:1.02,edge:.16,balance:.46,cutoff:[390,540]},
+ 'r35-vr38':{exhaust:[73,185,515],tail:.011,body:1.94,bark:.85,edge:.1,balance:.40,cutoff:[320,420]},
+ '300zx-vg30':{exhaust:[83,220,620],tail:.010,body:1.82,bark:.88,edge:.12,balance:.44,cutoff:[340,460]},
+ 'ae86-4age':{exhaust:[130,355,920],manifolds:[0,0,1,1],tail:.006,body:1.5,bark:1.10,edge:.2,balance:.53,cutoff:[470,650]},
+ 'mk7-turbo4':{exhaust:[96,255,680],manifolds:[0,0,1,1],tail:.009,body:1.8,bark:.9,edge:.12,balance:.46,cutoff:[360,460]},
+ '930-turbo6':{exhaust:[76,195,540],tail:.011,body:1.92,bark:.86,edge:.1,balance:.43,cutoff:[330,430]},
+ 'gt3-flat6':{exhaust:[82,225,790],tail:.008,body:1.85,bark:1.18,edge:.25,balance:.48,cutoff:[420,860]}
+};
 // Game sound-design proposals, not verified factory recordings/specifications.
 export const ADDITIONAL_VOICES={
  'golf-approved':{label:'Golf Mk1 · approved four-cylinder',config:COMBUSTION_PROFILES['golf-mk1'],limiter:7500,gears:5},
@@ -22,3 +37,5 @@ export const FLEET_SOUND_IDS={
  'bmw-m3-e92':'e92-v8','bmw-e39':'e39-v8','bmw-e36':'e36-six','bmw-m3-e46':'e46-gtr-v8','bmw-m4-f82':'m4-turbo6',
  'skyline-r33':'r33-rb26','skyline-r35':'r35-vr38','nissan-300zx':'300zx-vg30','toyota-ae86':'ae86-4age','golf-mk7':'mk7-turbo4','porsche-930':'930-turbo6','porsche-gt3-rs':'gt3-flat6'
 };
+
+for(const [id,body] of Object.entries(exhaustBodies))Object.assign(ADDITIONAL_VOICES[id].config,body);

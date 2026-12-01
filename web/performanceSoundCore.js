@@ -1,8 +1,40 @@
-import {CombustionEngine} from './combustionCore.js';
 import {TwinTurboFlow} from './twinTurboSoundCore.js';
-// Per-vehicle original sound design. Turbo airflow is separate from the body,
-// avoiding stacked generic turbo layers or repitched substitute recordings.
+// Dry, pressure-driven exhaust voices. Split manifolds expose lower firing orders
+// rather than amplifying a thin full-cylinder buzz. Original game sound design.
+class ExhaustBand{
+ constructor(sr,hz,q){const w=2*Math.PI*Math.min(hz,sr*.35)/sr,a=Math.sin(w)/(2*q),d=1+a;this.b=a/d;this.a1=-2*Math.cos(w)/d;this.a2=(1-a)/d;this.x1=this.x2=this.y1=this.y2=0;}
+ tick(x){const y=this.b*(x-this.x2)-this.a1*this.y1-this.a2*this.y2;this.x2=this.x1;this.x1=x;this.y2=this.y1;this.y1=y;return y;}
+}
+export class PerformanceExhaustBody{
+ constructor(sr,config){
+  this.sr=sr;this.config=config;this.rpm=850;this.load=0;this.level=0;this.phase=0;this.firing=0;this.seed=4639;this.pressure=[0,0];this.front=[0,0];this.dcX=this.dcY=this.out=this.air=0;
+  this.banks=config.manifolds||config.banks;this.strength=[1,.90,1.06,.94,.98,1.08,.89,1.03];
+  this.bands=Array.from({length:2},()=>config.exhaust.map((hz,i)=>new ExhaustBand(sr,hz,[.65,.72,.6][i])));
+  this.rpmSmooth=1-Math.exp(-1/(sr*.055));this.loadSmooth=1-Math.exp(-1/(sr*.035));this.levelSmooth=1-Math.exp(-1/(sr*.012));this.tail=Math.exp(-1/(sr*config.tail));this.attack=Math.exp(-1/(sr*.00035));
+ }
+ noise(){this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;return this.seed/2147483648-1;}
+ render(output,rpm,throttle,level){
+  rpm=Math.max(0,Math.min(12000,Number.isFinite(rpm)?rpm:0));throttle=Math.max(0,Math.min(1,Number.isFinite(throttle)?throttle:0));level=Math.max(0,Math.min(1,Number.isFinite(level)?level:0));
+  if(level===0&&this.level<1e-10){output.fill(0);return;}
+  const c=this.config;
+  for(let i=0;i<output.length;i++){
+   this.rpm+=(rpm-this.rpm)*this.rpmSmooth;this.load+=(throttle-this.load)*this.loadSmooth;this.level+=(level-this.level)*this.levelSmooth;
+   this.phase+=this.rpm*c.cylinders/(120*this.sr);
+   if(this.phase>=1){this.phase-=1;const bank=this.banks[this.firing],charge=(.5+1.15*this.load)*this.strength[this.firing]*(1+.035*this.noise());this.firing=(this.firing+1)%this.banks.length;this.pressure[bank]+=charge;this.front[bank]+=charge;}
+   let exhaust=0;
+   for(let bank=0;bank<2;bank++){
+    this.pressure[bank]*=this.tail;this.front[bank]*=this.attack;const pulse=this.pressure[bank]-this.front[bank],b=this.bands[bank];
+    const body=.09*pulse+c.body*b[0].tick(pulse)+c.bark*b[1].tick(pulse)+c.edge*(.35+.65*this.load)*b[2].tick(pulse);
+    exhaust+=body*(bank===0?1:c.balance);
+   }
+   this.air+=.065*(this.noise()-this.air);
+   const raw=exhaust+this.air*(.004+.012*this.load),dc=raw-this.dcX+.996*this.dcY;this.dcX=raw;this.dcY=dc;
+   const cutoff=c.cutoff[0]+c.cutoff[1]*this.load,alpha=1-Math.exp(-2*Math.PI*Math.min(cutoff,this.sr*.4)/this.sr);this.out+=alpha*(dc-this.out);
+   output[i]=this.level*.65*Math.tanh(this.out*(1.5+.7*this.load));
+  }
+ }
+}
 export class PerformanceSoundEngine{
- constructor(sr,config,boost){this.body=new CombustionEngine(sr,{...config,turbo:0});this.flow=boost?new TwinTurboFlow(sr,{stages:boost==='single'?1:2,parallel:true}):null;}
+ constructor(sr,config,boost){this.body=new PerformanceExhaustBody(sr,config);this.flow=boost?new TwinTurboFlow(sr,{stages:boost==='single'?1:2,parallel:true}):null;}
  render(output,rpm,throttle,level){this.body.render(output,rpm,throttle,level);this.flow?.render(output,rpm,throttle,level);}
 }
