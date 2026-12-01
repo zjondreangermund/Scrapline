@@ -19,3 +19,7 @@ assert.equal(await toggleFullscreen(doc),true);assert.equal(fullscreenActive(doc
 assert.equal(await toggleFullscreen({documentElement:{}}),false);
 assert.equal(await toggleFullscreen({documentElement:{async requestFullscreen(){throw Error('blocked')}}}),false);
 console.log('FULLSCREEN_OK full buffer and viewport after split-screen/DPR changes, independent fullscreen buttons, enter/exit and browser fallback');
+
+const {safeSurfaceScale}=await import('../web/fullscreen.js');assert.equal(safeSurfaceScale(856,384,1.75,true),1);assert.ok(safeSurfaceScale(2400,1080,2,true)<1);assert.ok(safeSurfaceScale(9000,1080,2,false)<=4096/9000);
+renderer.getContext=()=>({drawingBufferWidth:900,drawingBufferHeight:540});syncRenderSurface(renderer,camera,container,.75);assert.deepEqual(viewport,[0,0,1200,720]);
+console.log('LANDSCAPE_SURFACE_OK mobile framebuffer cap and actual buffer viewport');
