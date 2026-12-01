@@ -26,6 +26,9 @@ try{
  await wait(()=>Number.isFinite(friend.session.pingMs),'measured ping echo');assert.ok(friend.session.pingMs>=0);
  // Both-ready drives the existing display; local inputs cannot start a race.
  get('friend-ready').dispatchEvent(new Event('click'));await delay(80);assert.equal(friend.latest.phase,'waiting');remote.send('ready');await wait(()=>friend.latest.phase==='countdown','countdown');r.tick(.016);assert.equal(r.phase,'countdown');assert.equal(get('friend-panel').hidden,true);assert.ok(r.presented>0);assert.match(get('friend-network').textContent,/\d+ MS.*\d+ FPS/);assert.deepEqual(golf.matrix.toArray(),before);
+ // Partial pedal movement must update the instrument before the 40 ms send gate.
+ friend.lastInput=performance.now();friend.sentThrottle=.4;r.throttle=true;r.throttleValue=.55;
+ const priorSeq=friend.session.seq;r.onThrottleInput();assert.equal(friend.prediction.throttle,.55);assert.equal(friend.session.seq,priorSeq,'pedal test did not exercise the send gate');
  // Server messages, rather than peer positions, determine both scene vehicles.
  r.throttle=true;r.throttleValue=.4;r.tick(.05);await delay(100);r.tick(.05);assert.ok(heard.length>0);assert.equal(r.playerVehicle.distance,0);assert.equal(r.aiVehicle.distance,0);
  await wait(()=>friend.latest.phase==='running','server green');r.shiftGear();r.tick(.016);assert.equal(r.playerVehicle.started,true,'local launch waits for the network');await wait(()=>friend.latest.players.find(p=>p.id===friend.session.room.sessionId).vehicle.started,'launch acknowledged');

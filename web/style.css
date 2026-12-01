@@ -465,3 +465,6 @@ body.in-race #warmup-ready{white-space:normal;line-height:1.45;font-size:10px;pa
  body.in-race .warmup-controls{top:100px;max-width:118px}
  body.in-race #warmup-ready{font-size:9px;padding:7px}
 }
+
+/* Physics already animates RPM each frame; CSS retargeting adds needle delay. */
+body.in-race .tach-needle{transition:none;will-change:transform}

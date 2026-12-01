@@ -82,6 +82,8 @@ export class FriendRaces{
   if(s.phase==='complete')return;
   const own=s.players.find(p=>p.id===this.session.room.sessionId),value=own?.finish!=null||s.paused?0:this.race.throttle?this.race.throttleValue:0,now=performance.now(),steer=own?.finish!=null||s.paused?0:0,edge=(value===0)!==(this.sentThrottle===0)||steer!==this.sentSteer;
   const burnout=s.phase==='waiting'&&!!this.race.warmingBurnout&&!own?.ready;
+  // The local instrument must respond even when the next network send is throttled.
+  if(this.prediction){this.prediction.throttle=own?.ready?0:value;this.prediction.burnout=burnout;}
   // Keep sending held inputs during warm-up; server has a .75s dead-man timeout.
   if(!force&&!edge&&now-this.lastInput<40)return;this.lastInput=now;this.sentThrottle=value;this.sentSteer=steer;this.sentBurnout=burnout;
   const seq=this.session.input(value,shift,steer,burnout);this.prediction?.command(seq,own?.ready?0:value,shift,steer,own?.ready?false:burnout);
