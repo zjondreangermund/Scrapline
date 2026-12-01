@@ -7,16 +7,19 @@ const wheelPart=/tyre|tire|alloy|wheel|lugbolt|treadgroove|brakedisc/i;
 export function rigWheels(car){
   if(car.getObjectByName('ScraplineWheelRig'))return;
   car.updateWorldMatrix(true,true);
+  // E39 wheel origins are exported at the hubs with local X along the axle.
+  // Its asymmetric rim/brake detail biases whole-assembly PCA by 6–8 degrees.
+  const exportedHubs=(car.userData.vehicleId||car.getObjectByName('ScraplinePreparedVehicle')?.userData.vehicleId)==='bmw-e39';
   const anchors=[];
   car.traverse(o=>{if(anchorName.test(o.name))anchors.push(o);});
   const roots=anchors.filter(o=>{for(let p=o.parent;p&&p!==car;p=p.parent)if(anchors.includes(p))return false;return true;});
   const extra=[];car.traverse(o=>{if(o.isMesh&&wheelPart.test(o.name)&&!roots.some(r=>r===o||isChildOf(o,r)))extra.push(o);});
   const candidates=roots.map(root=>{
     const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3());
-    const centre=root.userData.preparedWheelCentre?root.getWorldPosition(new THREE.Vector3()):bounds.getCenter(new THREE.Vector3());
+    const centre=(exportedHubs||root.userData.preparedWheelCentre)?root.getWorldPosition(new THREE.Vector3()):bounds.getCenter(new THREE.Vector3());
     const dimensions=[size.x,size.y,size.z],thin=dimensions.indexOf(Math.min(...dimensions));
     const radius=Math.max(...dimensions)/2;
-    return {root,centre,size,thin,radius,worldAxis:Array.isArray(root.userData.preparedWheelAxis)?new THREE.Vector3().fromArray(root.userData.preparedWheelAxis).transformDirection(root.matrixWorld):wheelAxis(root,centre,thin),parts:[root]};
+    return {root,centre,size,thin,radius,worldAxis:exportedHubs?new THREE.Vector3(1,0,0).transformDirection(root.matrixWorld):Array.isArray(root.userData.preparedWheelAxis)?new THREE.Vector3().fromArray(root.userData.preparedWheelAxis).transformDirection(root.matrixWorld):wheelAxis(root,centre,thin),parts:[root]};
   }).filter(r=>r.radius>.12&&r.radius<.65);
   // The included model exports spokes/tread as sibling meshes. Attach only nearby
   // wheel-labelled parts, leaving stationary calipers and the body untouched.
