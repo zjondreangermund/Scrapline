@@ -3,7 +3,7 @@ import {TUNING_PARTS,tuningSetup} from './raceTuning.js';
 import {disposeCar} from './carResources.js';
 import {workshopZoom,fitZoom} from './workshopCamera.js';
 import {requestLandscape} from './landscape.js';
-import {syncRenderSurface,toggleFullscreen,fullscreenActive} from './fullscreen.js';
+import {safeSurfaceScale,syncRenderSurface,toggleFullscreen,fullscreenActive} from './fullscreen.js';
 import {createWorkshop} from './workshop.js';
 import {ENGINE_PARTS,engineSetup,engineMultiplier} from './engineUpgrades.js';
 import {buildRim} from './customRims.js';
@@ -75,11 +75,12 @@ function setLoading(text) { loading.hidden = false; loading.style.display = "fle
 function clearLoading() { loading.style.display = "none"; }
 function init() {
   try {
-    renderer = new THREE.WebGLRenderer({antialias: true, alpha: true, powerPreference: "high-performance"});
+    renderer = new THREE.WebGLRenderer({antialias: true, alpha: false, powerPreference: "high-performance"});
   } catch (e) {
     clearLoading(); $("unsupported").hidden = false; console.error(e); return false;
   }
-  renderer.setPixelRatio(resolutionScale);
+  const safeScale=scale=>safeSurfaceScale(container.clientWidth,container.clientHeight,scale,mobileDevice,Math.min(4096,renderer.capabilities.maxTextureSize||4096));
+  resolutionScale=safeScale(resolutionScale);renderer.setPixelRatio(resolutionScale);
   renderer.shadowMap.enabled = false;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -132,6 +133,7 @@ function init() {
   $('warmup-ready').addEventListener('click',()=>race.readyToRace());
   const resize = () => {
     if (!renderer) return;
+    resolutionScale=safeScale(renderScale(qualityMode,devicePixelRatio||1,race?.phase!=='garage',adaptiveScale,mobileDevice));
     syncRenderSurface(renderer,camera,container,resolutionScale,(w,h)=>{
       if(workshopFrame&&race?.phase==='garage'&&document.body.classList.contains('editor-open')){
         if(document.body.classList.contains('airbrush-open'))camera.zoom=workshopFrame.zoom;
@@ -142,6 +144,7 @@ function init() {
   resizeViewport=resize;
   window.addEventListener("resize", resize);
   window.visualViewport?.addEventListener('resize',resize);
+  window.screen?.orientation?.addEventListener?.('change',()=>{resize();requestAnimationFrame(resize);});
   document.addEventListener('fullscreenchange',resize);
   document.addEventListener('webkitfullscreenchange',resize);
   renderer.domElement.addEventListener('webglcontextrestored',resize);
@@ -165,14 +168,14 @@ function init() {
     if(!race || race.phase==="garage") controls.update(dt);
     const racing=race?.phase!=='garage';
     if(racing!==wasRacing){garageDirty=true;wasRacing=racing;frameCost=0;qualityFrames=0;qualityStarted=now;}
-    const targetScale=renderScale(qualityMode,devicePixelRatio||1,race?.phase!=='garage',adaptiveScale,mobileDevice);
+    const targetScale=safeScale(renderScale(qualityMode,devicePixelRatio||1,race?.phase!=='garage',adaptiveScale,mobileDevice));
     if(Math.abs(targetScale-resolutionScale)>.01){resolutionScale=targetScale;resize();}
     // Recheck every frame: fullscreen/monitor DPR and browser layout can change
     // without a resize event, especially when leaving the split workshop.
     const surfaceChanged=syncRenderSurface(renderer,camera,container,resolutionScale,(w,h)=>{
       if(workshopFrame&&!racing&&document.body.classList.contains('editor-open')&&!document.body.classList.contains('airbrush-open'))updateWorkshopCamera(w,h);
     });
-    if(surfaceChanged)garageDirty=true;
+    if(surfaceChanged){garageDirty=true;if(racing&&race.phase!=='replay'&&race.phase!=='complete')race.frameCamera(0,true);}
     if(!racing&&!garageDirty)return;
     const start=performance.now();
     renderer.render(scene,camera);garageDirty=false;
