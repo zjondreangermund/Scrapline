@@ -7,6 +7,7 @@ import {StreetAtmosphere} from './streetScene.js';
 import {RaceStarter} from './raceStarter.js';
 import {FinishReplay} from './finishReplay.js';
 import {SkidMarks} from './skidMarks.js';
+import {wheelSlip} from './differentialGrip.js';
 import {RivalAudio} from './rivalAudio.js';
 import {prepareBodyMotion,updateBodyMotion} from './bodyMotion.js';
 import {drivingAudioProfile} from './drivingAudio.js';
@@ -314,6 +315,7 @@ export class DragRace {
 
     this.playerVehicle=newVehicle(enginePower(this.profile,this.engineMods),this.profile.drivetrain,this.tuning,this.raceDistance);
     this.aiVehicle=newVehicle((this.profile.engine?.power||1)*(.94+Math.random()*.10),this.profile.drivetrain,undefined,this.raceDistance);
+    this.gripRun=(this.gripRun||0)+1;this.playerVehicle.gripSeed=this.gripRun;this.aiVehicle.gripSeed=this.gripRun+701;
     this.aiDelay=.30+Math.random()*.28;
     const tune=tuneVehicle(this.profile.drivetrain),roll=Math.random();
     const stageRpm=roll<.2?this.profile.launch.max+650:roll<.3?this.profile.launch.min-1000:(this.profile.launch.min+this.profile.launch.max)/2;
@@ -358,14 +360,15 @@ export class DragRace {
     shadow.position.y=.054-car.position.y;
     stageFrontBumper(car,pivot);
     prepareBodyMotion(car,pivot);
-    prepareFrontSteering(car,this.findWheels(car));
+    const wheels=this.findWheels(car);car.updateWorldMatrix(true,true);for(const w of wheels)w.userData.gripSide=car.worldToLocal(w.getWorldPosition(new THREE.Vector3())).x<0?-1:1;
+    prepareFrontSteering(car,wheels);
     return car;
   }
   findWheels(vehicle){
     const wheels=[];vehicle.traverse(node=>{if(node.name.startsWith('WheelSpin_')&&node.userData.spinAxis)wheels.push(node);});return wheels;
   }
   exit(){
-    this.skidMarks?.clear();
+    this.skidMarks?.clear();this.gripRun=0;
     document.getElementById?.('warmup-controls')?.setAttribute('hidden','');document.getElementById?.('tyre-heat-meter')?.setAttribute('hidden','');this.warmingBurnout=false;
     this.phase="garage";this.throttle=false;this.steerInput=0;this.finishReplay=null;this.contacts.clear();this.rivalAudio?.stop();this.rivalAudio?.clearEngine();this.rivalAudio=null;
     this.ui.race.hidden=true;document.body.classList.remove("in-race","driving","camera-locked","perfect-shift-window");
@@ -401,7 +404,8 @@ export class DragRace {
     if(this.phase!=='warmup')return;
     this.skidMarks?.breakPaths();
     this.audio.stopBurnout?.();const heat=this.playerVehicle.tyreHeat||0;
-    this.playerVehicle=newVehicle(enginePower(this.profile,this.engineMods),this.profile.drivetrain,this.tuning,this.raceDistance);this.playerVehicle.tyreHeat=heat;
+    const gripSeed=this.playerVehicle.gripSeed,gripAttempt=this.playerVehicle.gripAttempt;
+    this.playerVehicle=newVehicle(enginePower(this.profile,this.engineMods),this.profile.drivetrain,this.tuning,this.raceDistance);Object.assign(this.playerVehicle,{tyreHeat:heat,gripSeed,gripAttempt});
     this.throttle=false;this.throttleValue=0;this.warmingBurnout=false;this.greenShownAt=null;this.ui.throttle.classList.remove('pressed');this.phase='countdown';this.countdown=3.2;this.elapsed=0;this.clock.reset();
   }
   showSignal(message,type) {
@@ -473,7 +477,7 @@ export class DragRace {
       if(gradient){gradient.addColorStop(0,'rgba(225,230,235,.65)');gradient.addColorStop(.45,'rgba(210,218,223,.30)');gradient.addColorStop(1,'rgba(210,218,223,0)');ctx.fillStyle=gradient;ctx.fillRect(0,0,64,64);}
       this.smokeTexture=new THREE.CanvasTexture(canvas);
     }
-    const car=rival?this.aiCar:this.player;const wheels=rival?this.aiDrivenWheels:(this.playerDrivenWheels||this.drivenWheels(this.playerWheels));const driven=[...(wheels||[])].map(w=>w.getWorldPosition(new THREE.Vector3()));
+    const car=rival?this.aiCar:this.player;const wheels=rival?this.aiDrivenWheels:(this.playerDrivenWheels||this.drivenWheels(this.playerWheels));const vehicle=rival?this.aiVehicle:this.playerVehicle;const driven=[...(wheels||[])].filter(w=>!vehicle?.gripMode||wheelSlip(vehicle,w.userData.gripSide)>.15).map(w=>w.getWorldPosition(new THREE.Vector3()));
     for(let j=0;j<amount;j++){
       const material=new THREE.SpriteMaterial({map:this.smokeTexture,color:0xd7dce0,transparent:true,opacity:.22,depthWrite:false});
       const mesh=new THREE.Sprite(material);const key=rival?'rivalSmokeWheel':'playerSmokeWheel';this[key]=(this[key]||0)+1;const wheel=driven[(this[key]-1)%driven.length];
@@ -558,11 +562,11 @@ export class DragRace {
     const bulbs=launchBulbs(lamp);this.treeBulbs.forEach((bulb,i)=>bulb.material.emissive.set(bulbs[i]?(i===2?'#21ff71':'#ffae18'):'#27180d'));
     // Reposition during staging as well, including multiplayer rematches.
     const warming=this.phase==='warmup';
-    this.player.position.x=-2.85+(warming?p.stagingLateral||0:p.lateral||0);this.aiCar.position.x=2.85+(warming?a.stagingLateral||0:a.lateral||0);
-    if(this.player.rotation)this.player.rotation.y=warming?p.stagingYaw||0:0;
-    if(this.aiCar.rotation)this.aiCar.rotation.y=warming?a.stagingYaw||0:0;
-    setFrontSteering(this.player,warming?burnoutCountersteer(p.stagingYaw):0);
-    setFrontSteering(this.aiCar,warming?burnoutCountersteer(a.stagingYaw):0);
+    this.player.position.x=-2.85+(warming?p.stagingLateral||0:(p.lateral||0)+(p.launchLateral||0));this.aiCar.position.x=2.85+(warming?a.stagingLateral||0:(a.lateral||0)+(a.launchLateral||0));
+    if(this.player.rotation)this.player.rotation.y=warming?p.stagingYaw||0:p.launchYaw||0;
+    if(this.aiCar.rotation)this.aiCar.rotation.y=warming?a.stagingYaw||0:a.launchYaw||0;
+    setFrontSteering(this.player,burnoutCountersteer(warming?p.stagingYaw:p.launchYaw));
+    setFrontSteering(this.aiCar,burnoutCountersteer(warming?a.stagingYaw:a.launchYaw));
     placeOnStrip(this.player,p.distance+(this.phase==='warmup'?p.stagingOffset||0:0));placeOnStrip(this.aiCar,a.distance+(this.phase==='warmup'?a.stagingOffset||0:0));
     this.ui.signal.hidden=this.phase==='warmup'||this.phase==='countdown'||!p.started;
     if(!this.networkPaused){this.skidMarks?.update(this.player,this.playerDrivenWheels,p,this.phase);this.skidMarks?.update(this.aiCar,this.aiDrivenWheels,a,this.phase);}else this.skidMarks?.breakPaths();
@@ -577,8 +581,8 @@ export class DragRace {
 
     if(this.ui.signal.style.opacity!=="0"&&this.elapsed>(this.launchMessageUntil||1.1))this.ui.signal.style.opacity="0";
 
-    for(const wheel of this.playerWheels)spinWheel(wheel,p.speed*dt+(this.phase==='warmup'?(p.stagingSpeed||0)*dt:0),p.tyreSpinLeft>0&&this.playerDrivenWheels?.has(wheel)?(p.burnoutSpin||24)*dt:0);
-    for(const wheel of this.aiWheels)spinWheel(wheel,a.speed*dt+(this.phase==='warmup'?(a.stagingSpeed||0)*dt:0),a.tyreSpinLeft>0&&this.aiDrivenWheels?.has(wheel)?(a.burnoutSpin||18)*dt:0);
+    for(const wheel of this.playerWheels)spinWheel(wheel,p.speed*dt+(this.phase==='warmup'?(p.stagingSpeed||0)*dt:0),p.tyreSpinLeft>0&&this.playerDrivenWheels?.has(wheel)?(p.burnoutSpin||24)*dt*wheelSlip(p,wheel.userData.gripSide):0);
+    for(const wheel of this.aiWheels)spinWheel(wheel,a.speed*dt+(this.phase==='warmup'?(a.stagingSpeed||0)*dt:0),a.tyreSpinLeft>0&&this.aiDrivenWheels?.has(wheel)?(a.burnoutSpin||18)*dt*wheelSlip(a,wheel.userData.gripSide):0);
     // The shell pitches independently; the grounded wheel rigs remain fixed.
     if(warming){
       // Fixed emission credits avoid losing smoke at low mobile frame rates.
