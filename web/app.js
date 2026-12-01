@@ -135,6 +135,7 @@ function init() {
     if (!renderer) return;
     resolutionScale=safeScale(renderScale(qualityMode,devicePixelRatio||1,race?.phase!=='garage',adaptiveScale,mobileDevice));
     syncRenderSurface(renderer,camera,container,resolutionScale,(w,h)=>{
+      if(race)race.cameraSurface={width:w,height:h};
       if(workshopFrame&&race?.phase==='garage'&&document.body.classList.contains('editor-open')){
         if(document.body.classList.contains('airbrush-open'))camera.zoom=workshopFrame.zoom;
         else updateWorkshopCamera(w,h);
@@ -173,6 +174,7 @@ function init() {
     // Recheck every frame: fullscreen/monitor DPR and browser layout can change
     // without a resize event, especially when leaving the split workshop.
     const surfaceChanged=syncRenderSurface(renderer,camera,container,resolutionScale,(w,h)=>{
+      if(race)race.cameraSurface={width:w,height:h};
       if(workshopFrame&&!racing&&document.body.classList.contains('editor-open')&&!document.body.classList.contains('airbrush-open'))updateWorkshopCamera(w,h);
     });
     if(surfaceChanged){garageDirty=true;if(racing&&race.phase!=='replay'&&race.phase!=='complete')race.frameCamera(0,true);}

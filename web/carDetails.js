@@ -1,3 +1,4 @@
+import {repairCamaroWheels} from './camaroWheels.js';
 import * as THREE from 'three';
 const anchorName=/^(?:tire|tyre)(?:[._ -]?\d+)?$/i;
 const wheelPart=/tyre|tire|alloy|wheel|lugbolt|treadgroove|brakedisc/i;
@@ -6,6 +7,7 @@ const wheelPart=/tyre|tire|alloy|wheel|lugbolt|treadgroove|brakedisc/i;
 // that origin may be at the car centre and its local Z may not be the axle.
 export function rigWheels(car){
   if(car.getObjectByName('ScraplineWheelRig'))return;
+  repairCamaroWheels(car);
   car.updateWorldMatrix(true,true);
   // E39 wheel origins are exported at the hubs with local X along the axle.
   // Its asymmetric rim/brake detail biases whole-assembly PCA by 6–8 degrees.
@@ -13,7 +15,7 @@ export function rigWheels(car){
   const anchors=[];
   car.traverse(o=>{if(anchorName.test(o.name))anchors.push(o);});
   const roots=anchors.filter(o=>{for(let p=o.parent;p&&p!==car;p=p.parent)if(anchors.includes(p))return false;return true;});
-  const extra=[];car.traverse(o=>{if(o.isMesh&&wheelPart.test(o.name)&&!roots.some(r=>r===o||isChildOf(o,r)))extra.push(o);});
+  const extra=[];car.traverse(o=>{if(o.isMesh&&!o.userData.stationaryWheelDetail&&wheelPart.test(o.name)&&!roots.some(r=>r===o||isChildOf(o,r)))extra.push(o);});
   const candidates=roots.map(root=>{
     const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3());
     const centre=(exportedHubs||root.userData.preparedWheelCentre)?root.getWorldPosition(new THREE.Vector3()):bounds.getCenter(new THREE.Vector3());

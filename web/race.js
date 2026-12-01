@@ -669,18 +669,23 @@ export class DragRace {
       if(!this.cameraLocked&&!this.networkPaused)this.cameraOrbitTime=(this.cameraOrbitTime||0)+Math.max(0,Math.min(.2,dt));
       const pose=dronePose({player:this.player.position,opponent:this.aiCar?.position,time:this.cameraOrbitTime||0,yaw:this.cameraYaw,distance:this.cameraDistance,height:this.cameraHeight});
       desired=new THREE.Vector3(...pose.position);target=new THREE.Vector3(...pose.target);
-      // Follow translation immediately; smooth only the orbit offset. This
-      // prevents high-speed/low-FPS chase lag, without any scenery raycasts.
-      const anchor=new THREE.Vector3(...pose.anchor);if(this.cameraAnchor&&!teleport)this.camera.position.add(anchor.clone().sub(this.cameraAnchor));this.cameraAnchor=anchor;
-    }else this.cameraAnchor=null;
+    }
+    // Follow the player's translation in every view. Smooth only the camera's
+    // relative offset: chasing a moving world target makes fast cars surge back
+    // and forth, and anchoring to the opponent transmits packet corrections.
+    const anchor=new THREE.Vector3(x,1,z);
+    if(this.cameraAnchor&&!teleport){this.camera.position.x+=anchor.x-this.cameraAnchor.x;this.camera.position.y+=anchor.y-this.cameraAnchor.y;this.camera.position.z+=anchor.z-this.cameraAnchor.z;}
+    this.cameraAnchor=anchor;
+    // The nearest house fences start outside this corridor. Poles are visual
+    // scenery and never push the camera or trigger expensive scene raycasts.
+    desired.x=clamp(desired.x,-12,12);
     const smoothing=teleport?1:1-Math.exp(-dt*8);
-    this.camera.position.lerp(desired,smoothing);
+    this.camera.position.lerp(desired,smoothing);this.camera.position.x=clamp(this.camera.position.x,-12,12);
     this.camera.lookAt(target);
     const fov=this.cameraMode==='drone'?(72)+Math.sin((this.cameraOrbitTime||0)*.17)*3:mode==="hood"?74:clamp(62+speed*.24,62,78);
     this.camera.fov+= (fov-this.camera.fov)*smoothing;
     // Keep the car above the bottom binnacle on portrait phones.
-    const surface=this.controls?.domElement?.parentElement,rect=surface?.getBoundingClientRect?.();
-    const width=Math.max(1,Math.round(rect?.width||window.innerWidth)),height=Math.max(1,Math.round(rect?.height||window.innerHeight));
+    const width=Math.max(1,Math.round(this.cameraSurface?.width||window.innerWidth)),height=Math.max(1,Math.round(this.cameraSurface?.height||window.innerHeight));
     // Keep the same vertical framing as portrait, with more road at the sides.
     this.camera.setViewOffset(width,height,0,height*.11,width,height);
     this.camera.updateProjectionMatrix();
