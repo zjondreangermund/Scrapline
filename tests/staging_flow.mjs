@@ -10,6 +10,12 @@ const sim=new RaceSimulation(402.336);sim.add('a',{car:'honda-dc5'});sim.add('b'
 const config={car:'honda-dc5'},pred=new PredictedCar(config),server=new RaceSimulation();server.add('a',config);server.add('b',config);pred.paused=false;for(let i=0;i<600;i++){const shift=i===300;pred.command(i+1,1,shift,0,true);server.input('a',{seq:i+1,throttle:1,shift,burnout:true});pred.advance(1/120,'waiting',0);server.step(1/120);}assert.ok(Math.abs(pred.vehicle.tyreHeat-server.player('a').vehicle.tyreHeat)<1e-8);assert.equal(pred.vehicle.gear,server.player('a').vehicle.gear);assert.ok(Math.abs(pred.vehicle.rpm-server.player('a').vehicle.rpm)<1e-8);server.disconnect('a');assert.equal(server.player('a').burnout,false);assert.equal(server.player('a').throttle,0);
 // Rolling warm-up: separate staging motion, capped third gear and stationary AWD.
 for(const axle of ['front','rear','all']){const v=newVehicle();for(let i=0;i<900;i++){if(i===300||i===600||i===700)warmupShift(v);advanceWarmup(v,1/120,1,true,{drivenAxle:axle});}assert.equal(v.gear,3);assert.equal(v.distance,0);assert.equal(v.speed,0);assert.equal(v.handbrake,true);assert.ok(v.burnoutSpin>0&&v.smokeLevel>0);assert.ok(axle==='all'?v.stagingOffset===0:v.stagingOffset>0&&v.stagingOffset<=4);advanceWarmup(v,1/120,0,false,{drivenAxle:axle});assert.equal(v.handbrake,false);assert.equal(v.smokeLevel,0);}
+// Startup should have a quiet mechanical lead-in, then a stronger ignition/idle sound.
+const sample=engineStartPcm(16000,profile.audio.synthesis,900);
+const rms=(from,to)=>Math.sqrt(sample.slice(from,to).reduce((s,x)=>s+x*x,0)/(to-from));
+assert.ok(rms(640,3200)<.06,'Starter lead-in is too loud');
+assert.ok(rms(6400,12000)>.004,'Ignition/idle is silent');
+assert.ok(Math.abs(sample.at(-1))<.002,'Startup handoff clicks');
 const cold=newVehicle(),hot=newVehicle();hot.tyreHeat=70;beginLaunch(cold,'spin');beginLaunch(hot,'spin');assert.ok(hot.spinLeft<cold.spinLeft);
 console.log('STAGING_FLOW_OK 32 per-car starts/idles, manufacturer groups, rolling first/second/third burnouts, heat, solo Ready gate, both-ready gate, strict input, prediction, disconnect and measured launch-grip effect');
 // Real transport: the same strict commands warm tyres on the authoritative server.
