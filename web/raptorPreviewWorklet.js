@@ -1,7 +1,7 @@
 import {EngineSoundPreview} from './engineSoundVoices.js';
 class RaptorPreviewProcessor extends AudioWorkletProcessor{
  static get parameterDescriptors(){return [
-  {name:'rpm',defaultValue:850,minValue:0,maxValue:6500,automationRate:'k-rate'},
+  {name:'rpm',defaultValue:850,minValue:0,maxValue:10000,automationRate:'k-rate'},
   {name:'throttle',defaultValue:0,minValue:0,maxValue:1,automationRate:'k-rate'},
   {name:'level',defaultValue:0,minValue:0,maxValue:1,automationRate:'k-rate'}
  ];}
