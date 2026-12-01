@@ -1,3 +1,4 @@
+import {PREVIEW_VOICES} from './engineSoundVoices.js';
 import {UPLOADED_FLEET} from './uploadedFleet.js';
 import {COMBUSTION_PROFILES} from './combustionProfiles.js';
 import {STEADY_ENGINES} from "./steadyEngines.js";
@@ -85,6 +86,8 @@ for(const spec of UPLOADED_FLEET){
 for(const [id,config] of Object.entries(COMBUSTION_PROFILES)){
   Object.assign(VEHICLES[id].audio,{synthesis:config,label:VEHICLES[id].name+' · original engine-layout sound'});
 }
+// The user approved this custom sound for the E30. Keep every other car intact.
+VEHICLES['bmw-m3-e30'].audio={...VEHICLES['bmw-m3-e30'].audio,synthesis:{...PREVIEW_VOICES['bmw-grumpy'].config,previewVoice:'bmw-grumpy',limiter:VEHICLES['bmw-m3-e30'].drivetrain.limiter},label:'E30 · approved grumpy custom sound'};
 export function vehicleProfile(id='golf-mk1'){return VEHICLES[id]||VEHICLES.generic;}
 export function canAutoShift(profile,equippedGearbox){
   return ['dsg','automatic'].includes(profile.factoryGearbox)||equippedGearbox==='automatic-conversion';
