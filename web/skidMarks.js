@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {wheelSlip} from './differentialGrip.js';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export const MARK_Y=.031;
 export const MARK_LIMIT=8192;
@@ -41,7 +42,7 @@ export class SkidMarks{
   const nx=-dz/len*width/2,nz=dx/len*width/2,i=this.cursor;
   const pos=this.geometry.attributes.position,col=this.geometry.attributes.color;
   pos.array.set([a.x+nx,MARK_Y,a.z+nz,a.x-nx,MARK_Y,a.z-nz,b.x+nx,MARK_Y,b.z+nz,b.x-nx,MARK_Y,b.z-nz],i*12);
-  const darkness=style.kind==='perfect'||style.kind==='chirp'?.045:.022;
+  const darkness=style.kind==='perfect'||style.kind==='chirp'?.065:.038;
   for(let j=0;j<4;j++)col.array.set([darkness,darkness,darkness,style.opacity],i*16+j*4);
   pos.addUpdateRange(i*12,12);col.addUpdateRange(i*16,16);pos.needsUpdate=col.needsUpdate=true;
   this.cursor=(i+1)%this.limit;this.count=Math.min(this.limit,this.count+1);this.geometry.setDrawRange(0,this.count*6);
@@ -70,7 +71,8 @@ export class SkidMarks{
   // Project the actual rotating/steering hub positions onto the track.
   for(const wheel of wheels){
    const point=this.track.worldToLocal(wheel.getWorldPosition(new THREE.Vector3()));
-   this.sample(wheel,point,style,forward,clamp((wheel.userData.radius||.3)*.63,.14,.25)*(style.width/.20));
+   const side=wheel.userData.gripSide??(car.worldToLocal(wheel.getWorldPosition(new THREE.Vector3())).x<0?-1:1),slip=wheelSlip(v,side);
+   this.sample(wheel,point,slip>.15?{...style,opacity:style.opacity*slip}:null,forward,clamp((wheel.userData.radius||.3)*.63,.14,.25)*(style.width/.20));
   }
  }
 }
