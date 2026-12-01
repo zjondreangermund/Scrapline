@@ -22,6 +22,7 @@ export class SpectatorRaces{
  get busy(){return !!this.room||this.active||this.preparing||this.connecting;}
  async watch(id){
   const f=this.friends;if(f.active||f.session.room||f.connecting){f.status('Leave your race before spectating.');return;}
+  this.race.audio.unlock?.();
   await this.stop();this.connecting=true;this.friends.online?.update();const generation=++this.generation;f.status('Joining live race…');
   try{
    const room=await f.session.client.joinOrCreate('spectator',{watchId:id});

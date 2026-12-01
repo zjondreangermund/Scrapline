@@ -19,7 +19,7 @@ const server=await startServer({listenPort:0,signals:false});globalThis.location
 const wait=async(fn)=>{for(let i=0;i<300;i++){if(fn())return;await delay(15);}throw Error('Timed out');};
 const model=id=>{const g=new T.Group();g.userData.vehicleId=id;g.add(new T.Mesh(new T.BoxGeometry(1,.6,3),new T.MeshStandardMaterial()));return g;};
 const garage=model('golf-mk1'),garagePose=garage.matrix.toArray(),disposed=[];
-const audio=()=>({beginStaging(){},stop(){},clearEngine(){},unlock(){},tick(){},gearChange(){},tyreSqueal(){}});
+const audio=()=>({unlocked:0,beginStaging(){},stop(){},clearEngine(){},unlock(){this.unlocked++;},tick(){},gearChange(){},tyreSqueal(){}});
 const r={phase:'garage',track:new T.Group(),getCar:()=>garage,ui:{auto:get('auto'),result:get('result'),throttle:get('pedal'),shift:get('shift'),signal:get('signal')},audio:audio(),
  cloneCar:DragRace.prototype.cloneCar,findWheels:DragRace.prototype.findWheels,drivenWheels:()=>new Set(),
  enter(){this.profile=vehicleProfile(this.getCar().userData.vehicleId);this.player=this.cloneCar(this.getCar(),-2.85);this.aiCar=this.cloneCar(this.getCar(),2.85);this.playerVehicle=newVehicle();this.aiVehicle=newVehicle();this.rivalAudio=audio();this.phase='warmup';},
@@ -29,7 +29,7 @@ try{
  host=await sdk.create('friend',{car:'bmw-m4-f82',name:'Host',allowSpectators:true});host.onMessage('snapshot',s=>host.snap=s);host.onMessage('event',()=>{});
  peer=await sdk.joinById(host.roomId,{code:host.roomId,car:'supra-mk4',name:'Guest'});peer.onMessage('snapshot',()=>{});peer.onMessage('event',()=>{});host.send('sync');await wait(()=>host.snap?.players.length===2);
  f=new FriendRaces(r,{getSelection:()=>({car:'golf-mk1'}),loadCar:async c=>model(c.car),disposeCar:c=>disposed.push(c)});
- await f.spectator.watch(liveRaces()[0].id);await wait(()=>f.spectator.active);assert.equal(f.active,false);assert.equal(f.session.room,null);assert.equal(storage.size,0,'watcher stores a racer token');assert.equal(garage.visible,false);
+ const watching=f.spectator.watch(liveRaces()[0].id);assert.ok(r.audio.unlocked>0,'audio unlock must occur in Watch gesture before network/model awaits');await watching;await wait(()=>f.spectator.active);assert.equal(f.active,false);assert.equal(f.session.room,null);assert.equal(storage.size,0,'watcher stores a racer token');assert.equal(garage.visible,false);
  assert.equal(get('spectator-hud').hidden,false);assert.ok(document.body.classList.contains('spectating'));assert.equal(get('reset-race').disabled,true);
  r.tick(1/60);assert.ok(r.presented>0);assert.equal(r.cameraSaw,r.player);assert.equal(get('spectator-name-0').textContent,'Host');assert.match(get('spectator-stats-1').textContent,/Supra/);
  f.spectator.followCar(1);r.tick(1/60);assert.equal(r.cameraSaw,r.aiCar,'follow second car keeps following first');assert.equal(get('spectator-follow-1').attrs['aria-pressed'],'true');
