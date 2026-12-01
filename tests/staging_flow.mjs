@@ -43,3 +43,5 @@ const stock=pose(stockPower,'front'),modified=pose(modifiedPower,'front'),rear=p
 assert.ok(modified.peakSmoke>stock.peakSmoke*1.2);assert.ok(rear.maxYaw>modified.maxYaw*2);assert.ok(modified.maxYaw>0);assert.ok(rear.maxYaw<.30&&rear.maxSide<.57);assert.equal(awd.maxYaw,0);assert.equal(awd.maxSide,0);assert.equal(awd.v.stagingOffset,0);
 for(const p of [stock,modified,rear,awd]){assert.equal(p.v.distance,0);assert.equal(p.v.stats.shifts.length,0);for(let i=0;i<600;i++)advanceWarmup(p.v,1/120,0,false,{drivenAxle:'rear'});assert.ok(Math.abs(p.v.stagingYaw)<.001);assert.equal(p.v.smokeLevel,0);}
 console.log('BURNOUT_POSE_SMOKE_OK drivetrain-specific yaw, lane bounds, actual upgrade-driven smoke, AWD straight and no race timing contamination');
+
+const {burnoutCountersteer}=await import('../web/carDetails.js');for(const angle of [-.3,-.1,0,.1,.3]){const steer=burnoutCountersteer(angle);assert.ok(Math.abs(steer)<=.48);assert.ok(angle===0?steer===0:steer*angle<0);}console.log('BURNOUT_COUNTERSTEER_OK opposite direction, bounded wheel lock, straight at Ready');
