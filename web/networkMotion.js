@@ -12,7 +12,7 @@ export class PredictedCar{
    if(!v.started){beginLaunch(v,launchQuality(v.rpm,frame.elapsed,p),p.traction,frame.elapsed);result={type:'launch',gear:1};}
    else{const q=shift(v,true,p.shift.min,p.shift.max,p.traction);if(q!=='busy'&&q!=='max')result={type:'shift',gear:v.gear,from:v.shiftFromRpm,to:v.rpm};}
   }
-  const gear=v.gear;if(frame.phase==='waiting')advanceWarmup(v,STEP,frame.throttle,frame.burnout);else if(frame.phase==='countdown')advanceFreeRev(v,STEP,frame.throttle);else if(frame.phase==='running')advanceVehicle(v,STEP,frame.throttle,this.auto);
+  const gear=v.gear;if(frame.phase==='waiting')advanceWarmup(v,STEP,frame.throttle,frame.burnout,p.traction);else if(frame.phase==='countdown')advanceFreeRev(v,STEP,frame.throttle);else if(frame.phase==='running')advanceVehicle(v,STEP,frame.throttle,this.auto);
   if(v.gear!==gear)result={type:'shift',gear:v.gear,from:v.shiftFromRpm,to:v.rpm};
   if(frame.phase==='running')advanceSteering(v,STEP,frame.steer);v.distance=Math.min(this.distanceLimit,v.distance);if(result&&notify)notify(result);
  }
@@ -49,7 +49,7 @@ export class OpponentBuffer{
   const first=this.samples[0],last=this.samples.at(-1);let a=first,b=first;
   for(const sample of this.samples){if(sample.time<=target)a=sample;if(sample.time>=target){b=sample;break;}b=last;}
   Object.assign(out,a.vehicle);
-  if(b.time>a.time){const t=Math.max(0,Math.min(1,(target-a.time)/(b.time-a.time)));for(const key of ['distance','speed','lateral'])out[key]=(a.vehicle[key]||0)+((b.vehicle[key]||0)-(a.vehicle[key]||0))*t;if(a.vehicle.gear===b.vehicle.gear)out.rpm=a.vehicle.rpm+(b.vehicle.rpm-a.vehicle.rpm)*t;}
+  if(b.time>a.time){const t=Math.max(0,Math.min(1,(target-a.time)/(b.time-a.time)));for(const key of ['distance','speed','lateral','stagingOffset','stagingSpeed'])out[key]=(a.vehicle[key]||0)+((b.vehicle[key]||0)-(a.vehicle[key]||0))*t;if(a.vehicle.gear===b.vehicle.gear)out.rpm=a.vehicle.rpm+(b.vehicle.rpm-a.vehicle.rpm)*t;}
   else if(target>last.time&&last.vehicle.started&&!last.frozen){Object.assign(out,last.vehicle);if(last.finished){let remaining=Math.min(.15,target-last.time);while(remaining>1e-6){const dt=Math.min(.05,remaining);brakeRunout(out,dt);remaining-=dt;}}else out.distance=Math.min(this.distanceLimit,last.vehicle.distance+last.vehicle.speed*Math.min(.15,target-last.time));}
   // Packet corrections change a target, never teleport the rendered car.
   const raw=out.distance,latest=this.samples.at(-1),frozen=latest.frozen&&latest.vehicle.speed===0;
