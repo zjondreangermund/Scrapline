@@ -1,7 +1,7 @@
 import {PREVIEW_VOICES,limiterIgnition} from './engineSoundVoices.js';
 const RAPTOR_LIMITER_RPM=6500;
 const $=id=>document.getElementById(id);
-const choices=document.body.dataset.sound==='bmw'?['bmw-grumpy','bmw-original']:['raptor-v8','raptor-v6'];
+const choices=document.body.dataset.sound==='bmw'?['bmw-grumpy','bmw-original']:['raptor-truck'];
 for(const id of choices){const option=document.createElement('option');option.value=id;option.textContent=PREVIEW_VOICES[id].label;$('voice').append(option);}
 let voice=choices[0];
 let ctx=null,node=null,running=false,holding=false,target=850,rpm=850,gear=1,shiftLeft=0,frame=0,previous=0,demoAt=null,demoShifted=false,generation=0;
@@ -14,6 +14,7 @@ function stop(message='Sound stopped.'){
  $('status').textContent=message;$('limiter').textContent='';rpm=850;target=850;gear=1;shiftLeft=0;$('rpm').textContent='850';$('gear').textContent='1';$('target').value=850;
 }
 async function start(demo=false){
+ $('reference')?.pause();
  if(running){if(!demo){stop();return;}demoAt=performance.now();demoShifted=false;gear=1;rpm=target=850;shiftLeft=0;$('gear').textContent='1';return;}
  const version=++generation;$('start').disabled=true;$('demo').disabled=true;$('status').textContent='Preparing '+PREVIEW_VOICES[voice].label+'…';
  let fresh=null;
@@ -63,3 +64,5 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop('Pause
 window.addEventListener('pagehide',()=>stop());
 controls(false);
 $('voice').addEventListener('change',()=>{const resume=running;stop();voice=$('voice').value;$('status').textContent=PREVIEW_VOICES[voice].label+' selected.';if(resume)start(false);});
+
+$('reference')?.addEventListener('play',()=>stop('Playing the real Ford V8 reference.'));

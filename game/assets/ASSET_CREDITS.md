@@ -97,3 +97,11 @@ This model is restricted to non-commercial use. Obtain permission or replace the
 Changes: reduced geometry/textures, merged material batches, independent wheel pivots, straightened steering and gzip transport. Fused wheels separated on E46/300ZX. E46 backdrop and Porsche ground/duplicate coat removed; Porsche converted from USDZ.
 
 Audio uses existing credited substitutes; authentic recordings are not claimed. Drivetrain settings are game balancing, not factory specifications; results come from the measured simulation.
+
+## Ford V8 comparison recording
+
+`audio/ford-v8-reference.mp3`: “Big Block V8 Rev.mp3” by Henaway, CC0 1.0.
+Source: https://freesound.org/people/Henaway/sounds/127980/
+Licence: https://creativecommons.org/publicdomain/zero/1.0/
+The public preview is bundled unchanged as a listening reference only. The source
+identifies a Ford 460 V8, not a Raptor. It is not used for race audio.

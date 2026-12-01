@@ -1,3 +1,4 @@
+import {EngineSoundPreview} from './engineSoundVoices.js';
 import {driveShiftEnvelope} from './driveShift.js';
 import {CombustionEngine} from './combustionCore.js';
 class CombustionProcessor extends AudioWorkletProcessor{
@@ -6,7 +7,7 @@ class CombustionProcessor extends AudioWorkletProcessor{
   {name:'throttle',defaultValue:0,minValue:0,maxValue:1,automationRate:'k-rate'},
   {name:'level',defaultValue:0,minValue:0,maxValue:1,automationRate:'k-rate'}
  ];}
- constructor(options){super();this.engine=new CombustionEngine(sampleRate,options.processorOptions.config);this.disposed=false;this.frames=0;this.shift=null;this.port.onmessage=e=>{
+ constructor(options){super();const config=options.processorOptions.config;this.engine=config.previewVoice?new EngineSoundPreview(sampleRate,config.previewVoice,config.limiter):new CombustionEngine(sampleRate,config);this.disposed=false;this.frames=0;this.shift=null;this.port.onmessage=e=>{
    const m=e.data;if(m?.type==='dispose')this.disposed=true;
    if(m?.type==='shift'&&Number.isFinite(m.from)&&Number.isFinite(m.to)&&m.to>0&&m.from>m.to&&Number.isFinite(m.duration))this.shift={start:this.frames/sampleRate,from:m.from,to:m.to,duration:Math.max(.04,Math.min(.25,m.duration))};
   };}
