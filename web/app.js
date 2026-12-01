@@ -3,6 +3,7 @@ import {TUNING_PARTS,tuningSetup} from './raceTuning.js';
 import {disposeCar} from './carResources.js';
 import {workshopZoom,fitZoom} from './workshopCamera.js';
 import {requestLandscape} from './landscape.js';
+import {syncRenderSurface,toggleFullscreen,fullscreenActive} from './fullscreen.js';
 import {createWorkshop} from './workshop.js';
 import {ENGINE_PARTS,engineSetup,engineMultiplier} from './engineUpgrades.js';
 import {buildRim} from './customRims.js';
@@ -131,17 +132,19 @@ function init() {
   $('warmup-ready').addEventListener('click',()=>race.readyToRace());
   const resize = () => {
     if (!renderer) return;
-    const w = Math.max(1, container.clientWidth), h = Math.max(1, container.clientHeight);
-    camera.aspect = w/h;
-    if(workshopFrame&&race?.phase==='garage'&&document.body.classList.contains('editor-open')){
-      if(document.body.classList.contains('airbrush-open'))camera.zoom=workshopFrame.zoom;
-      else updateWorkshopCamera(w,h);
-    }
-    camera.updateProjectionMatrix();
-    renderer.setSize(w,h,false);garageDirty=true;
+    syncRenderSurface(renderer,camera,container,resolutionScale,(w,h)=>{
+      if(workshopFrame&&race?.phase==='garage'&&document.body.classList.contains('editor-open')){
+        if(document.body.classList.contains('airbrush-open'))camera.zoom=workshopFrame.zoom;
+        else updateWorkshopCamera(w,h);
+      }
+    });garageDirty=true;
   };
   resizeViewport=resize;
   window.addEventListener("resize", resize);
+  window.visualViewport?.addEventListener('resize',resize);
+  document.addEventListener('fullscreenchange',resize);
+  document.addEventListener('webkitfullscreenchange',resize);
+  renderer.domElement.addEventListener('webglcontextrestored',resize);
   if(typeof ResizeObserver!=="undefined")new ResizeObserver(()=>{resize();studio.layout();}).observe(container);
   resize();
   const qualitySelect=$('render-quality');qualitySelect.value=qualityMode;
@@ -163,7 +166,13 @@ function init() {
     const racing=race?.phase!=='garage';
     if(racing!==wasRacing){garageDirty=true;wasRacing=racing;frameCost=0;qualityFrames=0;qualityStarted=now;}
     const targetScale=renderScale(qualityMode,devicePixelRatio||1,race?.phase!=='garage',adaptiveScale,mobileDevice);
-    if(Math.abs(targetScale-resolutionScale)>.01){resolutionScale=targetScale;renderer.setPixelRatio(resolutionScale);resize();garageDirty=true;}
+    if(Math.abs(targetScale-resolutionScale)>.01){resolutionScale=targetScale;resize();}
+    // Recheck every frame: fullscreen/monitor DPR and browser layout can change
+    // without a resize event, especially when leaving the split workshop.
+    const surfaceChanged=syncRenderSurface(renderer,camera,container,resolutionScale,(w,h)=>{
+      if(workshopFrame&&!racing&&document.body.classList.contains('editor-open')&&!document.body.classList.contains('airbrush-open'))updateWorkshopCamera(w,h);
+    });
+    if(surfaceChanged)garageDirty=true;
     if(!racing&&!garageDirty)return;
     const start=performance.now();
     renderer.render(scene,camera);garageDirty=false;
@@ -479,6 +488,10 @@ $("race-start").addEventListener("click",closeEditor);
 window.addEventListener("keydown",e=>{if(e.key==="Escape")closeEditor();});
 const landscapeButton=$("landscape-start"),landscapeDisplay=window.matchMedia("(orientation: landscape)");
 function syncLandscape(){landscapeButton.hidden=landscapeDisplay.matches;resizeViewport();}
+const fullscreenButtons=[$('fullscreen-garage'),$('fullscreen-race')];
+function syncFullscreen(){const active=fullscreenActive(document);for(const b of fullscreenButtons){b.textContent=active?'EXIT FULLSCREEN':'⛶ FULLSCREEN';b.setAttribute('aria-pressed',String(active));}resizeViewport();}
+for(const b of fullscreenButtons)b.addEventListener('click',async()=>{const ok=await toggleFullscreen(document,globalThis.screen);if(!ok)message('Fullscreen is unavailable in this browser. On mobile, install Scrapline to your home screen.');syncFullscreen();});
+document.addEventListener('fullscreenchange',syncFullscreen);document.addEventListener('webkitfullscreenchange',syncFullscreen);syncFullscreen();
 landscapeDisplay.addEventListener?.("change",syncLandscape);
 landscapeButton.addEventListener("click",async()=>{const ok=await requestLandscape(document,landscapeDisplay,globalThis.screen,{gesture:true});if(!ok)message("Rotate your phone sideways. If needed, enable auto-rotate.");syncLandscape();});
 syncLandscape();
