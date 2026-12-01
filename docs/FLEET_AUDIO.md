@@ -1,4 +1,4 @@
-# Fleet audio — Alpha 0.50
+# Fleet audio — Alpha 0.51
 
 Engine-inspired generated voices, with physics-matched fuel-cut limits. The five approved engine tones are retained; the other twelve have new individual profiles for listening feedback. These are sound-design profiles, not verified OEM recordings.
 
@@ -31,3 +31,7 @@ Listen at `/sound-check.html`; select a car and hold to rev, or move the slider.
 ## Exhaust-body revision
 
 The twelve previously unapproved performance voices now use a separate pressure-exhaust renderer. Broad low resonances, individual manifold groups, bank balance and load-dependent outlet filters replace the shared bright combustion renderer. The GT3 retains six-cylinder firing but follows the heavier Raptor direction with a clearer upper exhaust bark. E92, E39, M4 and R33 have separate body/filter/manifold settings. These remain generated sound designs requiring listening feedback. Approved Golf, E30, Raptor, RX7 and Supra renderers are unchanged. No audio downloads or extra hosting service are added.
+
+## Four-car listening revision
+
+The remaining Fairlady 300ZX, R35 and 930 voices now have distinct grouped manifold pulses, stronger low body, reduced upper edge and quieter secondary banks. The E30 now routes to its own pressure-exhaust voice instead of the historical grumpy combustion preset. Historical preview presets remain available; the other thirteen fitted voices remain unchanged from Alpha 0.50. These four revisions still need listening approval. No new assets or services.
