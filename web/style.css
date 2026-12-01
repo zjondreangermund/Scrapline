@@ -388,3 +388,39 @@ body:not(.editor-open) #viewport,body.in-race #viewport{inset:0!important;width:
  body.in-race .launch-robot{top:94px;padding:5px;gap:4px}body.in-race .launch-robot i{width:18px;height:18px}
  body.in-race .vignette{background:linear-gradient(180deg,#08091066,transparent 16%,transparent 78%,#08091099)}
 }
+
+/* Two-thumb landscape racing: the existing Launch/Shift button stays under the
+   left thumb, throttle under the right, with no duplicated input handlers. */
+@media(orientation:landscape){
+ body.in-race .race-bottom{
+  --pedal-width:clamp(69px,11vw,155px);
+  --pedal-height:clamp(63px,22vh,138px);
+  --pedal-left:max(10px,env(safe-area-inset-left));
+  --pedal-right:max(10px,env(safe-area-inset-right));
+  --pedal-bottom:max(16px,env(safe-area-inset-bottom));
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  grid-template-rows:1fr;align-items:end;gap:8px;
+  padding:4px var(--pedal-right) var(--pedal-bottom) var(--pedal-left);
+ }
+ body.in-race .race-controls{display:contents}
+ body.in-race .race-bottom #shift{
+  grid-column:1;grid-row:1;justify-self:start;align-self:end;
+  width:var(--pedal-width);min-width:0;min-height:var(--pedal-height);
+  padding:5px;z-index:2;
+ }
+ body.in-race .race-bottom #throttle{
+  grid-column:3;grid-row:1;justify-self:end;align-self:end;
+  width:var(--pedal-width);min-width:0;min-height:var(--pedal-height);
+  padding:5px;z-index:2;
+ }
+ body.in-race .race-progress{
+  grid-column:1;grid-row:1;align-self:end;min-width:0;width:100%;
+  padding:0 4px calc(var(--pedal-height) + 10px) 0;
+ }
+ body.in-race .instrument-cluster{grid-column:2;grid-row:1;justify-self:center;align-self:end}
+ body.in-race .race-controls .auto-label{
+  position:absolute;right:var(--pedal-right);bottom:calc(var(--pedal-bottom) + var(--pedal-height) + 8px);
+  padding:0;z-index:3
+ }
+ body.in-race .race-best{position:absolute;left:var(--pedal-left);bottom:3px;font-size:7px}
+}
