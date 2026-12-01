@@ -6,6 +6,7 @@ import {dronePose} from './droneCamera.js';
 import {StreetAtmosphere} from './streetScene.js';
 import {RaceStarter} from './raceStarter.js';
 import {FinishReplay} from './finishReplay.js';
+import {SkidMarks} from './skidMarks.js';
 import {RivalAudio} from './rivalAudio.js';
 import {prepareBodyMotion,updateBodyMotion} from './bodyMotion.js';
 import {drivingAudioProfile} from './drivingAudio.js';
@@ -35,6 +36,7 @@ export class DragRace {
     scene.add(this.track);
     this.raceDistance=QUARTER_MILE;
     this.makeTrack();
+    this.skidMarks=new SkidMarks(this.track);
     this.ui={};
     this.audio=new RaceAudio();
     this.phase="garage";
@@ -281,6 +283,7 @@ export class DragRace {
     this.ui.cameraLock.textContent="LOCK CAMERA";this.ui.cameraLock.setAttribute?.("aria-pressed","false");
     this.clock.reset();this.queuedShiftUntil=0;this.greenShownAt=null;this.cameraLocked=false;this.contacts.clear();
     document.body.classList.remove("camera-locked","driving");
+    this.skidMarks?.breakPaths();
     if(this.player) {this.track.remove(this.player);this.track.remove(this.aiCar);}
     this.player=this.cloneCar(source,-2.85);
     this.aiCar=this.cloneCar(source,2.85);trimOpponentInterior(this.aiCar);
@@ -362,6 +365,7 @@ export class DragRace {
     const wheels=[];vehicle.traverse(node=>{if(node.name.startsWith('WheelSpin_')&&node.userData.spinAxis)wheels.push(node);});return wheels;
   }
   exit(){
+    this.skidMarks?.clear();
     document.getElementById?.('warmup-controls')?.setAttribute('hidden','');document.getElementById?.('tyre-heat-meter')?.setAttribute('hidden','');this.warmingBurnout=false;
     this.phase="garage";this.throttle=false;this.steerInput=0;this.finishReplay=null;this.contacts.clear();this.rivalAudio?.stop();this.rivalAudio?.clearEngine();this.rivalAudio=null;
     this.ui.race.hidden=true;document.body.classList.remove("in-race","driving","camera-locked","perfect-shift-window");
@@ -395,6 +399,7 @@ export class DragRace {
   readyToRace(){
     if(this.networkWarmupReady?.())return;
     if(this.phase!=='warmup')return;
+    this.skidMarks?.breakPaths();
     this.audio.stopBurnout?.();const heat=this.playerVehicle.tyreHeat||0;
     this.playerVehicle=newVehicle(enginePower(this.profile,this.engineMods),this.profile.drivetrain,this.tuning,this.raceDistance);this.playerVehicle.tyreHeat=heat;
     this.throttle=false;this.throttleValue=0;this.warmingBurnout=false;this.greenShownAt=null;this.ui.throttle.classList.remove('pressed');this.phase='countdown';this.countdown=3.2;this.elapsed=0;this.clock.reset();
@@ -560,6 +565,7 @@ export class DragRace {
     setFrontSteering(this.aiCar,warming?burnoutCountersteer(a.stagingYaw):0);
     placeOnStrip(this.player,p.distance+(this.phase==='warmup'?p.stagingOffset||0:0));placeOnStrip(this.aiCar,a.distance+(this.phase==='warmup'?a.stagingOffset||0:0));
     this.ui.signal.hidden=this.phase==='warmup'||this.phase==='countdown'||!p.started;
+    if(!this.networkPaused){this.skidMarks?.update(this.player,this.playerDrivenWheels,p,this.phase);this.skidMarks?.update(this.aiCar,this.aiDrivenWheels,a,this.phase);}else this.skidMarks?.breakPaths();
 
     if(this.phase==="countdown"){
       const n=Math.ceil(this.countdown);
