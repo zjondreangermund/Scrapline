@@ -10,3 +10,7 @@ export const HONDA_HILUX_VOICES={
  'fk8-k20t':voice('Civic FK8 · K-series turbo exhaust',[82,225,640],.0105,2.04,.96,.12,.32,[320,500],'single'),
  'hilux-diesel':voice('Hilux · low turbo-diesel clatter',[57,145,390],.015,2.20,.74,.09,.24,[250,350],'single')
 };
+
+// Game-tuned cam crossover points: stronger intake/exhaust resonance on the
+// naturally aspirated B/K/F engines; subtler exhaust-cam change on the turbo FK8.
+for(const [id,rpm,strength] of [['dc5-k20',5800,1],['ek9-b16',5800,1],['si-b16',5500,.95],['ek9-98-b16',5800,1],['db8-b18',5700,1],['s2000-f20',6000,1.05],['fk8-k20t',4800,.36]])Object.assign(HONDA_HILUX_VOICES[id].config,{camRpm:rpm,camStrength:strength});
