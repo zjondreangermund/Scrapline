@@ -31,14 +31,14 @@ export class Rotary13BEngine{
 // not measurements of an OEM exhaust or claims of an exact factory recording.
 const SIX={cylinders:6,banks:[0,0,0,0,0,0],displacement:3,exhaust:[100,330,1020],intake:[210,860],pulse:.0032,rasp:.23,turbo:0};
 export class TwinTurboFlow{
- constructor(sr){this.sr=sr;this.primary=this.secondary=this.release=this.level=this.low=this.high=this.phase=0;this.lastThrottle=0;this.seed=23019;this.lo=1-Math.exp(-2*Math.PI*550/sr);this.hi=1-Math.exp(-2*Math.PI*Math.min(3600,sr*.4)/sr);this.up1=1-Math.exp(-1/(sr*.2));this.up2=1-Math.exp(-1/(sr*.32));this.levelSmooth=1-Math.exp(-1/(sr*.012));this.releaseDecay=Math.exp(-1/(sr*.19));}
+ constructor(sr,{stages=2,parallel=false}={}){this.stages=stages;this.parallel=parallel;this.sr=sr;this.primary=this.secondary=this.release=this.level=this.low=this.high=this.phase=0;this.lastThrottle=0;this.seed=23019;this.lo=1-Math.exp(-2*Math.PI*550/sr);this.hi=1-Math.exp(-2*Math.PI*Math.min(3600,sr*.4)/sr);this.up1=1-Math.exp(-1/(sr*.2));this.up2=1-Math.exp(-1/(sr*.32));this.levelSmooth=1-Math.exp(-1/(sr*.012));this.releaseDecay=Math.exp(-1/(sr*.19));}
  noise(){this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;return this.seed/2147483648-1;}
  render(output,rpm,throttle,level){
   throttle=clamp(throttle,0,1);level=clamp(level,0,1);rpm=clamp(rpm,0,10000);
   // One pressure release per throttle drop, proportional to stored boost.
   if(this.lastThrottle-throttle>.18&&this.primary+this.secondary>.2)this.release=Math.max(this.release,Math.min(1,this.primary*.65+this.secondary*.5));
   this.lastThrottle=throttle;
-  const target1=throttle*clamp((rpm-1400)/2600,0,1),target2=throttle*clamp((rpm-3500)/2400,0,1);
+  const target1=throttle*clamp((rpm-1400)/2600,0,1),target2=this.stages===1?0:this.parallel?target1:throttle*clamp((rpm-3500)/2400,0,1);
   for(let i=0;i<output.length;i++){
    this.primary+=(target1-this.primary)*this.up1;this.secondary+=(target2-this.secondary)*this.up2;this.level+=(level-this.level)*this.levelSmooth;this.release*=this.releaseDecay;
    const noise=this.noise();this.low+=this.lo*(noise-this.low);this.high+=this.hi*(noise-this.high);const air=this.high-this.low;
