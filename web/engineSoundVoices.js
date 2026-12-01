@@ -1,0 +1,24 @@
+import {CombustionEngine} from './combustionCore.js';
+// These are original listening previews, not factory engine specifications.
+// Preserve the exact preset the user liked, then offer a small E30 voicing change.
+const original={cylinders:6,banks:[0,1,0,1,0,1],displacement:3.5,exhaust:[92,310,920],intake:[230,1080],pulse:.0027,rasp:.18,turbo:.5};
+export const PREVIEW_VOICES={
+ 'bmw-original':{label:'E30 · original approved tone',config:original,limiter:6500,gears:5},
+ 'bmw-grumpy':{label:'E30 · a little grumpier',config:{...original,exhaust:[86,295,880],pulse:.00295,rasp:.25,turbo:.35},limiter:6500,gears:5},
+ 'raptor-v8':{label:'Raptor · V8 rumble direction',config:{cylinders:8,banks:[0,1,0,1,1,0,1,0],displacement:6.2,exhaust:[64,195,590],intake:[155,740],pulse:.0042,rasp:.16,turbo:0},limiter:6500,gears:10},
+ 'raptor-v6':{label:'Raptor · deeper turbo V6 direction',config:{cylinders:6,banks:[0,1,0,1,0,1],displacement:3.5,exhaust:[68,225,690],intake:[170,800],pulse:.0038,rasp:.11,turbo:.85},limiter:6500,gears:10}
+};
+export function limiterIgnition(time,rpm,throttle,limiter=6500){return rpm>=limiter-55&&throttle>.6?((time*8.5)%1<.54?1:0):1;}
+export class EngineSoundPreview{
+ constructor(sr,voice='bmw-original'){
+  if(!PREVIEW_VOICES[voice])throw Error('Unknown sound preview');
+  this.sr=sr;this.voice=PREVIEW_VOICES[voice];this.engine=new CombustionEngine(sr,this.voice.config);this.frames=0;this.gate=1;this.smooth=1-Math.exp(-1/(sr*.0025));
+ }
+ render(output,rpm,throttle,level){
+  rpm=Math.max(0,Math.min(this.voice.limiter,Number.isFinite(rpm)?rpm:0));throttle=Math.max(0,Math.min(1,Number.isFinite(throttle)?throttle:0));
+  const cutting=limiterIgnition(this.frames/this.sr,rpm,throttle,this.voice.limiter)===0;
+  this.engine.render(output,cutting?rpm-110:rpm,throttle,level);
+  for(let i=0;i<output.length;i++){const ignition=limiterIgnition((this.frames+i)/this.sr,rpm,throttle,this.voice.limiter);this.gate+=(ignition-this.gate)*this.smooth;output[i]*=.09+.91*this.gate;}
+  this.frames+=output.length;
+ }
+}
