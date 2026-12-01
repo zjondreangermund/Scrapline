@@ -558,8 +558,8 @@ export class DragRace {
 
     if(this.ui.signal.style.opacity!=="0"&&this.elapsed>(this.launchMessageUntil||1.1))this.ui.signal.style.opacity="0";
 
-    for(const wheel of this.playerWheels)spinWheel(wheel,(p.speed+(this.phase==='warmup'?p.stagingSpeed||0:0))*dt,p.tyreSpinLeft>0&&this.playerDrivenWheels?.has(wheel)?(p.burnoutSpin||24)*dt:0);
-    for(const wheel of this.aiWheels)spinWheel(wheel,(a.speed+(this.phase==='warmup'?a.stagingSpeed||0:0))*dt,a.tyreSpinLeft>0&&this.aiDrivenWheels?.has(wheel)?(a.burnoutSpin||18)*dt:0);
+    for(const wheel of this.playerWheels)spinWheel(wheel,p.speed*dt+(this.phase==='warmup'?(p.stagingSpeed||0)*dt:0),p.tyreSpinLeft>0&&this.playerDrivenWheels?.has(wheel)?(p.burnoutSpin||24)*dt:0);
+    for(const wheel of this.aiWheels)spinWheel(wheel,a.speed*dt+(this.phase==='warmup'?(a.stagingSpeed||0)*dt:0),a.tyreSpinLeft>0&&this.aiDrivenWheels?.has(wheel)?(a.burnoutSpin||18)*dt:0);
     // The shell pitches independently; the grounded wheel rigs remain fixed.
     if(p.smokeLeft>0&&this.smoke.length<28&&Math.random()<Math.min(1,dt*24*(p.smokeLevel||.5)))this.makeSmoke(1);
     if(this.phase==='warmup'){
