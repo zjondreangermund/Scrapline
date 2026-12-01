@@ -224,16 +224,21 @@ export class RaceAudio {
     }
     return buffer;
   }
-  // One continuous, seam-blended friction texture. No repeated skid attacks.
+  // Use the same actual tyre-skid recording heard on a spinning race launch.
+  // Trim its attack/release and overlap the ends to avoid periodic restarts.
   burnoutTexture(){
-    if(this.burnoutBuffer)return this.burnoutBuffer;
-    const ctx=this.ctx,sr=ctx.sampleRate,n=Math.ceil(sr*12),seam=Math.ceil(sr*.08);
-    const buffer=ctx.createBuffer(1,n,sr),data=buffer.getChannelData(0);
-    let seed=95137,fast=0,slow=0;
-    const noise=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;const x=seed/2147483648-1;fast+=.38*(x-fast);slow+=.036*(fast-slow);return (fast-slow)*.85+slow*.30;};
-    for(let i=0;i<n;i++)data[i]=noise();
-    for(let i=0;i<seam;i++){const mix=i/seam;data[i]=noise()*(1-mix)+data[i]*mix;}
-    this.burnoutBuffer=buffer;return buffer;
+    const source=this.tyreBuffer;if(!source?.getChannelData||!source.sampleRate)return null;
+    if(this.burnoutBuffer&&this.burnoutSource===source)return this.burnoutBuffer;
+    const sr=source.sampleRate,pcm=source.getChannelData(0);
+    const first=Math.floor(pcm.length*.19),last=Math.floor(pcm.length*.86);
+    const overlap=Math.min(Math.floor(sr*.14),Math.floor((last-first)*.23));
+    const length=last-first-overlap;if(length<32||overlap<2)return null;
+    const buffer=this.ctx.createBuffer(1,length,sr),data=buffer.getChannelData(0);
+    for(let i=0;i<length;i++){
+      const mix=i<overlap?.5-.5*Math.cos(Math.PI*i/(overlap-1)):1;
+      data[i]=i<overlap?pcm[last-overlap+i]*(1-mix)+pcm[first+i]*mix:pcm[first+i];
+    }
+    this.burnoutSource=source;this.burnoutBuffer=buffer;return buffer;
   }
   updateBurnout(vehicle,active){
     const ctx=this.ctx;
@@ -241,9 +246,10 @@ export class RaceAudio {
     const spin=Math.max(0,Math.min(1,(vehicle?.burnoutSpin||0)/55)),smoke=Math.max(0,Math.min(1,vehicle?.smokeLevel||0));
     const now=ctx.currentTime,slip=vehicle?.tyreSpinLeft>0?Math.max(0,Math.min(1,spin*.7+smoke*.3)):0;
     if(!this.burnoutVoice&&slip>.01){
+      const texture=this.burnoutTexture();if(!texture)return; // Never substitute white-noise hiss.
       const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
-      source.buffer=this.burnoutTexture();source.loop=true;source.playbackRate.value=1;
-      filter.type='bandpass';filter.frequency.value=1000;filter.Q.value=.62;gain.gain.value=0;
+      source.buffer=texture;source.loop=true;source.playbackRate.value=1;
+      filter.type='lowpass';filter.frequency.value=4200;filter.Q.value=.35;gain.gain.value=0;
       source.connect(filter);filter.connect(gain);gain.connect(ctx.destination);source.start(now);
       const voice={source,filter,gain};this.burnoutVoice=voice;
       source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();};
@@ -252,8 +258,9 @@ export class RaceAudio {
     const clutch=shiftEnvelope(now,this.shiftState).torque;
     // Keep the same source running through shifts: smoothly unload tyre pressure,
     // lower the friction pitch with falling wheel speed, and recover on engagement.
-    voice.filter.frequency.setTargetAtTime(620+spin*1080,now,.055);
-    voice.gain.gain.setTargetAtTime(slip*.24*(.22+.78*clutch),now,slip>.01?.045:.065);
+    voice.filter.frequency.setTargetAtTime(2500+spin*3800,now,.055);
+    voice.source.playbackRate.setTargetAtTime?.(.93+spin*.14,now,.09);
+    voice.gain.gain.setTargetAtTime(slip*.42*(.22+.78*clutch),now,slip>.01?.045:.065);
   }
   stopBurnout(){
     const voice=this.burnoutVoice;if(!voice)return;
