@@ -6,7 +6,7 @@ export function engineStartPcm(sr,config,idle=900){
  const diesel=/diesel|hilux/.test(voice),duration=diesel?1.34:1.14,catchAt=diesel?.44:.32;
  const engine=new EngineSoundPreview(sr,voice,config.limiter);
  const pcm=new Float32Array(Math.ceil(sr*duration)),block=new Float32Array(128);
- let shaft=0,compression=0,last=0,filtered=0;
+ let shaft=0,compression=0,filtered=0;
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
  for(let at=0;at<pcm.length;at+=block.length){
   const t=at/sr,age=Math.max(0,t-catchAt),rpm=idle+(diesel?290:690)*Math.exp(-age*6.4);
@@ -22,7 +22,7 @@ export function engineStartPcm(sr,config,idle=900){
    const click=.035*Math.sin(2*Math.PI*115*time)*Math.exp(-time*105);
    const catchPulse=d>=0?.055*Math.sin(2*Math.PI*(diesel?63:85)*d)*Math.exp(-d*28):0;
    const motorEnv=clamp(d/.04,0,1),handoff=clamp((duration-time)/.12,0,1);
-   const x=block[i];filtered+=.22*(x-filtered);last=.998*(last+filtered-(i?block[i-1]:filtered));
+   const x=block[i];filtered+=.22*(x-filtered);
    pcm[at+i]=clamp((starter+click+catchPulse+filtered*motorEnv)*handoff,-.68,.68);
   }
  }return pcm;
