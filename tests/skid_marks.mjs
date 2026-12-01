@@ -30,3 +30,8 @@ assert.equal(marks.count,32);assert.equal(marks.geometry.drawRange.count,32*6);
 marks.clear();assert.equal(marks.count,0);assert.equal(marks.geometry.drawRange.count,0);
 marks.dispose();assert.equal(track.getObjectByName('PersistentTyreMarks'),undefined);
 console.log('PERSISTENT_TYRE_MARKS_OK driven wheels, sideways path, launch styles, stationary contact, restart retention, bounded geometry and garage reset');
+
+const one=new SkidMarks(track,32);car.position.set(0,0,0);car.rotation.y=0;
+one.update(car,wheels,{...v,gripMode:'open',gripSide:-1},'warmup');assert.equal(one.count,1);assert.ok(one.active.has(wheels[0]));assert.equal(one.active.has(wheels[1]),false);
+one.breakPaths();one.update(car,wheels,{...v,gripMode:'lsd',gripSide:-1},'warmup');assert.equal(one.count,3);assert.ok(one.active.has(wheels[1]));one.dispose();
+console.log('DIFFERENTIAL_MARKS_OK one-wheel open diff and twin LSD tracks');
