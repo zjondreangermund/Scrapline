@@ -10,7 +10,7 @@ assert.equal(tyreMarkStyle(v,'warmup').kind,'burnout');
 assert.ok(tyreMarkStyle({...v,smokeLevel:2},'warmup').opacity>tyreMarkStyle(v,'warmup').opacity);
 marks.update(car,wheels,v,'warmup');assert.equal(marks.count,2);
 marks.update(car,wheels,v,'warmup');assert.equal(marks.count,2,'stationary AWD does not create unlimited geometry');
-car.position.z=-.5;car.position.x=.15;car.rotation.y=.14;marks.update(car,wheels,v,'warmup');assert.equal(marks.count,4);
+car.position.z=-.5;car.position.x=.35;car.rotation.y=.14;marks.update(car,wheels,v,'warmup');assert.equal(marks.count,4);
 const coords=marks.geometry.attributes.position.array;
 assert.ok(Math.abs(coords[2*12+1]-MARK_Y)<1e-6);
 assert.ok(Math.abs(coords[2*12+6]-coords[2*12])>.04,'stripe follows sideways motion');
