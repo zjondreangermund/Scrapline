@@ -394,7 +394,7 @@ export class DragRace {
   readyToRace(){
     if(this.networkWarmupReady?.())return;
     if(this.phase!=='warmup')return;
-    const heat=this.playerVehicle.tyreHeat||0;
+    this.audio.stopBurnout?.();const heat=this.playerVehicle.tyreHeat||0;
     this.playerVehicle=newVehicle(enginePower(this.profile,this.engineMods),this.profile.drivetrain,this.tuning,this.raceDistance);this.playerVehicle.tyreHeat=heat;
     this.throttle=false;this.throttleValue=0;this.warmingBurnout=false;this.greenShownAt=null;this.ui.throttle.classList.remove('pressed');this.phase='countdown';this.countdown=3.2;this.elapsed=0;this.clock.reset();
   }
@@ -536,6 +536,7 @@ export class DragRace {
     updateBodyMotion(this.player,dt,{throttle:this.throttle?this.throttleValue:0,speed:p.speed,started:p.started,shifting:p.shiftBlend>0});
     updateBodyMotion(this.aiCar,dt,{throttle:a.started?1:.55,speed:a.speed,started:a.started,shifting:a.shiftBlend>0});
     this.presentRivalAudio();
+    this.audio.updateBurnout?.(p,this.phase==='warmup'&&!this.networkPaused);
     document.body.classList.toggle('driving',this.phase==='running'&&p.started);
     document.body.classList.toggle('camera-locked',!!this.cameraLocked);
     const lamp=launchLampState(this.countdown,this.phase);
@@ -562,13 +563,7 @@ export class DragRace {
     for(const wheel of this.aiWheels)spinWheel(wheel,a.speed*dt+(this.phase==='warmup'?(a.stagingSpeed||0)*dt:0),a.tyreSpinLeft>0&&this.aiDrivenWheels?.has(wheel)?(a.burnoutSpin||18)*dt:0);
     // The shell pitches independently; the grounded wheel rigs remain fixed.
     if(p.smokeLeft>0&&this.smoke.length<28&&Math.random()<Math.min(1,dt*24*(p.smokeLevel||.5)))this.makeSmoke(1);
-    if(this.phase==='warmup'){
-      if(a.smokeLeft>0&&this.smoke.length<28&&Math.random()<Math.min(1,dt*24*(a.smokeLevel||.5)))this.makeSmoke(1,true);
-      for(const [v,audio,key] of [[p,this.audio,'warmupTyreAudio'],[a,this.rivalAudio,'rivalWarmupTyreAudio']]){
-        this[key]=Math.max(0,(this[key]||0)-dt);
-        if(!this.networkPaused&&v.smokeLeft>0&&!this[key]){audio?.tyreSqueal?.({duration:.55,intensity:.7*(v.smokeLevel||.5)});this[key]=.55;}
-      }
-    }else{this.warmupTyreAudio=0;this.rivalWarmupTyreAudio=0;}
+    if(this.phase==='warmup'&&a.smokeLeft>0&&this.smoke.length<28&&Math.random()<Math.min(1,dt*24*(a.smokeLevel||.5)))this.makeSmoke(1,true);
     for(let i=this.smoke.length-1;i>=0;i--){
       const particle=this.smoke[i];particle.life+=dt;
       particle.mesh.position.y+=dt*.42;particle.mesh.scale.multiplyScalar(1+dt*.8);
