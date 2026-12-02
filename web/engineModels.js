@@ -11,9 +11,9 @@ export function createEngineAssembly(mods,swap){
  const add=(name,g,m,x,y,z,rx=0,ry=0,rz=0)=>{const o=new T.Mesh(g,m);o.name=name;o.position.set(x,y,z);o.rotation.set(rx,ry,rz);root.add(o);return o;};
  const box=(name,w,h,d,x,y,z,m)=>add(name,new RoundedBoxGeometry(w,h,d,2,Math.min(.025,h*.2,d*.2)),m,x,y,z);
  const tube=(name,points,r,m)=>add(name,new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),12,r,8,false),m,0,0,0);
- const vr6=swap?.layout==='vr6',cylinders=vr6?6:4;
- box('EngineBlock',.72,.24,.36,0,-.04,0,metal);box('Sump',.62,.09,.30,0,-.205,0,steel);box('CylinderHead',.75,.10,.37,0,.13,0,metal);
- const cover=box('ValveCover',.76,.10,vr6?.39:.32,0,.235,0,swap?.layout==='k20'?red:black);cover.userData.part='internals';
+ const vr6=swap?.layout==='vr6',six=swap?.layout==='turbo-six',cylinders=vr6||six?6:4;
+ box('EngineBlock',six?1.04:.72,.24,.36,0,-.04,0,metal);box('Sump',six?.94:.62,.09,.30,0,-.205,0,steel);box('CylinderHead',six?1.07:.75,.10,.37,0,.13,0,metal);
+ const cover=box('ValveCover',six?1.08:.76,.10,vr6?.39:.32,0,.235,0,['k20','b16'].includes(swap?.layout)?red:black);cover.userData.part='internals';
  for(let i=0;i<cylinders;i++){const x=(i-(cylinders-1)/2)*(vr6?.115:.17),z=vr6?(i%2?.045:-.045):0;
   add('Piston_'+(i+1),new T.CylinderGeometry(.06,.06,.07,12),metal,x,.065,z);add('ConnectingRod_'+(i+1),new T.CylinderGeometry(.014,.014,.13,8),steel,x,-.035,z);
   box('CoverRib_'+i,.025,.018,.28,x,.294,0,metal);
@@ -31,10 +31,11 @@ export function createEngineAssembly(mods,swap){
  tube('CoolantHose',[[.38,.08,.32],[.43,.08,.18],[.31,.10,.13]],.021,black);
  if(s.cooling==='race'){box('OilCooler',.30,.11,.04,-.25,-.20,.38,steel);tube('OilHose',[[-.38,-.17,.37],[-.45,-.13,.21],[-.31,-.10,.11]],.013,black);}
  add('ClutchHousing',new T.CylinderGeometry(.15,.15,.11,16),steel,.43,-.07,0,0,0,Math.PI/2);add('Flywheel',new T.CylinderGeometry(.12,.12,.025,20),s.flywheel==='race'?metal:steel,.50,-.07,0,0,0,Math.PI/2);
- if(swap?.layout==='turbo-four'){add('TurboCompressor',new T.TorusGeometry(.068,.033,8,18,Math.PI*1.8),metal,.36,.07,-.29);add('TurboInlet',new T.CylinderGeometry(.037,.037,.075,12),black,.36,.07,-.255,Math.PI/2);tube('ChargePipe',[[.42,.10,-.28],[.51,.10,-.13],[.50,.05,.32],[.20,.06,.34]],.032,metal);}
+ if(['turbo-four','turbo-six'].includes(swap?.layout)){add('TurboCompressor',new T.TorusGeometry(.068,.033,8,18,Math.PI*1.8),metal,.36,.07,-.29);add('TurboInlet',new T.CylinderGeometry(.037,.037,.075,12),black,.36,.07,-.255,Math.PI/2);tube('ChargePipe',[[.42,.10,-.28],[.51,.10,-.13],[.50,.05,.32],[.20,.06,.34]],.032,metal);}
  root.userData.components=root.children.map(o=>o.name);
  const bins=new Map();for(const o of [...root.children]){const key=o.name.replace(/_\d+$/,'')+'|'+o.material.uuid;if(!bins.has(key))bins.set(key,[]);bins.get(key).push(o);}
  for(const objects of bins.values()){if(objects.length<2)continue;const parts=objects.map(o=>{o.updateMatrix();const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();return g.applyMatrix4(o.matrix);});const mesh=new T.Mesh(mergeGeometries(parts),objects[0].material);mesh.name=objects[0].name.replace(/_\d+$/,'');root.add(mesh);parts.forEach(g=>g.dispose());for(const o of objects){o.geometry.dispose();o.removeFromParent();}}
+ if(six){for(const o of root.children){if(/Camshaft|Crankshaft|IntakePlenum|FuelRail/.test(o.name))o.scale.x=1.4;}}
  return root;
 }
 export function applyEngineModel(car,mods){

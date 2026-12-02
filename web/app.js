@@ -1,3 +1,4 @@
+import {enginePartPreview} from './enginePartPreview.js';
 import {applyEngineModel} from './engineModels.js';
 import {installRacer} from './racer.js';
 import {manufacturerGroups} from './manufacturers.js';
@@ -482,13 +483,16 @@ $('engine-inspect').addEventListener('click',()=>{if(currentCar?.userData.vehicl
 for(const [k,el] of Object.entries(engineControls))el.addEventListener("change",()=>{engineMods=engineSetup({...engineMods,[k]:el.value});applyCustomization();});
 $("engine-reset").addEventListener("click",()=>{engineMods=engineSetup({});applyCustomization();updateGearbox();});
 function rimThumbnail(id){
- if(!renderer)return null;const model=buildRim(id),scene=new THREE.Scene();scene.background=new THREE.Color('#101820');scene.add(model,new THREE.HemisphereLight(0xffffff,0x667789,2));const light=new THREE.DirectionalLight(0xffffff,3);light.position.set(-2,3,4);scene.add(light);
- const cam=new THREE.PerspectiveCamera(38,1.25,.1,20);cam.position.set(.45,.28,3.7);cam.lookAt(0,0,-.10);
+ if(!renderer)return null;return renderPartThumbnail(buildRim(id),false);
+}
+function renderPartThumbnail(model,fit=true){
+ if(!renderer||!model)return null;const scene=new THREE.Scene();scene.background=new THREE.Color('#101820');scene.add(model,new THREE.HemisphereLight(0xffffff,0x667789,2));const light=new THREE.DirectionalLight(0xffffff,3);light.position.set(-2,3,4);scene.add(light);
+ const cam=new THREE.PerspectiveCamera(38,1.25,.1,20);if(fit){const bounds=new THREE.Box3().setFromObject(model),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());const span=Math.max(size.x,size.y,size.z,.1);model.position.sub(center);cam.position.set(span*1.45,span*1.05,span*1.8);cam.lookAt(0,0,0);}else{cam.position.set(.45,.28,3.7);cam.lookAt(0,0,-.10);}
  const target=new THREE.WebGLRenderTarget(100,80,{depthBuffer:true});target.texture.colorSpace=THREE.SRGBColorSpace;const previous=renderer.getRenderTarget();
  try{renderer.setRenderTarget(target);renderer.render(scene,cam);const pixels=new Uint8Array(100*80*4);renderer.readRenderTargetPixels(target,0,0,100,80,pixels);const canvas=document.createElement('canvas');canvas.width=100;canvas.height=80;const ctx=canvas.getContext('2d'),image=ctx.createImageData(100,80);for(let y=0;y<80;y++)image.data.set(pixels.subarray((79-y)*400,(80-y)*400),y*400);ctx.putImageData(image,0,0);return canvas.toDataURL('image/png');}
  finally{renderer.setRenderTarget(previous);target.dispose();model.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});garageDirty=true;}
 }
-workshop=createWorkshop(document,{focus:view=>{if(camera)focusView(view);},renderRim:rimThumbnail});
+workshop=createWorkshop(document,{focus:view=>{if(camera)focusView(view);},renderRim:rimThumbnail,renderPart:(field,id)=>renderPartThumbnail(enginePartPreview(field,id,currentCar?.userData.vehicleId))});
 document.querySelector('.workshop-tools').append($('stock-reset'));
 document.getElementById('workshop-tabs').addEventListener('click',()=>workshop.thumbnails());
 function closeEditor(){document.body.classList.remove("editor-open");studioToggle.setAttribute("aria-expanded","false");if(workshopFrame&&camera){camera.zoom=workshopFrame.zoom;camera.updateProjectionMatrix();}workshopFrame=null;resizeViewport();garageDirty=true;}

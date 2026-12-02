@@ -14,7 +14,7 @@
     <header class="top">
       <div class="brand"><span class="brand-icon">S<span class="brand-bar">/</span></span><span><b>SCRAPLINE</b><small>BUILT AFTER DARK</small></span></div>
       <button id="fullscreen-garage" class="fullscreen-toggle" type="button" aria-pressed="false">⛶ FULLSCREEN</button><button id="landscape-start" type="button" aria-label="Enter landscape full screen">LANDSCAPE ↔</button>
-      <div class="build-tag"><span class="live-dot"></span>PLAYABLE BUILD <span class="build-version">• ALPHA 0.73</span></div>
+      <div class="build-tag"><span class="live-dot"></span>PLAYABLE BUILD <span class="build-version">• ALPHA 0.74</span></div>
     </header>
     <div id="garage-ui"><div class="car-label"><span class="eyebrow">THE GARAGE / 001</span><h1 id="car-heading">GOLF <em>MK1</em></h1><p id="model-tag">Loading 3D model…</p><div id="vehicle-picker" class="vehicle-picker" role="group" aria-label="Choose your car"></div></div>
 
@@ -58,7 +58,7 @@
     <div class="race-launch" id="race-launch"><div class="view-controls" aria-label="Camera angles"><button data-view="front">FRONT</button><button data-view="side">SIDE</button><button data-view="rear">REAR</button><button data-view="top">TOP</button></div><button id="studio-toggle" class="studio-toggle" aria-expanded="false" aria-controls="customization">CUSTOMIZE <span>＋</span></button><button id="race-start" class="primary-race-btn"><span>↗</span> RACE THE STRIP <span>→</span></button><button id="friend-open" class="friend-open" type="button">RACE A FRIEND</button><div class="race-distance-choice" role="group" aria-label="Race distance"><input type="hidden" id="race-distance-choice" value="402.336"><button id="distance-quarter" type="button" aria-pressed="true">¼ MILE · 402 m</button><button id="distance-long" type="button" aria-pressed="false">800 METRES</button></div><small>SOLO OR PRIVATE FRIEND RACE</small></div>
     <section id="race-ui" class="race-ui" aria-label="Drag racing controls" hidden>
       <div class="race-topbar"><button class="back-race" id="back-garage">‹ GARAGE</button><span class="race-title">SCRAPLINE <b id="race-distance-title">¼ MILE</b><strong class="compact-clock"><span id="compact-race-timer">0.00</span> s</strong></span><div class="race-actions"><button id="fullscreen-race" class="fullscreen-toggle" type="button" aria-pressed="false">⛶ FULLSCREEN</button><button id="sound-toggle" class="sound-toggle" type="button">SOUND ON</button><button class="back-race" id="reset-race">↻ RESTART</button></div></div>
-      <div class="race-hud" id="race-hud"><div><span class="race-caption">SPEED</span><strong><span id="speed-value">0</span><small>KM/H</small></strong></div><div><span class="race-caption">GEAR</span><strong id="gear-value">1</strong></div><div><span class="race-caption">RPM</span><strong id="rpm-value">1100</strong></div><div><span class="race-caption">RACE TIME</span><strong><span id="race-timer">0.00</span><small>S</small></strong></div></div>
+      <div class="race-hud" id="race-hud"><div><span class="race-caption">SPEED</span><strong><span id="speed-value">0</span><small>KM/H</small></strong></div><div><span class="race-caption">GEAR</span><strong id="gear-value">1</strong></div><div><span class="race-caption">RPM</span><strong id="rpm-value">1100</strong><small id="race-engine-condition" title="Simulated engine condition and temperature" style="font-size:10px;white-space:nowrap">100% · 78°C</small></div><div><span class="race-caption">RACE TIME</span><strong><span id="race-timer">0.00</span><small>S</small></strong></div></div>
       <div id="tyre-heat-meter" class="tyre-heat-meter" role="meter" aria-label="Tyre heat" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><div class="tyre-heat-heading">TYRE HEAT <b id="tyre-heat-value">0%</b></div><div class="tyre-heat-track"><i id="tyre-heat-fill"></i></div><small class="handbrake-indicator">HANDBRAKE ON</small></div><div id="warmup-controls" class="warmup-controls" hidden><button id="warmup-ready" type="button">READY TO RACE</button></div><div class="race-camera-panel">
         <button id="camera-mode" class="camera-mode" type="button">CAMERA: DRONE ↻</button>
         <div class="camera-sliders">
@@ -123,5 +123,5 @@
   <p class="asset-credit"><a id="asset-model-link" href="https://sketchfab.com/3d-models/volkswagen-golf-mk1-tuning-191d4905f1274cee8539a39a0a672fd9" target="_blank" rel="noopener">Golf Mk1 by Black Snow</a> · <a id="asset-license-link" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · optimized for Scrapline</p>
 </main>
   <script src="/vendor/colyseus.js?v=0.18.10"></script>
-  <script type="module" src="./app.js?v=070"></script>
+  <script type="module" src="./app.js?v=074"></script>
 </body></html>

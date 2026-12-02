@@ -408,7 +408,7 @@ export class DragRace {
     this.skidMarks?.breakPaths();
     this.audio.stopBurnout?.();const heat=this.playerVehicle.tyreHeat||0;
     const gripSeed=this.playerVehicle.gripSeed,gripAttempt=this.playerVehicle.gripAttempt;
-    this.playerVehicle=newVehicle(enginePower(this.profile,this.engineMods),this.profile.drivetrain,this.tuning,this.raceDistance);Object.assign(this.playerVehicle,{tyreHeat:heat,gripSeed,gripAttempt});
+    const condition={engineHealth:this.playerVehicle.engineHealth,engineHeat:this.playerVehicle.engineHeat,engineLimiterSeconds:this.playerVehicle.engineLimiterSeconds};this.playerVehicle=newVehicle(enginePower(this.profile,this.engineMods),this.profile.drivetrain,this.tuning,this.raceDistance);Object.assign(this.playerVehicle,{...condition,tyreHeat:heat,gripSeed,gripAttempt});
     this.throttle=false;this.throttleValue=0;this.warmingBurnout=false;this.greenShownAt=null;this.ui.throttle.classList.remove('pressed');this.phase='countdown';this.countdown=3.2;this.elapsed=0;this.clock.reset();
   }
   showSignal(message,type) {
@@ -612,7 +612,7 @@ export class DragRace {
       particle.mesh.material.opacity=(particle.opacity||.25)*Math.max(0,1-particle.life/lifetime);
       if(particle.life>lifetime){particle.mesh.removeFromParent();if(!particle.mesh.isSprite)particle.mesh.geometry?.dispose();particle.mesh.material.dispose();this.smoke.splice(i,1);}
     }
-    this.updateShiftButton();this.updateGauge(p.rpm);this.ui.rpm.textContent=String(Math.round(p.rpm));
+    this.updateShiftButton();this.updateGauge(p.rpm);this.ui.rpm.textContent=String(Math.round(p.rpm));const conditionLabel=document.getElementById('race-engine-condition');if(conditionLabel){const health=Math.round(p.engineHealth??100),heat=Math.round(p.engineHeat??78);conditionLabel.textContent=health+'% · '+heat+'°C';conditionLabel.style.color=health<85||heat>108?'#ff925b':'';}
     const displaySpeed=(this.phase==='warmup'?p.stagingSpeed||0:p.speed)*3.6;this.ui.speed.textContent=String(Math.round(displaySpeed));
     this.updateSpeedometer(displaySpeed,p.gear);this.ui.gear.textContent=String(p.gear);
     this.ui.timer.textContent=(this.finishTime||this.elapsed).toFixed(2);
