@@ -37,6 +37,6 @@ assert.ok(longRace.players.every(p=>p.vehicle.distance<1234),'runout exceeds roa
 const levels=new Map(),bus=[];owner.ctx={currentTime:1};voice.node={parameters:{get:key=>({setTargetAtTime:value=>levels.set(key,value)})}};voice.outputBus={gain:{setTargetAtTime:value=>bus.push(value)}};voice.tick(4000,1,true,25,0);assert.equal(bus.at(-1),.28);voice.tick(4000,1,true,25,30);assert.equal(bus.at(-1),.14);owner.muted=true;voice.tick(4000,1,true);assert.equal(bus.at(-1),0);assert.equal(levels.get('level'),0);owner.muted=false;
 console.log('RIVAL_VOLUME_OK modest gain increase, distance attenuation and mute');
 
-assert.equal(FINISH_REPLAY_RATE,.35/2);const limit=QUARTER_MILE,pose=(p,a)=>({p:{distance:p},a:{distance:a}});
+assert.equal(FINISH_REPLAY_RATE,.5);const limit=QUARTER_MILE,pose=(p,a)=>({p:{distance:p},a:{distance:a}});
 assert.equal(replayWinnerLabel(pose(limit-1,limit-2),limit,'p'),'');assert.equal(replayWinnerLabel(pose(limit,limit-1),limit,'p'),'YOU WIN');assert.equal(replayWinnerLabel(pose(limit-1,limit),limit,'a'),'OPPONENT WINS');assert.equal(replayWinnerLabel(pose(limit+1,limit-1),limit,'draw'),'');assert.equal(replayWinnerLabel(pose(limit+1,limit),limit,'draw'),'DRAW');assert.equal(replayWinnerLabel(pose(limit,limit-1),limit,null),'');
 console.log('CLEAN_REPLAY_OK double slow motion and official winner revealed at recorded crossing');
