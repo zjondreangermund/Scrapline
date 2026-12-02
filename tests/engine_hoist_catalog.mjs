@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import * as T from 'three';
@@ -22,7 +23,7 @@ for(const [family,spec] of Object.entries(ENGINE_FAMILIES)){
 for(const key of INTERNAL_PART_KEYS){
  const signatures=[];
  for(const variant of variants){const root=enginePartPreview('engine-'+key,variant,'golf-mk1',{swap:'vw-32vr6'});assert.ok(root,key);finite(root);
-  assert.ok(root.children.every(o=>INTERNAL_COMPONENTS[key].test(o.name)));let signature=0;root.traverse(o=>{if(o.isMesh)for(const v of o.geometry.attributes.position.array)signature+=Math.abs(v);});signatures.push(signature.toFixed(5));release(root);
+  assert.ok(root.children.every(o=>INTERNAL_COMPONENTS[key].test(o.name)));const signature=createHash('sha256');root.traverse(o=>{if(o.isMesh){const a=o.geometry.attributes.position.array;signature.update(Buffer.from(a.buffer,a.byteOffset,a.byteLength));}});signatures.push(signature.digest('hex'));release(root);
  }
  assert.equal(new Set(signatures).size,3,key+' variants share geometry');
 }
