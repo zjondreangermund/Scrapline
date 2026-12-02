@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {pistonMesh,rodMesh,machinedDisc} from './engineCastingMeshes.js';
 import {internalVariant} from './engineUpgrades.js';
 // Original stylized component geometry in engine-local metres. Each named
 // component is independently selectable and has a bounded draw-call budget.
@@ -25,12 +26,10 @@ export function addEngineInternals(root,setup,layout,materials){
  for(let i=0;i<count;i++){
   const x=i*spacing-half,z=vr?(i%2?.045:-.045):0;
   const radius=race('pistons')?.064:up('pistons')?.062:.060,h=race('pistons')?.085:up('pistons')?.077:.070;
-  cyl('Piston',radius,radius,h,x,.065,z,race('pistons')?steel:metal);
+  piece('Piston',pistonMesh(radius,h,choice('pistons')),race('pistons')?steel:metal,x,.065,z);
   for(let r=0;r<3;r++)ring('PistonRing',radius-.001,.003,x,.065+h/2-.009-r*.010,z,black,Math.PI/2);
   const thick=race('rods')?.020:up('rods')?.017:.013;
-  box('ConnectingRod',thick*2,.115,.018,x,-.032,z,steel);
-  if(race('rods'))for(const side of [-1,1])box('ConnectingRod',.009,.105,.028,x+side*thick,-.032,z,steel);
-  ring('ConnectingRod',.027,.008,x,-.095,z,steel);ring('ConnectingRod',.017,.006,x,.026,z,steel);
+  piece('ConnectingRod',rodMesh(thick,choice('rods')),steel,x,-.032,z);
   cyl('Crankshaft',.040,.040,.045,x,-.112,z,race('crankshaft')?metal:steel,Math.PI/2);
   for(const side of [-1,1])cyl('Crankshaft',.049,.049,.019,x+side*.033,-.112+side*.012,z,steel,Math.PI/2);
   ring('Bearing',.034,race('bearings')?.010:up('bearings')?.008:.006,x-.055,-.112,0,up('bearings')?red:metal,0,Math.PI/2);
@@ -56,7 +55,7 @@ export function addEngineInternals(root,setup,layout,materials){
  box('OilPump',race('oilpump')?.15:up('oilpump')?.13:.105,.10,.095,-length/2+.09,-.17,.13,metal);
  cyl('OilPump',.026,.026,.025,-length/2+.09,-.17,.19,steel,0,Math.PI/2);
  const tx=-length/2-.015;
- for(const y of [-.10,.21]){cyl('TimingSprocket',race('timing')?.053:up('timing')?.048:.043,race('timing')?.053:up('timing')?.048:.043,.022,tx,y,0,steel,Math.PI/2);ring('TimingSprocket',.034,.007,tx-.013,y,0,metal,0,Math.PI/2);}
+ for(const y of [-.10,.21]){piece('TimingSprocket',machinedDisc(race('timing')?.053:up('timing')?.048:.043,.022,race('timing')?8:6),steel,tx,y,0,0,Math.PI/2);ring('TimingSprocket',.034,.007,tx-.013,y,0,metal,0,Math.PI/2);}
  for(const z of [-.047,.047])box('TimingBelt',.023,.31,.012,tx,.055,z,up('timing')?steel:black);
  for(const {name,material,geometries} of bins.values()){
   const geometry=mergeGeometries(geometries);geometries.forEach(g=>g.dispose());
