@@ -30,8 +30,8 @@ const METERS_TO_WORLD=1;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 
 export class DragRace {
-  constructor({scene,camera,controls,getCar,garageObjects,onNotice}) {
-    Object.assign(this,{scene,camera,controls,getCar,garageObjects,notice:onNotice});
+  constructor({scene,camera,controls,getCar,garageObjects,onNotice,beforeEnter=()=>{},onCondition=()=>{},getCondition=()=>({})}) {
+    Object.assign(this,{scene,camera,controls,getCar,garageObjects,notice:onNotice,beforeEnter,onCondition,getCondition});
     this.track=new THREE.Group();
     this.track.name="ScraplineDragStrip";
     this.track.visible=false;
@@ -270,6 +270,8 @@ export class DragRace {
   enter() {
     const source=this.getCar();
     if(!source){this.notice("Choose a car first.");return;}
+    if(source.userData.engineRemoved){this.notice("Install the engine before racing.");return;}
+    this.recordWorkshopCondition(false);this.beforeEnter();
     this.selectDistance(this.networkDistance??document.getElementById('race-distance-choice')?.value);
     this.profile=vehicleProfile(source.userData.vehicleId||'golf-mk1',source.userData.engineMods);this.engineMods=engineSetup(source.userData.engineMods);this.tuning=tuningSetup(source.userData.tuning);
     document.querySelectorAll('[data-player-car]').forEach(el=>el.textContent=this.profile.name.toUpperCase());
@@ -316,6 +318,8 @@ export class DragRace {
     this.atmosphere.last=-1;this.atmosphere.update(Date.now(),4);
 
     this.playerVehicle=newVehicle(enginePower(this.profile,this.engineMods),this.profile.drivetrain,this.tuning,this.raceDistance);
+    this.conditionSource=this.networkDistance?null:source;this.conditionRecorded=false;this.conditionBuild={...this.engineMods};
+    if(this.conditionSource)Object.assign(this.playerVehicle,this.getCondition(source,this.engineMods));
     this.aiVehicle=newVehicle((this.profile.engine?.power||1)*(.94+Math.random()*.10),this.profile.drivetrain,undefined,this.raceDistance);
     this.gripRun=(this.gripRun||0)+1;this.playerVehicle.gripSeed=this.gripRun;this.aiVehicle.gripSeed=this.gripRun+701;
     this.aiDelay=.30+Math.random()*.28;
@@ -349,7 +353,8 @@ export class DragRace {
     const car=new THREE.Group();
     const pivot=new THREE.Group();
     const clone=source.clone(true);
-    const engine=clone.getObjectByName('EngineAssembly');if(engine)engine.visible=false;
+    const engine=clone.getObjectByName('EngineBayMount')||clone.getObjectByName('EngineAssembly');if(engine)engine.visible=false;
+    clone.getObjectByName('EngineStorage')?.removeFromParent();
     clone.visible=true;
     // Preserve GLB's normalized transform; rotate the enclosing pivot only.
     pivot.rotation.y=Math.PI;
@@ -370,7 +375,12 @@ export class DragRace {
   findWheels(vehicle){
     const wheels=[];vehicle.traverse(node=>{if(node.name.startsWith('WheelSpin_')&&node.userData.spinAxis)wheels.push(node);});return wheels;
   }
+  recordWorkshopCondition(completed=false){
+    if(!this.conditionSource||this.conditionRecorded||!this.playerVehicle)return;
+    this.conditionRecorded=true;this.onCondition(this.conditionSource,this.conditionBuild,this.playerVehicle,{completed:completed&&!!this.finishTime,driven:!!this.playerVehicle.started});
+  }
   exit(){
+    this.recordWorkshopCondition(this.phase==='complete');
     this.clearReplayPresentation();
     this.skidMarks?.clear();this.gripRun=0;
     document.getElementById?.('warmup-controls')?.setAttribute('hidden','');document.getElementById?.('tyre-heat-meter')?.setAttribute('hidden','');this.warmingBurnout=false;
@@ -409,7 +419,7 @@ export class DragRace {
     this.skidMarks?.breakPaths();
     this.audio.stopBurnout?.();const heat=this.playerVehicle.tyreHeat||0;
     const gripSeed=this.playerVehicle.gripSeed,gripAttempt=this.playerVehicle.gripAttempt;
-    const condition={engineHealth:this.playerVehicle.engineHealth,engineHeat:this.playerVehicle.engineHeat,engineLimiterSeconds:this.playerVehicle.engineLimiterSeconds};this.playerVehicle=newVehicle(enginePower(this.profile,this.engineMods),this.profile.drivetrain,this.tuning,this.raceDistance);Object.assign(this.playerVehicle,{...condition,tyreHeat:heat,gripSeed,gripAttempt});
+    const condition={engineHealth:this.playerVehicle.engineHealth,engineHeat:this.playerVehicle.engineHeat,engineLimiterSeconds:this.playerVehicle.engineLimiterSeconds,enginePeakHeat:this.playerVehicle.enginePeakHeat,engineAbuseTime:this.playerVehicle.engineAbuseTime,serviceCooling:this.playerVehicle.serviceCooling,serviceTurbocharged:this.playerVehicle.serviceTurbocharged,serviceClutch:this.playerVehicle.serviceClutch,serviceGearbox:this.playerVehicle.serviceGearbox,serviceTyres:this.playerVehicle.serviceTyres};this.playerVehicle=newVehicle(enginePower(this.profile,this.engineMods),this.profile.drivetrain,this.tuning,this.raceDistance);Object.assign(this.playerVehicle,{...condition,tyreHeat:heat,gripSeed,gripAttempt});
     this.throttle=false;this.throttleValue=0;this.warmingBurnout=false;this.greenShownAt=null;this.ui.throttle.classList.remove('pressed');this.phase='countdown';this.countdown=3.2;this.elapsed=0;this.clock.reset();
   }
   showSignal(message,type) {
@@ -696,7 +706,7 @@ export class DragRace {
     if(this.phase==="complete")return;
     if(this.finishReplay?.start()){this.phase="replay";this.throttle=false;this.audio.stop();this.rivalAudio?.stop();this.startReplayPresentation(this.finishTime&&(!this.aiFinishTime||this.finishTime<this.aiFinishTime)?'p':this.aiFinishTime?'a':null);return;}
     this.clearReplayPresentation();
-    this.phase="complete";this.throttle=false;this.audio.stop();this.rivalAudio?.stop();
+    this.phase="complete";this.recordWorkshopCondition(true);this.throttle=false;this.audio.stop();this.rivalAudio?.stop();
     this.ui.shift.classList.remove("ideal","shift-ready");
     document.body.classList.remove("perfect-shift-window","driving");
     this.ui.throttle.classList.remove("pressed");

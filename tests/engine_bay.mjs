@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {applyEngineModel,setEngineInstalled,engineBayStatus} from '../web/engineModels.js';
+import {ENGINE_SWAPS} from '../web/engineUpgrades.js';
+globalThis.self=globalThis;globalThis.createImageBitmap=async()=>({width:1,height:1,close(){}});
+const bytes=gunzipSync(readFileSync('game/assets/golf_mk1_black_snow.glb.gz'));
+const {scene:car}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+Object.assign(car.userData,car.getObjectByName('GolfMk1BlackSnow').userData);
+car.scale.setScalar(1.12);car.position.set(.2,.07,-.4);car.updateMatrixWorld(true);
+const original=car.getObjectByName('GolfMk1BlackSnow_Golf1dviglo');
+const auxiliary=car.getObjectByName('GolfMk1BlackSnow_etk800001');
+const before=new T.Box3().setFromObject(original);
+assert.ok(applyEngineModel(car,{}));const mount=car.getObjectByName('EngineBayMount'),storage=car.getObjectByName('EngineStorage');
+const stock=mount.children[0];assert.equal(stock.children.length,2);assert.equal(original.parent,stock);assert.equal(auxiliary.parent,stock);
+assert.ok(before.min.distanceTo(new T.Box3().setFromObject(original).min)<1e-5,'stock position must not change on separation');
+assert.equal(mount.children.length,1);assert.equal(storage.visible,false);
+assert.ok(setEngineInstalled(car,false));assert.equal(mount.children.length,0);assert.equal(car.userData.engineRemoved,true);assert.equal(stock.parent,storage);assert.equal(engineBayStatus(car).installed,false);
+for(const [id,spec] of Object.entries(ENGINE_SWAPS)){
+ const mods={swap:id,intake:'race',cooling:'race',fuel:'race'};
+ assert.ok(applyEngineModel(car,mods));assert.equal(mount.children.length,0,'selecting parts must not install engine while removed');
+ assert.ok(setEngineInstalled(car,true));const motor=mount.children[0];assert.equal(mount.children.length,1);assert.equal(motor.userData.layout,spec.layout);assert.equal(car.userData.engineRemoved,false);assert.equal(stock.parent,storage);
+ assert.ok(motor.getObjectByName('ConeAirFilter'));assert.ok(!motor.getObjectByName('FactoryAirbox'));
+ assert.ok(applyEngineModel(car,mods));assert.equal(mount.children[0],motor,'unmodified build should reuse model');
+ assert.ok(applyEngineModel(car,{...mods,intake:'stock'}));const newMotor=mount.children[0];assert.notEqual(newMotor,motor);assert.equal(motor.parent,null);assert.equal(mount.children.length,1);assert.ok(newMotor.getObjectByName('FactoryAirbox'));assert.equal(newMotor.getObjectByName('ConeAirFilter'),undefined);
+ assert.ok(setEngineInstalled(car,false));assert.equal(mount.children.length,0);assert.equal(newMotor.parent,storage);
+ assert.ok(setEngineInstalled(car,true));assert.equal(mount.children[0],newMotor,'same engine reinstalls without generating duplicate');
+ assert.ok(setEngineInstalled(car,false));assert.equal(mount.children.length,0);
+}
+assert.ok(applyEngineModel(car,{}));assert.ok(setEngineInstalled(car,true));assert.equal(mount.children[0],stock);assert.equal(storage.children.length,0);assert.ok(before.min.distanceTo(new T.Box3().setFromObject(original).min)<1e-5);
+assert.equal(setEngineInstalled(new T.Group(),false),false);assert.equal(engineBayStatus(null).supported,false);
+console.log('ENGINE_BAY_OK real Golf mesh separation, empty mount, exclusive swaps, part replacement, reinstall and factory restoration');
