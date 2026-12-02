@@ -8,7 +8,7 @@ class ExhaustBand{
 export class PerformanceExhaustBody{
  constructor(sr,config){
   this.sr=sr;this.config=config;this.rpm=850;this.load=0;this.level=0;this.phase=0;this.firing=0;this.seed=4639;this.pressure=[0,0];this.front=[0,0];this.dcX=this.dcY=this.out=this.air=0;
-  this.banks=config.manifolds||config.banks;this.strength=[1,.90,1.06,.94,.98,1.08,.89,1.03];
+  this.banks=config.manifolds||config.banks;this.strength=config.pulseStrengths||[1,.90,1.06,.94,.98,1.08,.89,1.03];
   this.bands=Array.from({length:2},()=>config.exhaust.map((hz,i)=>new ExhaustBand(sr,hz,[.65,.72,.6][i])));
   this.rpmSmooth=1-Math.exp(-1/(sr*.055));this.loadSmooth=1-Math.exp(-1/(sr*.035));this.levelSmooth=1-Math.exp(-1/(sr*.012));this.tail=Math.exp(-1/(sr*config.tail));this.attack=Math.exp(-1/(sr*.00035));this.cam=0;this.camOn=false;this.camSmooth=1-Math.exp(-1/(sr*.032));
  }
@@ -20,7 +20,8 @@ export class PerformanceExhaustBody{
   for(let i=0;i<output.length;i++){
    this.rpm+=(rpm-this.rpm)*this.rpmSmooth;this.load+=(throttle-this.load)*this.loadSmooth;this.level+=(level-this.level)*this.levelSmooth;
    this.phase+=this.rpm*c.cylinders/(120*this.sr);
-   if(this.phase>=1){this.phase-=1;const bank=this.banks[this.firing],charge=(.5+1.15*this.load)*this.strength[this.firing]*(1+.035*this.noise());this.firing=(this.firing+1)%this.banks.length;this.pressure[bank]+=charge;this.front[bank]+=charge;}
+   const interval=c.firingIntervals?.[this.firing]||1;
+   if(this.phase>=interval){this.phase-=interval;const bank=this.banks[this.firing],charge=(.5+1.15*this.load)*this.strength[this.firing%this.strength.length]*(1+.035*this.noise());this.firing=(this.firing+1)%this.banks.length;this.pressure[bank]+=charge;this.front[bank]+=charge;}
    if(c.camRpm){if(this.rpm>=c.camRpm&&this.load>.36)this.camOn=true;else if(this.rpm<c.camRpm-180||this.load<.22)this.camOn=false;this.cam+=((this.camOn?c.camStrength:0)-this.cam)*this.camSmooth;}
    let exhaust=0;
    for(let bank=0;bank<2;bank++){

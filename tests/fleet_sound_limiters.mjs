@@ -34,7 +34,7 @@ for(const id of VEHICLE_CATALOG.map(c=>c.id)){
  new Function('manufacturerGroups','previewShift','advancePreviewRpm','RECORDED_BANKS','RaceAudio','VEHICLE_CATALOG','vehicleProfile','document','window','performance','requestAnimationFrame',src)(manufacturerGroups,()=>null,()=>850,{},Audio,VEHICLE_CATALOG,vehicleProfile,dom.window.document,dom.window,{now:()=>0},()=>1);
  assert.equal(dom.window.document.getElementById('car').value,id);assert.equal(Number(dom.window.document.getElementById('target').max),vehicleProfile(id).audio.limiter);assert.ok(!dom.window.document.getElementById('layout').textContent.includes('undefined'));dom.window.close();
 }
-console.log('FLEET_SOUND_LIMITERS_OK all 32 unique profiles; staging/held-gear fuel cut; no cut in shift band; approved Golf body identical; all-car UI');
+console.log('FLEET_SOUND_LIMITERS_OK all 38 unique profiles; staging/held-gear fuel cut; no cut in shift band; approved Golf body identical; all-car UI');
 
 // Browsers using the recording fallback still hear a limiter cut.
 const fallback=new RaceAudio(),param=()=>({value:0,setTargetAtTime(v){this.value=v;}});

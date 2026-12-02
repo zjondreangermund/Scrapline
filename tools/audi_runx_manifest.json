@@ -1,0 +1,98 @@
+[
+  {
+    "id": "audi-rs4-2008",
+    "input": "../upload/2008_audi_rs4.glb",
+    "length": 4.586,
+    "meta": {
+      "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+      "source": "https://sketchfab.com/3d-models/2008-audi-rs4-14024864a643497497e11163151a0eb2",
+      "license": "CC BY-NC-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+      "nonCommercial": true,
+      "shareAlike": true
+    },
+    "tyre": "^tyre$",
+    "rim": "chrome|disk|phong18",
+    "paint": "^carpaint$"
+  },
+  {
+    "id": "audi-r8-gt-2011",
+    "input": "../upload/2011_audi_r8_gt.glb",
+    "length": 4.43,
+    "meta": {
+      "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+      "source": "https://sketchfab.com/3d-models/2011-audi-r8-gt-82a564b96dde47a78925d9e45b78aaa1",
+      "license": "CC BY-NC-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+      "nonCommercial": true,
+      "shareAlike": true
+    },
+    "tyre": "Wheel1A.*Material",
+    "rim": "wheel|rim|phong20",
+    "paint": "^Paint$"
+  },
+  {
+    "id": "audi-rs7-r-2022",
+    "input": "../upload/2022_abt_audi_rs7-r.glb",
+    "length": 5.009,
+    "meta": {
+      "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+      "source": "https://sketchfab.com/3d-models/2022-abt-audi-rs7-r-4d9818abd05e4d1aa0115c546a489340",
+      "license": "CC BY-NC-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+      "nonCommercial": true,
+      "shareAlike": true
+    },
+    "tyre": "Wheel1A.*Material",
+    "rim": "Wheel1A",
+    "paint": "Paint_Material"
+  },
+  {
+    "id": "audi-rs3-2018",
+    "input": "../upload/2018_audi_rs3_sportback.glb",
+    "length": 4.335,
+    "meta": {
+      "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+      "source": "https://sketchfab.com/3d-models/2018-audi-rs3-sportback-20fdc17a5b2f4afab096337b5822c170",
+      "license": "CC BY-NC-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+      "nonCommercial": true,
+      "shareAlike": true
+    },
+    "tyre": "Wheel1A.*Material",
+    "rim": "Disk|Hub",
+    "paint": "RS3_2018_Base"
+  },
+  {
+    "id": "toyota-runx-2001",
+    "input": "../upload/2001_toyota_corolla_runx.glb",
+    "length": 4.175,
+    "meta": {
+      "author": "OUTPISTON (https://sketchfab.com/outpiston)",
+      "source": "https://sketchfab.com/3d-models/2001-toyota-corolla-runx-44614da6a9ab49d2814a31f754f6685c",
+      "license": "CC BY-NC-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+      "nonCommercial": true,
+      "shareAlike": true
+    },
+    "tyre": "^tyre1$",
+    "rim": "^rims|^Chrome$|^Material22$",
+    "paint": "^Paint1$|^Silver_Metallic"
+  },
+  {
+    "id": "audi-tt-rs-2010",
+    "input": "../upload/2010_audi_tt_rs.glb",
+    "length": 4.198,
+    "meta": {
+      "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+      "source": "https://sketchfab.com/3d-models/2010-audi-tt-rs-13b01373169d48fd89d0e90111ff4dd9",
+      "license": "CC BY-NC-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+      "nonCommercial": true,
+      "shareAlike": true
+    },
+    "tyre": "^llanta$",
+    "rim": "TTRS_rin|^disk$",
+    "paint": "^TTRS$"
+  }
+]

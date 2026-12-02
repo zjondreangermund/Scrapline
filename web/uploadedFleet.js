@@ -1,3 +1,4 @@
+import {AUDI_RUNX_FLEET} from './audiRunxFleet.js';
 import {HONDA_HILUX_FLEET} from './hondaHiluxFleet.js';
 import {SEVEN_CAR_FLEET} from './sevenCarFleet.js';
 // Uploaded model provenance and gameplay tuning. Performance values are game balancing, not factory specifications.
@@ -233,5 +234,5 @@ export const UPLOADED_FLEET=[
       275
     ]
   }
-, ...SEVEN_CAR_FLEET, ...HONDA_HILUX_FLEET
+, ...SEVEN_CAR_FLEET, ...HONDA_HILUX_FLEET, ...AUDI_RUNX_FLEET
 ];
