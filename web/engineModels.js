@@ -1,3 +1,4 @@
+import {separateGolfMotor} from './golfEngineSeparation.js';
 import {cylinderCasting,coverCasting,sumpCasting,machinedDisc} from './engineCastingMeshes.js';
 import {addEngineInternals,INTERNAL_COMPONENTS} from './engineInternals3D.js';
 import {buildEngineStand,buildTransferHoist} from './workshopEquipment.js';
@@ -49,7 +50,7 @@ export function createEngineAssembly(mods,swap){
 // A bay owns precisely one installed assembly. The original authored meshes are
 // physically reparented out of the bay when removed, never covered by a new model.
 // The hidden storage is owned by the car so normal asset cleanup releases it.
-const originalNames=['GolfMk1BlackSnow_Golf1dviglo','GolfMk1BlackSnow_etk800001'];
+const originalNames=['GolfMk1BlackSnow_Golf1dviglo'];
 export function supportsEngineBay(car){
  return car?.userData?.vehicleId==='golf-mk1'&&!!car.getObjectByName('Bonnet')&&!!car.getObjectByName(originalNames[0])?.isMesh;
 }
@@ -66,10 +67,13 @@ function initBay(car){
  stock.userData={layout:'authored-stock',engineName:'Original Golf Mk1 engine',buildKey:'stock'};
  for(const node of [mount,storage]){node.position.copy(point);node.scale.set(1/scale.x,1/scale.y,1/scale.z);car.add(node);}
  mount.add(stock);car.updateWorldMatrix(true,true);
- for(const name of originalNames){const mesh=car.getObjectByName(name);if(mesh?.isMesh)stock.attach(mesh);}
+ const extracted=separateGolfMotor(car,stock);if(!extracted.length){mount.removeFromParent();storage.removeFromParent();return null;}
+ // The radiator and its front support are attached to the chassis, not the engine.
+ const motorBox=new T.Box3().setFromObject(stock);const motorSize=motorBox.getSize(new T.Vector3());size.copy(motorSize);
  const state={mount,storage,stock,size,active:stock,key:'stock',installed:true,pending:engineSetup({})};
  states.set(car,state);car.userData.engineRemoved=false;return state;
 }
+export function prepareEngineBay(car){return !!initBay(car);}
 function destroyAssembly(group){
  const geometries=new Set(),materials=new Set();
  group.traverse(o=>{if(o.isMesh){geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m)materials.add(m);}});
@@ -89,6 +93,7 @@ function mountBuild(car,state,mods,target=state.mount){
  let next=state.stock;
  if(key!=='stock'){
   next=createEngineAssembly(mods,engineSwap(car.userData.vehicleId,mods));
+  for(const o of next.children)if(/^(RadiatorCore|RadiatorFin|OilCooler)/.test(o.name)){o.visible=false;o.userData.chassisCooling=true;}
   next.updateMatrixWorld(true);const b=new T.Box3().setFromObject(next),size=b.getSize(new T.Vector3()),center=b.getCenter(new T.Vector3());
   const fit=Math.min(1,state.size.x*1.12/Math.max(.01,size.x),state.size.y*1.12/Math.max(.01,size.y),state.size.z*1.12/Math.max(.01,size.z));
   next.scale.setScalar(fit);next.position.copy(center.multiplyScalar(-fit));next.userData.buildKey=key;
@@ -161,7 +166,7 @@ export function setEngineCutaway(car,enabled){
 export function inspectEnginePart(car,key){
  const motor=engineStandMotor(car);if(!motor||motor.userData.layout==='authored-stock')return false;
  const pattern=Object.hasOwn(INTERNAL_COMPONENTS,key)?INTERNAL_COMPONENTS[key]:null;
- for(const o of motor.children){const shell=/^(EngineBlock|Sump|CylinderHead|ValveCover|CoverRib)/.test(o.name);o.visible=pattern?pattern.test(o.name):!(motor.userData.cutaway&&shell);}
+ for(const o of motor.children){const shell=/^(EngineBlock|Sump|CylinderHead|ValveCover|CoverRib)/.test(o.name);o.visible=pattern?pattern.test(o.name):!o.userData.chassisCooling&&!(motor.userData.cutaway&&shell);}
  motor.userData.inspectedPart=pattern?key:null;return true;
 }
 
