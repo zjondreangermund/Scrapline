@@ -419,7 +419,7 @@ export class DragRace {
     this.skidMarks?.breakPaths();
     this.audio.stopBurnout?.();const heat=this.playerVehicle.tyreHeat||0;
     const gripSeed=this.playerVehicle.gripSeed,gripAttempt=this.playerVehicle.gripAttempt;
-    const condition={engineHealth:this.playerVehicle.engineHealth,engineHeat:this.playerVehicle.engineHeat,engineLimiterSeconds:this.playerVehicle.engineLimiterSeconds,serviceClutch:this.playerVehicle.serviceClutch,serviceGearbox:this.playerVehicle.serviceGearbox,serviceTyres:this.playerVehicle.serviceTyres};this.playerVehicle=newVehicle(enginePower(this.profile,this.engineMods),this.profile.drivetrain,this.tuning,this.raceDistance);Object.assign(this.playerVehicle,{...condition,tyreHeat:heat,gripSeed,gripAttempt});
+    const condition={engineHealth:this.playerVehicle.engineHealth,engineHeat:this.playerVehicle.engineHeat,engineLimiterSeconds:this.playerVehicle.engineLimiterSeconds,enginePeakHeat:this.playerVehicle.enginePeakHeat,engineAbuseTime:this.playerVehicle.engineAbuseTime,serviceCooling:this.playerVehicle.serviceCooling,serviceTurbocharged:this.playerVehicle.serviceTurbocharged,serviceClutch:this.playerVehicle.serviceClutch,serviceGearbox:this.playerVehicle.serviceGearbox,serviceTyres:this.playerVehicle.serviceTyres};this.playerVehicle=newVehicle(enginePower(this.profile,this.engineMods),this.profile.drivetrain,this.tuning,this.raceDistance);Object.assign(this.playerVehicle,{...condition,tyreHeat:heat,gripSeed,gripAttempt});
     this.throttle=false;this.throttleValue=0;this.warmingBurnout=false;this.greenShownAt=null;this.ui.throttle.classList.remove('pressed');this.phase='countdown';this.countdown=3.2;this.elapsed=0;this.clock.reset();
   }
   showSignal(message,type) {
