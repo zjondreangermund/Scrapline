@@ -20,8 +20,8 @@ export function familyForCar(id){
  return null;
 }
 const componentNames={
- intake:/^(FactoryAirbox|ConeAirFilter|FilterPleat|IntakePipe)/,
- exhaust:/^(ExhaustHeader|TurboCompressor|TurboInlet)/,
+ intake:/^(FactoryAirbox|ConeAirFilter|FilterPleat|IntakePipe|IntakeRunner|IntakePlenum)/,
+ exhaust:/^(ExhaustHeader|TurboCompressor|TurboInlet|TurboTurbine|ChargePipe)/,
  fuel:/^(FuelRail|Injector)/,
  cooling:/^(RadiatorCore|RadiatorFin|CoolantHose|OilCooler|OilHose)/,
  ecu:/^ECU/,
