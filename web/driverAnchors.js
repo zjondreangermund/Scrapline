@@ -343,3 +343,11 @@ export const DRIVER_ANCHORS={
     "method": "steering geometry"
   }
 };
+
+// Cabin fitments for the first uploaded vehicle batch (normalised metres).
+Object.assign(DRIVER_ANCHORS, {
+"mercedes-g63-amg":{"wheel": [0.42, 1.29, 0.5], "sourceMesh": "ScraplinePreparedVehicle", "method": "normalised cabin fit"},
+"mercedes-a45-2018":{"wheel": [0.35, 0.83, 0.4], "sourceMesh": "ScraplinePreparedVehicle", "method": "normalised cabin fit"},
+"bmw-z4-35is":{"wheel": [0.35, 0.78, 0.05], "sourceMesh": "ScraplinePreparedVehicle", "method": "normalised cabin fit"},
+"ford-focus-st-2006":{"wheel": [0.35, 0.85, 0.25], "sourceMesh": "ScraplinePreparedVehicle", "method": "normalised cabin fit"},
+});
