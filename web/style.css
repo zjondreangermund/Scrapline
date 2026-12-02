@@ -522,3 +522,28 @@ body.spectating .race-bottom,body.spectating .warmup-controls,body.spectating .t
 .dyno-driving #engine-summary>b,.dyno-driving #engine-summary>button,.dyno-driving #engine-summary>small,.dyno-driving #engine-summary>output,.dyno-driving #engine-summary>.lab-actions,.dyno-driving #workshop-lab>.lab-actions,.dyno-driving #workshop-rev-label,.dyno-driving #workshop-service,.dyno-driving #workshop-tabs,.dyno-driving .engine-subfilters,.dyno-driving .workshop-tools{display:none!important}
 .dyno-driving #workshop-panels{grid-column:1/-1;grid-row:2/4}
 .dyno-driving #engine-summary{padding:0}
+
+/* Compact opponent chat stays between the two driving controls. */
+#opponent-chat{position:fixed;left:50%;bottom:calc(8px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:85;width:max-content;max-width:calc(100vw - 20px);pointer-events:none;font-family:inherit}
+#opponent-chat[hidden],#opponent-chat [hidden]{display:none!important}
+.opponent-chat-dock{display:flex;align-items:center;gap:5px;pointer-events:auto;width:max-content;margin:auto}
+#opponent-chat-quick{display:flex;gap:4px}
+.opponent-chat-dock button{position:relative;min-width:38px;width:38px;min-height:38px;height:38px;padding:0;border-radius:50%;background:#10202be8;border:1px solid #78909b80;color:white;font-size:21px;touch-action:manipulation}
+#opponent-chat-toggle{background:#d89e51;color:#101820}
+#opponent-chat-unread{position:absolute;right:-3px;top:-5px;min-width:16px;border-radius:12px;background:#ed3d56;font:700 10px/16px sans-serif;color:#fff}
+#opponent-chat-panel{position:absolute;bottom:48px;left:50%;transform:translateX(-50%);width:min(320px,calc(100vw - 22px));padding:10px;background:#111c27f5;border:1px solid #61747f;border-radius:12px;box-shadow:0 8px 24px #0008;pointer-events:auto;color:#f1f5f7}
+#opponent-chat-panel header{display:flex;align-items:center;justify-content:space-between;font-size:11px;letter-spacing:.08em}
+#opponent-chat-close{min-width:34px;min-height:34px;background:none;border:0;color:white;font-size:25px}
+#opponent-chat-messages{list-style:none;margin:7px 0;padding:0;max-height:min(140px,23dvh);overflow:auto;overscroll-behavior:contain;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+#opponent-chat-messages li{margin:4px 0;padding:5px 7px;background:#263643;border-radius:6px}
+#opponent-chat-emojis{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin:6px 0}
+#opponent-chat-emojis button{min-height:32px;padding:0;background:#223441;border:0;border-radius:5px;font-size:20px;touch-action:manipulation}
+#opponent-chat-form{display:flex;gap:6px}#opponent-chat-input{min-width:0;flex:1;padding:9px;border:1px solid #617683;border-radius:6px;background:#0b1520;color:white;font-size:16px}#opponent-chat-send{border:0;border-radius:6px;background:#e7ad60;color:#111821;font-size:10px;font-weight:800;padding:8px}
+#opponent-chat-toast{position:absolute;bottom:47px;left:50%;transform:translateX(-50%);max-width:280px;width:max-content;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:8px 12px;border-radius:9px;background:#172836e8;color:white;font-size:13px;pointer-events:none}
+#opponent-chat-panel:not([hidden])~.opponent-chat-dock{opacity:1}
+@media(orientation:landscape) and (max-height:500px){#opponent-chat{bottom:calc(4px + env(safe-area-inset-bottom))}.opponent-chat-dock button{min-width:34px;width:34px;min-height:34px;height:34px;font-size:19px}#opponent-chat-panel{bottom:41px}#opponent-chat-messages{max-height:19dvh}}
+
+/* Reserve a separate bottom row so quick chat never covers pedals or dials. */
+body.in-race.opponent-chat-active .race-bottom{--pedal-bottom:calc(54px + env(safe-area-inset-bottom));padding-bottom:var(--pedal-bottom)}
+
+body.in-race.opponent-chat-active .race-best{bottom:46px}

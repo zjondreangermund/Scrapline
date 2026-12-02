@@ -1,12 +1,13 @@
 import {ServerClock} from './serverClock.js';
 // Thin transport: inputs only. Physics and results are never accepted from peers.
 export class FriendSession{
- constructor({Client,endpoint,storage,onSnapshot=()=>{},onEvent=()=>{},onStatus=()=>{},onClosed=()=>{}}){Object.assign(this,{client:new Client(endpoint),storage,onSnapshot,onEvent,onStatus,onClosed});this.room=null;this.seq=0;this.dropped=false;this.latest=null;}
+ constructor({Client,endpoint,storage,onSnapshot=()=>{},onEvent=()=>{},onStatus=()=>{},onClosed=()=>{},onChat=()=>{},onChatHistory=()=>{}}){Object.assign(this,{client:new Client(endpoint),storage,onSnapshot,onEvent,onStatus,onClosed,onChat,onChatHistory});this.room=null;this.seq=0;this.dropped=false;this.latest=null;}
  async create(config){await this.bind(await this.client.create('friend',config));}
  async join(code,config){if(!/^\d{6}$/.test(code))throw Error('Enter the six-digit room code.');await this.bind(await this.client.joinById(code,{...config,code}));}
  async restore(){let token;try{token=this.storage?.getItem('scrapline-friend-token');}catch{}if(!token)return false;try{await this.bind(await this.client.reconnect(token));return true;}catch(error){this.clearToken();throw Error('The previous room expired. Create or join a new room.');}}
  async bind(room){this.serverClock=new ServerClock();this.lastInputAt=-Infinity;clearInterval(this.pingTimer);this.pingMs=null;this.room=room;this.seq=0;this.dropped=false;room.reconnection.minUptime=0;room.reconnection.maxDelay=2000;room.reconnection.maxRetries=20;room.reconnection.maxEnqueuedMessages=0;
   const save=()=>{try{this.storage?.setItem('scrapline-friend-token',room.reconnectionToken);}catch{}};save();
+  room.onMessage('chat',m=>{if(this.room===room)this.onChat(m);});room.onMessage('chatHistory',messages=>{if(this.room===room&&Array.isArray(messages))this.onChatHistory(messages.slice(-40));});
   room.onMessage('snapshot',s=>{if(this.room!==room)return;this.latest=s;this.onSnapshot(s);});room.onMessage('event',e=>{if(this.room===room)this.onEvent(e);});room.onMessage('pong',reply=>{
    const sent=typeof reply==='number'?reply:reply?.sent;if(this.room!==room||sent!==this.pingSent)return;
    const now=performance.now(),ms=now-sent;if(ms>=0&&ms<10000)this.pingMs=ms;
@@ -14,13 +15,14 @@ export class FriendSession{
   });
   const ping=()=>{if(this.room===room&&!this.dropped){this.pingSent=performance.now();room.send('ping',{version:2,sent:this.pingSent});}};this.pingTimer=setInterval(ping,2000);this.pingTimer.unref?.();ping();
   room.onDrop(()=>{this.dropped=true;this.onStatus('Connection lost — reconnecting for up to 30 seconds…');});
-  room.onReconnect(()=>{this.serverClock=new ServerClock();this.lastInputAt=-Infinity;this.dropped=false;ping();this.seq=0;save();this.onStatus('Connected. Restoring race…');room.send('sync');});
+  room.onReconnect(()=>{this.serverClock=new ServerClock();this.lastInputAt=-Infinity;this.dropped=false;ping();this.seq=0;save();this.onStatus('Connected. Restoring race…');room.send('sync');room.send('chatSync');});
   room.onLeave(()=>{if(this.room===room){this.room=null;clearInterval(this.pingTimer);this.pingMs=null;this.dropped=true;this.clearToken();this.onStatus('Room closed. Return to the garage to race again.');this.onClosed();}});
   room.onError(()=>this.onStatus('Connection error. Trying to restore the room…'));
-  room.send('sync');this.onStatus('Connected. Share your room code.');
+  room.send('sync');room.send('chatSync');this.onStatus('Connected. Share your room code.');
  }
  input(throttle,shift=false,steer=0,burnout=false){if(!this.room||this.dropped)return;const seq=++this.seq,at=this.serverNow(),timing=at!=null&&['countdown','running'].includes(this.latest?.phase)?{at:Math.max(this.lastInputAt,at),race:this.latest.race}:{};if(timing.at!=null)this.lastInputAt=timing.at;this.lastSentAt=timing.at;this.room.send('input',{...timing,seq,throttle:Math.max(0,Math.min(1,throttle||0)),shift:!!shift,burnout:!!burnout,steer:Math.max(-1,Math.min(1,steer||0))});return seq;}
  serverNow(){return this.serverClock?.now()??null;}
+ chat(text){if(!this.room||this.dropped)return false;this.room.send('chat',{text});return true;}
  ready(){if(this.room&&!this.dropped)this.room.send('ready');}
  resume(){if(this.room&&!this.dropped)this.room.send('resume');}
  clearToken(){try{this.storage?.removeItem('scrapline-friend-token');}catch{}}

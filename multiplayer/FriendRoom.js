@@ -1,3 +1,4 @@
+import {chatText} from '../web/opponentChatProtocol.js';
 import {registerRace,publishSpectators,unregisterRace} from './spectatorRegistry.js';
 import {liveryRegistry} from './liveries.js';
 import {Room,ServerError} from '@colyseus/core';
@@ -11,6 +12,9 @@ export class FriendRoom extends Room{
   if(codes.size>=Number(process.env.MAX_FRIEND_ROOMS||64))throw new ServerError(503,'Friend races are busy. Try again shortly.');
   let code;do{code=String(randomInt(100000,1000000));}while(codes.has(code));codes.add(code);this.roomId=code;this.rewardInstance=randomUUID();
   await this.setPrivate(true);this.inviteTokens=options.inviteTokens;if(this.inviteTokens){this.autoDispose=false;this.clock.setTimeout(()=>{if(!this.clients.length)this.disconnect();},45000);}this.createdAt=performance.now();this.lastTick=this.createdAt;this.sim=new RaceSimulation(options.distance);this.allowSpectators=options.allowSpectators===true;this.watchId=registerRace(this);this.lastSpectatorBroadcast=-Infinity;this.buckets=new Map();this.clockProbes=new Map();this.liveryPins=[];this.age=0;this.completedAt=null;this.lastBroadcast=0;this.nextBroadcast=0;
+  this.chatHistory=[];this.chatSequence=0;
+  this.onMessage('chat',(client,m)=>{if(!this.allow(client,'chat',3)||!m||Object.keys(m).some(k=>k!=='text'))return;const text=chatText(m.text),player=this.sim.player(client.sessionId);if(!text||!player||this.sim.players.length!==2||!this.sim.players.every(p=>p.connected))return;const entry={id:this.rewardInstance+':chat:'+(++this.chatSequence),sender:client.sessionId,name:player.config.name,text,at:Date.now()};this.chatHistory.push(entry);if(this.chatHistory.length>40)this.chatHistory.shift();this.broadcast('chat',entry);});
+  this.onMessage('chatSync',client=>{if(this.allow(client,'chatSync',2))client.send('chatHistory',this.chatHistory);});
   this.onMessage('input',(client,m)=>{if(this.allow(client,'input',60))this.sim.input(client.sessionId,m);});
   this.onMessage('warmup',client=>{if(this.allow(client,'control',4)){this.sim.warmup(client.sessionId);this.sendState();}});
   this.onMessage('ready',client=>{if(this.allow(client,'control',4)){this.sim.ready(client.sessionId);this.sendState();}});
