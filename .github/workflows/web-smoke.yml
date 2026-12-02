@@ -2,7 +2,7 @@ name: Scrapline Web Smoke
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'feature/meet-chat-notifications-096']
+    branches: [main, 'feature/crank-brand-meet-097']
     paths:
       - 'web/**'
       - 'multiplayer/**'

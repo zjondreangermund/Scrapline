@@ -125,7 +125,7 @@ export function decorateGarage3D(scene) {
     slash.rotation.z=-.48;
   }
   const sign=new THREE.Mesh(new THREE.PlaneGeometry(3.3,.82),
-    new THREE.MeshBasicMaterial({map:textSprite("SCRAPLINE","#f41b48")}));
+    new THREE.MeshBasicMaterial({map:textSprite("CRANK","#edbf56")}));
   sign.position.set(-1.9,2.8,-13.79);world.add(sign);
   // Working bay equipment remains outside the orbit path.
   const steel=m('#343d47',.52,.55),redCabinet=m('#9e2433',.49,.25),rubber=m('#171c21',.94),wood=m('#665747',.84),yellow=m('#d49a35',.65);
@@ -163,7 +163,7 @@ export function decorateTrack3D(track) {
       const banner=box(world,[.12,1.7,2.8],[Math.sign(x)*7.5,1.35,z],dark);
       banner.rotation.y=x>0?Math.PI/2:-Math.PI/2;
       const side=new THREE.Mesh(new THREE.PlaneGeometry(2.65,.85),
-        new THREE.MeshBasicMaterial({map:textSprite(z===1?"START":"SCRAPLINE"),side:THREE.DoubleSide}));
+        new THREE.MeshBasicMaterial({map:textSprite(z===1?"START":"CRANK"),side:THREE.DoubleSide}));
       side.rotation.y=x>0?Math.PI/2:-Math.PI/2;
       side.position.set(Math.sign(x)*7.42,1.8,z);world.add(side);
     }

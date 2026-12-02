@@ -64,19 +64,20 @@ export async function installDetailedRacer(car){if(!driverBytes||!car)return fal
 export function bindAssetUpload({input,scene,getCar,onDirty,notice}){input.addEventListener('change',async()=>{const files=[...input.files];input.value='';let count=0;for(const file of files){let index=file.name.toLowerCase().endsWith('.glb')?3:sourceNames[file.name]??names.indexOf(file.name);if(index<0)continue;try{const blob=index===3?file:await muralBlob(file,index);if(index===3){const old=driverBytes;driverBytes=await blob.arrayBuffer();try{await installDetailedRacer(getCar());}catch(e){driverBytes=old;throw e;}}else await applyMural(scene,blob,index);try{await saveLocal(names[index],blob);}catch{}count++;onDirty();}catch(e){console.warn(e);notice('Could not load '+file.name);}}if(count)notice(count+' workshop assets loaded on this device');});}
 
  // Full-body posed version of the supplied rig, independent of the seated racer.
-export async function standingMeetRacer(pose=0){
+export async function standingMeetRacer(pose=0,shouldContinue=()=>true){
  if(!driverBytes){const blob=await getAsset('racer_bikecar.glb');if(!blob)return null;driverBytes=await blob.arrayBuffer();}
+ if(!shouldContinue())return null;
  const model=(await new GLTFLoader().parseAsync(normalizeDriverGLB(driverBytes),'')).scene;
+ if(!shouldContinue()){model.traverse(o=>{if(o.isMesh){o.geometry?.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material]){for(const v of Object.values(m||{}))if(v?.isTexture)v.dispose();m?.dispose();}}});return null;}
  const bone=name=>{let b;model.traverse(o=>{if(o.isBone&&o.name.includes(name+'_'))b=o;});return b;};
  const aim=(name,child,dir)=>{const b=bone(name),end=bone(child);if(!b||!end)return;model.updateMatrixWorld(true);const from=end.getWorldPosition(new T.Vector3()).sub(b.getWorldPosition(new T.Vector3())).normalize(),q=new T.Quaternion().setFromUnitVectors(from,new T.Vector3(...dir).normalize()).multiply(b.getWorldQuaternion(new T.Quaternion()));b.quaternion.copy(b.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(q));model.updateMatrixWorld(true);};
- const p=((pose%5)+5)%5,work=p>=3;
+ const p=((pose%3)+3)%3;
  for(const [side,s] of [['Left',1],['Right',-1]]){
   aim(side+'UpLeg',side+'Leg',[s*(p===2?.18:.08),-1,0]);aim(side+'Leg',side+'Foot',[0,-1,0]);
-  const upper=p===0?[s*.4,-.8,.1]:p===1?[s*.2,-.75,.15]:p===2?[s*.25,-.8,-.1]:[s*.25,-.35,.85];
-  const fore=p===0?[-s*.85,.15,.5]:p===1?[-s*.35,-.8,.2]:p===2?[0,-.9,.15]:[-s*.15,-.12,.9];
+  const upper=p===0?[s*.4,-.8,.1]:p===1?[s*.2,-.75,.15]:[s*.25,-.8,-.1];
+  const fore=p===0?[-s*.85,.15,.5]:p===1?[-s*.35,-.8,.2]:[0,-.9,.15];
   aim(side+'Arm',side+'ForeArm',upper);aim(side+'ForeArm',side+'Hand',fore);
  }
- if(work){const spine=bone('Spine');if(spine)spine.rotateX(p===3?.22:.40);}
  model.updateMatrixWorld(true);let bounds=new T.Box3().setFromObject(model,true),height=bounds.max.y-bounds.min.y;
  if(!Number.isFinite(height)||height<.01){model.traverse(o=>{if(o.isMesh)o.geometry.dispose();});return null;}
  model.scale.multiplyScalar(1.75/height);model.updateMatrixWorld(true);bounds=new T.Box3().setFromObject(model,true);const center=bounds.getCenter(new T.Vector3());model.position.add(new T.Vector3(-center.x,-bounds.min.y,-center.z));model.updateMatrixWorld(true);

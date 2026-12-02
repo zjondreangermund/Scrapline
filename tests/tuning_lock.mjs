@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {TuningLock} from '../web/tuningLock.js';
+import {tuningSetup} from '../web/raceTuning.js';
+import {readFileSync} from 'node:fs';
+let saved=tuningSetup({ignition:6700,gearRatios:[4000]}),commits=0;
+const lock=new TuningLock(()=>saved,next=>{saved=next;commits++;});
+assert.equal(lock.editing,false);assert.equal(lock.set('ignition',1),false);assert.equal(lock.setGear(0,1),false);assert.equal(lock.reset(),false);assert.equal(saved.ignition,6700);
+lock.unlock();lock.set('ignition',7500);lock.setGear(0,6000);assert.equal(saved.ignition,6700);assert.equal(saved.gearRatios[0],4000);assert.equal(lock.value.ignition,7500);lock.cancel();assert.equal(lock.value.ignition,6700);assert.equal(commits,0);
+lock.unlock();lock.set('ignition',8000);lock.setGear(0,6500);assert.equal(lock.save(),true);assert.equal(lock.editing,false);assert.equal(saved.ignition,8000);assert.equal(saved.gearRatios[0],6500);assert.equal(commits,1);assert.equal(lock.setGear(0,0),false);
+lock.unlock();lock.reset();assert.equal(lock.value.ignition,5000);lock.cancel();assert.equal(saved.ignition,8000);assert.equal(commits,1);
+const html=readFileSync('web/index.html','utf8'),app=readFileSync('web/app.js','utf8');for(const id of ['tuning-unlock','tuning-save','tuning-cancel','tuning-lock-status'])assert.ok(html.includes('id="'+id+'"'));assert.match(app,/function closeEditor\(\)\{tuningLock.cancel\(\)/);assert.match(app,/function loadPrefs\(\) \{\s*tuningLock.cancel\(\)/);console.log('TUNING_LOCK_OK');
