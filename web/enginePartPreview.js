@@ -33,7 +33,7 @@ export function enginePartPreview(field,id,carId='golf-mk1',mods={}){
  if(key==='swap'){const spec=id==='stock'?ENGINE_FAMILIES[familyForCar(carId)]:Object.hasOwn(ENGINE_SWAPS,id)?ENGINE_SWAPS[id]:null;return spec?createEngineAssembly(engineSetup({}),spec):null;}
  if(!Object.hasOwn(ENGINE_PARTS,key))return null;
  const family=Object.hasOwn(ENGINE_SWAPS,mods.swap)?ENGINE_SWAPS[mods.swap]:ENGINE_FAMILIES[familyForCar(carId)]||ENGINE_FAMILIES['vw-8v'];
- const root=createEngineAssembly(engineSetup({[key]:id}),family),pattern=INTERNAL_COMPONENTS[key]||componentNames[key];
+ const root=createEngineAssembly(engineSetup({[key]:id}),family),pattern=Object.hasOwn(INTERNAL_COMPONENTS,key)?INTERNAL_COMPONENTS[key]:componentNames[key];
  const kept=new Set(root.children.filter(o=>pattern.test(o.name))),materials=new Set([...kept].map(o=>o.material));
  for(const o of [...root.children])if(!kept.has(o)){o.removeFromParent();o.geometry?.dispose();if(!materials.has(o.material))o.material?.dispose();}
  return kept.size?root:null;
