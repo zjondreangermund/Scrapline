@@ -70,8 +70,11 @@ export class FriendRaces{
   }catch(error){if(version===this.generation){this.prepareFailed=true;this.status('Could not prepare cars: '+error.message+'. Leave and try again.');}}finally{if(version===this.generation){this.preparing=false;this.renderLobby();}}
  }
  updateMotion(s){const id=this.session.room?.sessionId,own=s.players.find(p=>p.id===id),other=s.players.find(p=>p.id!==id);if(!own||!other)return;
-  if(!this.prediction||this.motionRace!==s.race){this.motionRace=s.race;this.prediction=new PredictedCar(own.config,s.distance);this.opponent=new OpponentBuffer(s.distance);this.ownMotion=new OpponentBuffer(s.distance);this.opponent.synchronized=this.ownMotion.synchronized=true;this.playbackClock=new RacePlaybackClock(s.distance);this.opponent.playbackClock=this.ownMotion.playbackClock=this.playbackClock;this.ownPose={};this.presentationOffset=0;this.serverReplay=new FinishReplay(raceDistance(s.distance));this.replayServerTime=null;const p=vehicleProfile(other.config.car,other.config.engineMods,other.config.gearbox);this.remoteVehicle=newVehicle(enginePower(p,other.config.engineMods),p.drivetrain,other.config.tuning,s.distance);this.playedShifts=new Set();}
-  this.prediction.timestamped=this.session.serverNow()!=null;this.prediction.reconcile(own,s);
+  if(!this.prediction||this.motionRace!==s.race){this.motionRace=s.race;this.pendingReconcile=null;this.prediction=new PredictedCar(own.config,s.distance);this.opponent=new OpponentBuffer(s.distance);this.ownMotion=new OpponentBuffer(s.distance);this.opponent.synchronized=this.ownMotion.synchronized=true;this.playbackClock=new RacePlaybackClock(s.distance);this.opponent.playbackClock=this.ownMotion.playbackClock=this.playbackClock;this.ownPose={};this.presentationOffset=0;this.serverReplay=new FinishReplay(raceDistance(s.distance));this.replayServerTime=null;const p=vehicleProfile(other.config.car,other.config.engineMods,other.config.gearbox);this.remoteVehicle=newVehicle(enginePower(p,other.config.engineMods),p.drivetrain,other.config.tuning,s.distance);this.playedShifts=new Set();}
+  this.prediction.timestamped=this.session.serverNow()!=null;
+  // Packet bursts may arrive together. Reconcile once per rendered frame, while
+  // retaining every authoritative snapshot for the shared playback clock.
+  if(this.prediction.paused||s.paused||own.restoring||!own.connected||own.finish!=null){this.pendingReconcile=null;this.prediction.reconcile(own,s);}else this.pendingReconcile={own,s};
   const now=performance.now()/1000;
   this.playbackClock.push(s,now);this.opponent.push(other,s,now);this.ownMotion.push(own,s,now);
   // Both replay cars come from one authoritative server tick, never prediction
@@ -98,6 +101,7 @@ export class FriendRaces{
   if(this.replaying){if(r.advanceFinishReplay?.(dt))return;this.replaying=false;this.showResult(s,own,other,room);return;}
   const paused=s.paused||this.session.dropped,age=Math.min(.15,Math.max(0,(performance.now()-this.receivedAt)/1000));
   if(!this.prediction)this.updateMotion(s);
+  if(this.pendingReconcile){const pending=this.pendingReconcile;this.pendingReconcile=null;this.prediction.reconcile(pending.own,pending.s);}
   const serverNow=this.session.serverNow(),localPhase=localRacePhase(s,serverNow);
   const localElapsed=Number.isFinite(serverNow)&&Number.isFinite(s.greenAt)?Math.max(0,serverNow-s.greenAt):s.elapsed+age;
   if(paused)this.clearPedal();else this.prediction.advance(dt,localPhase,localElapsed,e=>this.predictedShift(e),serverNow);
@@ -138,6 +142,6 @@ export class FriendRaces{
  event(e){if(!this.active||this.latest?.paused||this.session.dropped||e.race!==this.latest?.race)return;const self=e.id===this.session.room?.sessionId,audio=self?this.race.audio:this.race.rivalAudio;if(e.type==='launch'){audio?.tyreSqueal(e.feedback);if(self){this.race.showSignal(e.quality.toUpperCase()+' LAUNCH',e.quality==='perfect'?'go':'spin');this.race.launchMessageUntil=this.race.elapsed+1;}}
   if(e.type==='shift'){const p=this.latest.players.find(p=>p.id===e.id);if(!self||!this.playedShifts?.has(e.gear)){audio?.gearChange(e.from,e.to,vehicleProfile(p?.config.car,p?.config.engineMods,p?.config.gearbox).factoryGearbox==='dsg');if(self)this.playedShifts?.add(e.gear);}audio?.tyreSqueal(e.feedback);}
  }
- async leave(){clearInterval(this.inputTimer);this.prediction=null;this.opponent=null;this.generation++;this.active=false;this.preparing=false;this.prepareFailed=false;this.latest=this.previous=null;this.race.networkPaused=false;this.race.networkReplay=false;this.race.networkOpponentProfile=null;this.race.networkDistance=null;for(const asset of this.assets.splice(0))this.disposeCar(asset);this.race.ui.throttle.disabled=false;this.race.rivalAudio?.stop();this.race.rivalAudio?.clearEngine?.();this.race.audio.stop();$('friend-network').hidden=true;$('friend-panel').hidden=true;$('reset-race').textContent='↻ RESTART';for(const el of document.querySelectorAll('[data-opponent-name]'))el.textContent='AI CHALLENGER';await this.session.leave();this.renderLobby();}
+ async leave(){clearInterval(this.inputTimer);this.prediction=null;this.pendingReconcile=null;this.opponent=null;this.generation++;this.active=false;this.preparing=false;this.prepareFailed=false;this.latest=this.previous=null;this.race.networkPaused=false;this.race.networkReplay=false;this.race.networkOpponentProfile=null;this.race.networkDistance=null;for(const asset of this.assets.splice(0))this.disposeCar(asset);this.race.ui.throttle.disabled=false;this.race.rivalAudio?.stop();this.race.rivalAudio?.clearEngine?.();this.race.audio.stop();$('friend-network').hidden=true;$('friend-panel').hidden=true;$('reset-race').textContent='↻ RESTART';for(const el of document.querySelectorAll('[data-opponent-name]'))el.textContent='AI CHALLENGER';await this.session.leave();this.renderLobby();}
  leaveAndExit(){this.leave();this.original.exit();}
 }
