@@ -1,12 +1,12 @@
 name: Scrapline Web Smoke
 on:
+  workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'feature/car-meet-093-rebuild']
     paths:
       - 'web/**'
       - 'multiplayer/**'
-      - 'tests/friend_*.mjs'
-      - 'tests/livery*.mjs'
+      - 'tests/**'
       - 'server.mjs'
       - 'package.json'
       - 'package-lock.json'
@@ -25,8 +25,7 @@ on:
     paths:
       - 'web/**'
       - 'multiplayer/**'
-      - 'tests/friend_*.mjs'
-      - 'tests/livery*.mjs'
+      - 'tests/**'
       - 'server.mjs'
       - 'package.json'
       - 'package-lock.json'

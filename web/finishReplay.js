@@ -1,5 +1,5 @@
 // Small, bounded client-only history. Official race time is never slowed.
-export const FINISH_REPLAY_RATE=.175;
+export const FINISH_REPLAY_RATE=.5;
 // Use the official result, not the sampled camera poses, to select the winner.
 // The recorded crossing only determines when the label appears.
 export function replayWinnerLabel(frame,distance,winner){

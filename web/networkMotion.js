@@ -1,10 +1,11 @@
+import {onlineTuning} from './raceTuning.js';
 import {advanceWarmup,warmupShift} from './staging.js';
 import {enginePower} from './engineUpgrades.js';
 import {newVehicle,advanceVehicle,advanceFreeRev,shift,beginLaunch,launchQuality,raceDistance,QUARTER_MILE,advanceSteering,brakeRunout} from './racePhysics.js';
 import {vehicleProfile,canAutoShift} from './vehicles.js';
 const STEP=1/120;
 export class PredictedCar{
- constructor(config,distance=QUARTER_MILE){this.distanceLimit=raceDistance(distance);this.config=config;this.profile=vehicleProfile(config.car,config.engineMods,config.gearbox);this.auto=canAutoShift(this.profile,config.gearbox);this.vehicle=newVehicle(enginePower(this.profile,config.engineMods),this.profile.drivetrain,config.tuning,this.distanceLimit);this.frames=[];this.seq=0;this.throttle=0;this.steer=0;this.action=false;this.remainder=0;this.offset=0;this.rpmOffset=0;this.lastDistance=0;this.paused=true;this.localRev=null;this.freeRevDisplay=false;}
+ constructor(config,distance=QUARTER_MILE){this.distanceLimit=raceDistance(distance);this.config=config;this.profile=vehicleProfile(config.car,config.engineMods,config.gearbox);this.auto=canAutoShift(this.profile,config.gearbox);this.vehicle=newVehicle(enginePower(this.profile,config.engineMods),this.profile.drivetrain,onlineTuning(config.tuning),this.distanceLimit);this.frames=[];this.seq=0;this.throttle=0;this.steer=0;this.action=false;this.remainder=0;this.offset=0;this.rpmOffset=0;this.lastDistance=0;this.paused=true;this.localRev=null;this.freeRevDisplay=false;}
  command(seq,throttle,action=false,steer=0,burnout=false,at=null){if(!Number.isInteger(seq))return;this.seq=seq;this.burnout=burnout;this.throttle=throttle;this.steer=steer;if(action)this.action={seq,at};}
  integrate(frame,notify){const v=this.vehicle,p=this.profile,previousGear=v.gear;let result=null;
   if(frame.action&&frame.phase==='waiting')warmupShift(v,p.shift);

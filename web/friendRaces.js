@@ -5,7 +5,7 @@ import {SpectatorRaces} from './spectatorRaces.js';
 import {localRacePhase} from './serverClock.js';
 import {RacePlaybackClock} from './racePlaybackClock.js';
 import {OnlineRacers} from './onlineRacers.js';
-import {tuningKey} from './raceTuning.js';
+import {tuningKey,onlineTuning} from './raceTuning.js';
 import {renderTimeSlip} from './raceStats.js';
 import {enginePower,engineSetup,engineBuildKey} from './engineUpgrades.js';
 import {FinishReplay} from './finishReplay.js';
@@ -24,7 +24,7 @@ export class FriendRaces{
   this.session=new FriendSession({Client:globalThis.Colyseus.Client,endpoint:location.origin,storage:sessionStorage,onChat:m=>this.chat.receive(m),onChatHistory:messages=>messages.forEach(m=>this.chat.receive(m,{history:true})),onSnapshot:s=>this.receive(s),onEvent:e=>this.event(e),onStatus:t=>this.status(t),onClosed:()=>{this.leaveAndExit();this.race.notice?.('Friend room closed. Create or join a new one.');}});
   this.original={};for(const key of ['enter','exit','tick','shiftGear','presentRivalAudio'])this.original[key]=race[key].bind(race);
   race.enter=()=>this.spectator?.busy?undefined:this.session.room?this.show():this.original.enter();
-  race.exit=()=>{if(this.spectator?.busy){this.spectator.stop();return;}this.leave();this.original.exit();};
+  race.exit=()=>{if(this.spectator?.busy){this.spectator.stop();return;}if(this.session.room&&this.online?.meet?.returnAfterRace)return this.leaveAndExit();this.leave();this.original.exit();};
   race.tick=dt=>{if(this.spectator?.busy){if(this.spectator.active)this.spectator.tick(dt);return;}if(this.active)this.tick(dt);else this.original.tick(dt);};
   race.shiftGear=()=>{if(this.spectator?.busy)return;if(this.active){if(['waiting','running'].includes(localRacePhase(this.latest||{},this.session.serverNow()))&&!this.latest.paused&&!this.session.dropped){if(this.latest.phase==='waiting'){const own=this.latest.players.find(p=>p.id===this.session.room?.sessionId);if(own?.ready)return;if(!this.race.warmingBurnout){this.race.warmingBurnout=true;this.sendControl(false,true);return;}const v=this.prediction?.vehicle;if(!v||v.gear>=v.tune.gears.length-1)return;const next={...v};if(!warmupShift(next,this.race.profile.shift))return;this.race.audio.gearChange(v.rpm,next.rpm,this.race.profile.factoryGearbox==='dsg');}this.sendControl(true,true);}}else this.original.shiftGear();};
   race.onThrottleInput=()=>{if(this.spectator?.busy){this.clearPedal();return;}if(this.active)this.sendControl();};
@@ -58,7 +58,7 @@ export class FriendRaces{
   if(!$('friend-panel').hidden)this.renderLobby();
  }
  async prepare(s){this.preparing=true;const version=this.generation;this.status('Preparing both cars…');const id=this.session.room.sessionId,own=s.players.find(p=>p.id===id),other=s.players.find(p=>p.id!==id);if(!own||!other){this.preparing=false;return;}
-  try{const load=async config=>{const car=await this.loadCar(config);if(version!==this.generation){this.disposeCar(car);throw Error('Room closed');}this.assets.push(car);return car;};const ownSource=this.race.getCar(),local=!ownSource?.userData.engineRemoved&&(ownSource?.userData.vehicleId||'golf-mk1')===own.config.car&&(ownSource?.userData.liveryId||null)===(own.config.liveryId||null)&&engineBuildKey(ownSource?.userData.engineMods)===engineBuildKey(own.config.engineMods)&&tuningKey(ownSource?.userData.tuning)===tuningKey(own.config.tuning)?ownSource:await load(own.config);const remote=await load(other.config);if(version!==this.generation)return;
+  try{const load=async config=>{const car=await this.loadCar(config);if(version!==this.generation){this.disposeCar(car);throw Error('Room closed');}this.assets.push(car);return car;};const ownSource=this.race.getCar(),local=!ownSource?.userData.engineRemoved&&(ownSource?.userData.vehicleId||'golf-mk1')===own.config.car&&(ownSource?.userData.liveryId||null)===(own.config.liveryId||null)&&engineBuildKey(ownSource?.userData.engineMods)===engineBuildKey(own.config.engineMods)&&tuningKey(onlineTuning(ownSource?.userData.tuning))===tuningKey(onlineTuning(own.config.tuning))?ownSource:await load(own.config);const remote=await load(other.config);if(version!==this.generation)return;
    // Enter through the existing scene/HUD setup, retaining graphics and controls.
    this.race.networkDistance=raceDistance(s.distance);
    this.race.networkOpponentProfile=drivingAudioProfile(vehicleProfile(other.config.car,other.config.engineMods,other.config.gearbox));
@@ -74,7 +74,7 @@ export class FriendRaces{
   }catch(error){if(version===this.generation){this.prepareFailed=true;this.status('Could not prepare cars: '+error.message+'. Leave and try again.');}}finally{if(version===this.generation){this.preparing=false;this.renderLobby();}}
  }
  updateMotion(s){const id=this.session.room?.sessionId,own=s.players.find(p=>p.id===id),other=s.players.find(p=>p.id!==id);if(!own||!other)return;
-  if(!this.prediction||this.motionRace!==s.race){this.motionRace=s.race;this.pendingReconcile=null;this.prediction=new PredictedCar(own.config,s.distance);this.opponent=new OpponentBuffer(s.distance);this.ownMotion=new OpponentBuffer(s.distance);this.opponent.synchronized=this.ownMotion.synchronized=true;this.playbackClock=new RacePlaybackClock(s.distance);this.opponent.playbackClock=this.ownMotion.playbackClock=this.playbackClock;this.ownPose={};this.presentationOffset=0;this.serverReplay=new FinishReplay(raceDistance(s.distance));this.replayServerTime=null;const p=vehicleProfile(other.config.car,other.config.engineMods,other.config.gearbox);this.remoteVehicle=newVehicle(enginePower(p,other.config.engineMods),p.drivetrain,other.config.tuning,s.distance);this.playedShifts=new Set();}
+  if(!this.prediction||this.motionRace!==s.race){this.motionRace=s.race;this.pendingReconcile=null;this.prediction=new PredictedCar(own.config,s.distance);this.opponent=new OpponentBuffer(s.distance);this.ownMotion=new OpponentBuffer(s.distance);this.opponent.synchronized=this.ownMotion.synchronized=true;this.playbackClock=new RacePlaybackClock(s.distance);this.opponent.playbackClock=this.ownMotion.playbackClock=this.playbackClock;this.ownPose={};this.presentationOffset=0;this.serverReplay=new FinishReplay(raceDistance(s.distance));this.replayServerTime=null;const p=vehicleProfile(other.config.car,other.config.engineMods,other.config.gearbox);this.remoteVehicle=newVehicle(enginePower(p,other.config.engineMods),p.drivetrain,onlineTuning(other.config.tuning),s.distance);this.playedShifts=new Set();}
   this.prediction.timestamped=this.session.serverNow()!=null;
   // Packet bursts may arrive together. Reconcile once per rendered frame, while
   // retaining every authoritative snapshot for the shared playback clock.
@@ -147,5 +147,5 @@ export class FriendRaces{
   if(e.type==='shift'){const p=this.latest.players.find(p=>p.id===e.id);if(!self||!this.playedShifts?.has(e.gear)){audio?.gearChange(e.from,e.to,vehicleProfile(p?.config.car,p?.config.engineMods,p?.config.gearbox).factoryGearbox==='dsg');if(self)this.playedShifts?.add(e.gear);}audio?.tyreSqueal(e.feedback);}
  }
  async leave(){this.chat?.close();this.failureCar=null;$('race-reward').hidden=true;clearInterval(this.inputTimer);this.prediction=null;this.pendingReconcile=null;this.opponent=null;this.generation++;this.active=false;this.preparing=false;this.prepareFailed=false;this.latest=this.previous=null;this.race.networkPaused=false;this.race.networkReplay=false;this.race.networkOpponentProfile=null;this.race.networkDistance=null;for(const asset of this.assets.splice(0))this.disposeCar(asset);this.race.ui.throttle.disabled=false;this.race.rivalAudio?.stop();this.race.rivalAudio?.clearEngine?.();this.race.audio.stop();$('friend-network').hidden=true;$('friend-panel').hidden=true;$('reset-race').textContent='↻ RESTART';for(const el of document.querySelectorAll('[data-opponent-name]'))el.textContent='AI CHALLENGER';await this.session.leave();this.renderLobby();}
- leaveAndExit(){this.leave();this.original.exit();}
+ async leaveAndExit(){const meet=this.online?.meet,returnToMeet=!!meet?.returnAfterRace;const leaving=this.leave();this.original.exit();await leaving;if(returnToMeet){this.show();meet.setBusy(this.online.profile().busy);meet.open();}}
 }
