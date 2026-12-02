@@ -5,6 +5,7 @@ import {engineBlown,failEngine,engineFailureMessage,engineFailurePcm} from '../w
 import {EngineFailureFx,engineSmokeOrigin} from '../web/engineFailureFx.js';
 import {serviceSetup,serviceCondition,recordService,repairService,serviceCost} from '../web/workshopService.js';
 import {RaceSimulation} from '../multiplayer/RaceSimulation.js';
+assert.equal(serviceCondition(serviceSetup({}),{}).engineFailure,'');
 const v=newVehicle();for(let i=0;i<6000&&!engineBlown(v);i++)advanceFreeRev(v,.01,1);assert.equal(v.engineBlown,true);assert.equal(v.engineHealth,0);assert.equal(v.engineFailure,'limiter');assert.equal(v.rpm,0);assert.match(engineFailureMessage(v),/limiter abuse/);
 const cause=v.engineFailure;for(let i=0;i<100;i++)advanceFreeRev(v,.01,1);assert.equal(v.rpm,0);assert.equal(v.engineFailure,cause);beginLaunch(v,'perfect');assert.equal(v.started,false);assert.equal(shift(v,true),'max');
 const moving=newVehicle();moving.started=true;moving.speed=25;failEngine(moving,'overheat');for(let i=0;i<100;i++)advanceVehicle(moving,.01,1,true);assert.ok(moving.speed<25);assert.ok(moving.distance>0);assert.equal(moving.rpm,0);assert.equal(moving.engineFailure,'overheat');
