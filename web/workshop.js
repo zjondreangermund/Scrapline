@@ -2,7 +2,7 @@ import {partIcon} from './workshopIcons.js';
 import {ENGINE_PARTS,engineMultiplier} from './engineUpgrades.js';
 // Preserve the existing fitting controls and event handlers. Move their cells
 // into category panels and make each select a visual, horizontally scrollable row.
-export function createWorkshop(doc,{focus=()=>{},renderRim=()=>null,renderPart=()=>null,onCategory=()=>{}}={}){
+export function createWorkshop(doc,{focus=()=>{},renderRim=()=>null,renderPart=()=>null,onCategory=()=>{},onEngineFilter=()=>{},onReassemble=()=>{}}={}){
  const $=id=>doc.getElementById(id),editor=$('customization'),tabs=$('workshop-tabs'),host=$('workshop-panels');
  const groups=[
   ['wheels','Wheels',['rim-style','wheels-btn','mod-height'],'side'],
@@ -27,12 +27,12 @@ export function createWorkshop(doc,{focus=()=>{},renderRim=()=>null,renderPart=(
    const groups=[['tools','Engine bay',[$('engine-summary')]],['swap','Swap',[$('engine-swap')?.closest('.custom-cell')]],['external','Intake / fuel', ['intake','exhaust','fuel','cooling','ecu','flywheel'].map(k=>$('engine-'+k)?.closest('.custom-cell'))],['internals','Internals',['internals','pistons','rods','crankshaft','camshafts','valves','bearings','gasket','oilpump','timing'].map(k=>$('engine-'+k)?.closest('.custom-cell'))],['gearbox','Gearbox',[editor.querySelector('.gearbox-upgrade')]],['tune','Tune',[$('tuning-studio')]]];
    engineNav=doc.createElement('nav');engineNav.className='engine-subfilters';engineNav.setAttribute('aria-label','Engine filters');
    for(const [key,label,cells] of groups){engineFields.set(key,cells.filter(Boolean));const button=doc.createElement('button');button.type='button';button.dataset.engineFilter=key;button.textContent=label;button.onclick=()=>{filterEngine(key);thumbnails();};engineNav.append(button);for(const cell of cells.filter(Boolean))panel.append(cell);}
-   panel.prepend(engineNav);filterEngine('tools');
+   const assemble=doc.createElement('button');assemble.type='button';assemble.className='engine-reassemble';assemble.textContent='REASSEMBLE';assemble.onclick=()=>onReassemble();engineNav.append(assemble);panel.prepend(engineNav);filterEngine('tools');
   }
   if(id==='settings'){panel.append(editor.querySelector('.editor-foot'),$('audio-status'),$('audio-credit'));}
  }
  for(const node of [...editor.querySelectorAll(':scope > .custom-grid,:scope > .modular-editor,:scope > .local-note')])node.hidden=true;
- function filterEngine(key){engineFilter=key;for(const [k,cells] of engineFields)for(const cell of cells)cell.hidden=k!==key;for(const b of engineNav?.children||[])b.setAttribute('aria-pressed',String(b.dataset.engineFilter===key));}
+ function filterEngine(key){engineFilter=key;for(const [k,cells] of engineFields)for(const cell of cells)cell.hidden=k!==key;for(const b of engineNav?.children||[])b.setAttribute('aria-pressed',String(b.dataset.engineFilter===key));if(active==='engine')onEngineFilter(key);}
  function showField(field){select('engine');const el=$(field)?.closest('.custom-cell');for(const [k,cells] of engineFields)if(cells.includes(el)){filterEngine(k);break;}thumbnails();el?.scrollIntoView?.({block:'nearest'});}
  function sync(){for(const {el,row} of rows)for(const card of row.children){card.disabled=el.disabled;card.setAttribute('aria-pressed',String(card.dataset.part===el.value));}}
  function select(id){active=id;for(const [k,p] of panels){p.hidden=k!==id;buttons.get(k).setAttribute('aria-pressed',String(k===id));}sync();onCategory(id);}

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {openEngineStand,closeEngineStand,animateEngineStand,animateInstalledEngine,setEngineCutaway,engineStandMotor,engineBayStatus,beginEngineTransfer,stepEngineTransfer,finishEngineTransfer,inspectEnginePart} from './engineModels.js';
+import {openEngineStand,closeEngineStand,animateEngineStand,animateInstalledEngine,setEngineCutaway,engineStandMotor,engineBayStatus,beginEngineTransfer,stepEngineTransfer,finishEngineTransfer,inspectEnginePart,stepEngineExplosion} from './engineModels.js';
 import {buildDyno} from './workshopEquipment.js';
 import {dynoMotion,createManualDyno,manualDynoShift,manualDynoStep} from './workshopDyno.js';
 import {SERVICE_PARTS,serviceSetup,serviceCondition,partHealth,serviceCost,repairService,recordService} from './workshopService.js';
@@ -35,7 +35,7 @@ export function createGarageLab({doc,scene,getCar,getBuild,getRace,canWork,getSe
  function sync(){
   const car=getCar(),bay=engineBayStatus(car),s=serviceSetup(getService()),build=getBuild(),busy=bay.transferring;
   $('engine-stand-view').disabled=!car||!bay.supported||bay.installed||busy;
-  $('dyno-view').disabled=!car||!!car.userData.engineRemoved||busy;$('installed-engine-test').disabled=!car||!!car.userData.engineRemoved;const motor=engineStandMotor(car);$('engine-cutaway').hidden=mode!=='stand'||!motor||motor.userData.layout==='authored-stock';$('engine-cutaway').textContent=motor?.userData.cutaway?'CLOSE INTERNALS':'INSPECT INTERNALS';$('engine-isolate-label').hidden=mode!=='stand'||!motor?.userData.cutaway;$('engine-isolate').value=motor?.userData.inspectedPart||'';
+  $('dyno-view').disabled=!car||!!car.userData.engineRemoved||busy;$('installed-engine-test').disabled=!car||!!car.userData.engineRemoved;const motor=engineStandMotor(car);$('engine-cutaway').hidden=mode!=='stand'||!motor||motor.userData.layout==='authored-stock';$('engine-cutaway').textContent=motor?.userData.cutaway?'REASSEMBLE ENGINE':'EXPLODE ENGINE';$('engine-isolate-label').hidden=mode!=='stand'||!motor?.userData.cutaway;$('engine-isolate').value=motor?.userData.inspectedPart||'';
   $('workshop-lab').hidden=!mode;
   $('workshop-test-start').disabled=!mode||!!test||busy;
   $('workshop-test-stop').disabled=!test;
@@ -118,6 +118,7 @@ export function createGarageLab({doc,scene,getCar,getBuild,getRace,canWork,getSe
  }
  function tick(dt){
   if(mode==='transfer'&&viewCar){const result=stepEngineTransfer(viewCar,dt);if(result){$('workshop-live').textContent=result.stage+' · '+Math.round(result.progress*100)+'%';onDirty();if(result.done){if(result.installed){mode=null;stand=null;viewCar=null;focus(getCar());}else{mode='stand';focus(stand);$('workshop-live').textContent='Engine on stand · ready to rebuild';}sync();onTransfer();}}return true;}
+  if(mode==='stand'&&stepEngineExplosion(getCar(),dt))onDirty();
   if(!test)return false;
   if(!canWork()||test.car!==getCar()){close(false);return true;}
   dt=clamp(dt,0,.05);test.elapsed+=dt;const v=test.vehicle;

@@ -4,7 +4,7 @@ import {gunzipSync} from 'node:zlib';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {JSDOM} from 'jsdom';
-import {applyEngineModel,setEngineInstalled,openEngineStand,closeEngineStand,engineStandMotor,animateEngineStand,setEngineCutaway} from '../web/engineModels.js';
+import {applyEngineModel,setEngineInstalled,openEngineStand,closeEngineStand,engineStandMotor,animateEngineStand,setEngineCutaway,stepEngineExplosion} from '../web/engineModels.js';
 import {buildDyno} from '../web/workshopEquipment.js';
 import {dynoSweep,dynoRunFrame,dynoMotion} from '../web/workshopDyno.js';
 import {serviceSetup,serviceHealth,partHealth,serviceCondition,recordService,repairService,serviceCost,serviceDriveFactor} from '../web/workshopService.js';
@@ -22,7 +22,7 @@ assert.equal(openEngineStand(car),null,'installed motor cannot also appear on st
 setEngineInstalled(car,false);const stand=openEngineStand(car);
 assert.ok(stand.getObjectByName('HoistColumn'));assert.equal(engineStandMotor(car),stock);assert.equal(mount.children.length,0);
 applyEngineModel(car,{swap:'vw-32vr6',intake:'race'});const swap=engineStandMotor(car);
-assert.equal(swap.userData.layout,'vr6');assert.equal(stock.parent,storage);assert.equal(mount.children.length,0);assert.ok(swap.getObjectByName('ConeAirFilter'));assert.ok(swap.getObjectByName('DriveBelt'));assert.ok(setEngineCutaway(car,true));assert.equal(swap.getObjectByName('EngineBlock').visible,false);assert.ok(setEngineCutaway(car,false));assert.equal(swap.getObjectByName('EngineBlock').visible,true);
+assert.equal(swap.userData.layout,'vr6');assert.equal(stock.parent,storage);assert.equal(mount.children.length,0);assert.ok(swap.getObjectByName('ConeAirFilter'));assert.ok(swap.getObjectByName('DriveBelt'));const cover=swap.getObjectByName('ValveCover'),rest=cover.position.clone();assert.ok(setEngineCutaway(car,true));for(let i=0;i<10;i++)stepEngineExplosion(car,.05);assert.equal(swap.getObjectByName('EngineBlock').visible,true);assert.ok(cover.visible&&cover.position.distanceTo(rest)>.3);assert.ok(setEngineCutaway(car,false));for(let i=0;i<10;i++)stepEngineExplosion(car,.05);assert.equal(swap.getObjectByName('EngineBlock').visible,true);assert.ok(cover.position.distanceTo(rest)<1e-6);
 animateEngineStand(car,5000,1);assert.notEqual(stand.getObjectByName('EngineStandSocket').position.z,0);
 animateEngineStand(car,0,0);assert.equal(stand.getObjectByName('EngineStandSocket').position.z,0);
 setEngineInstalled(car,true);assert.equal(mount.children[0],swap);assert.equal(car.getObjectByName('EngineStand'),undefined);
