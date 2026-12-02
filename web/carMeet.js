@@ -1,3 +1,4 @@
+import {activityLabel} from './presenceStatus.js';
 import {readPreference,writePreference,meetView,MEET_VIEW_KEY} from './playerPreferences.js';
 
 import * as T from 'three';
@@ -50,7 +51,7 @@ export function meetFloorTexture(doc){
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;return map;
 }
 export const poseFor=id=>Array.from(String(id)).reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,0)%3;
-export function availableMeetPlayers(players,self){return players.filter(p=>!p.busy&&(p.meet||p.id===self)).sort((a,b)=>String(a.id).localeCompare(String(b.id)));}
+export function availableMeetPlayers(players,self){return [...players].sort((a,b)=>String(a.id).localeCompare(String(b.id)));}
 function disposeObject(root){root.traverse(o=>{o.userData.dispose?.();if(o.isMesh){o.geometry?.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material]){if(!m)continue;for(const v of Object.values(m))if(v?.isTexture)v.dispose();m.dispose();}}});}
 export class CarMeet{
  constructor({loadCar,disposeCar,getGarageScene,challenge,onChange}){Object.assign(this,{loadCar,disposeCar,getGarageScene,challenge,onChange,players:[],entries:new Map(),page:0,selected:null,active:false,serial:0,busy:false});
@@ -83,13 +84,13 @@ export class CarMeet{
  roster(){return availableMeetPlayers(this.players,this.self);}
  changePage(n){this.page=Math.max(0,Math.min(Math.max(0,Math.ceil(this.roster().length/MEET_PAGE_SIZE)-1),this.page+n));this.selected=null;this.targetCamera();this.refresh();}
  focus(id){const index=this.roster().findIndex(p=>p.id===id);if(index<0)return;if(!this.active)this.open();if(!this.active)return;this.page=Math.floor(index/MEET_PAGE_SIZE);this.selected=id;this.refresh();this.targetCamera();this.controls();}
- sendChallenge(distance){const p=this.roster().find(p=>p.id===this.selected);if(!p||p.id===this.self||this.busy)return;this.challenge(p.id,distance);}
- controls(){const p=this.roster().find(p=>p.id===this.selected);$('meet-selected').textContent=p?p.name+' · '+vehicleProfile(p.car).name:'Select a car or racer below.';for(const id of ['meet-quarter','meet-long'])$(id).disabled=!p||p.id===this.self||this.busy;const picker=$('meet-racer-picker'),roster=this.roster(),signature=JSON.stringify(roster.map(q=>[q.id,q.name,q.car]));if(signature!==this.pickerSignature){this.pickerSignature=signature;picker.replaceChildren(new Option('All racers · overview',''),...roster.map(q=>new Option(q.name+' · '+vehicleProfile(q.car).name,q.id)));}picker.value=this.selected||'';$('meet-prev').disabled=this.page===0;$('meet-next').disabled=(this.page+1)*MEET_PAGE_SIZE>=this.roster().length;}
+ sendChallenge(distance){const p=this.roster().find(p=>p.id===this.selected);if(!p||p.id===this.self||p.busy||this.busy)return;this.challenge(p.id,distance);}
+ controls(){const p=this.roster().find(p=>p.id===this.selected);$('meet-selected').textContent=p?p.name+' · '+vehicleProfile(p.car).name+' · '+activityLabel(p):'Select a car or racer below.';for(const id of ['meet-quarter','meet-long'])$(id).disabled=!p||p.id===this.self||p.busy||this.busy;const picker=$('meet-racer-picker'),roster=this.roster(),signature=JSON.stringify(roster.map(q=>[q.id,q.name,q.car,activityLabel(q)]));if(signature!==this.pickerSignature){this.pickerSignature=signature;picker.replaceChildren(new Option('All racers · overview',''),...roster.map(q=>new Option(q.name+' · '+vehicleProfile(q.car).name+' · '+activityLabel(q),q.id)));}picker.value=this.selected||'';$('meet-prev').disabled=this.page===0;$('meet-next').disabled=(this.page+1)*MEET_PAGE_SIZE>=this.roster().length;}
  remove(entry){if(entry.car)this.disposeCar(entry.car);if(entry.driver)disposeObject(entry.driver);entry.group.removeFromParent();}
  async refresh(){if(!this.active||!this.scene)return;const roster=this.roster();this.page=Math.min(this.page,Math.max(0,Math.ceil(roster.length/MEET_PAGE_SIZE)-1));const visible=roster.slice(this.page*MEET_PAGE_SIZE,(this.page+1)*MEET_PAGE_SIZE);if(!roster.some(p=>p.id===this.selected))this.selected=null;
  const wanted=new Set(visible.map(p=>p.id));for(const [id,e] of this.entries)if(!wanted.has(id)||e.key!==JSON.stringify(visible.find(p=>p.id===id)?.display||{})){this.remove(e);this.entries.delete(id);}
  for(const [i,p] of visible.entries()){const slot=meetSlot(i,visible.length,this.page);let e=this.entries.get(p.id);if(e){e.group.position.set(slot.x,0,slot.z);e.group.rotation.y=slot.yaw;e.count=visible.length;this.positionEntry(e);continue;}const group=new T.Group();group.position.set(slot.x,0,slot.z);group.rotation.y=slot.yaw;group.userData.racerId=p.id;this.scene.add(group);e={group,key:JSON.stringify(p.display||{}),car:null,driver:null,count:visible.length};this.entries.set(p.id,e);this.queueEntry(p,e);}
- $('meet-status').textContent=roster.length+(roster.length===1?' racer':' racers')+' · 16 bays · '+(this.page+1)+'/'+Math.max(1,Math.ceil(roster.length/MEET_PAGE_SIZE));this.targetCamera();this.controls();}
+ $('meet-status').textContent=roster.length+' connected cars · 16 bays · '+(this.page+1)+'/'+Math.max(1,Math.ceil(roster.length/MEET_PAGE_SIZE));this.targetCamera();this.controls();}
  queueEntry(p,e){this.loadQueue??=[];this.loadQueue.push({p,e});this.pumpEntries();}
  pumpEntries(){while(this.active&&(this.loadingEntries||0)<2&&this.loadQueue?.length){const {p,e}=this.loadQueue.shift();if(this.entries.get(p.id)!==e)continue;this.loadingEntries=(this.loadingEntries||0)+1;this.loadEntry(p,e).finally(()=>{this.loadingEntries--;this.pumpEntries();});}}
  positionEntry(e){if(!e.car||!e.bounds)return;const offset=meetCarOffset(e.bounds.min.z,e.count);e.car.position.z=e.baseZ+offset;if(e.driver){const d=meetDriverSpot(e.bounds,e.worker,offset);e.driver.position.set(e.driverBase.x+d.x,e.driverBase.y,e.driverBase.z+d.z);e.driver.rotation.y=d.yaw;}}

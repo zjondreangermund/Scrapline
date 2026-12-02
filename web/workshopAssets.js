@@ -8,11 +8,11 @@ async function readLocal(name){const db=await openAssets();try{return await new 
 async function saveLocal(name,blob){const db=await openAssets();try{await new Promise((resolve,reject)=>{const tx=db.transaction('files','readwrite');tx.objectStore('files').put(blob,name);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}finally{db.close();}}
 export async function getAsset(name){
  // Published wall art is shared by all players; old device imports cannot mask it.
- const sharedMural=/^mural-[123]\.jpg$/.test(name);
+ const sharedMural=/^mural-[123]\.jpg$/.test(name),sharedDriver=name==='racer_bikecar.glb';
  const remote=async()=>{try{const res=await fetch(rootPath+name);if(!res.ok||res.headers.get('content-type')?.includes('text/html'))return null;return await res.blob();}catch{return null;}};
- if(sharedMural){const blob=await remote();if(blob)return blob;}
+ if(sharedMural||sharedDriver){const blob=await remote();if(blob)return blob;}
  try{const blob=await readLocal(name);if(blob)return blob;}catch{}
- return sharedMural?null:remote();
+ return sharedMural||sharedDriver?null:remote();
 }
 const sourceNames={'1001055392.jpg':0,'1001055391.jpg':1,'1001055387.jpg':2};
 const crops=[[.024,.125,.975,.414],[.17,.22,.82,.49],[.082,.235,.91,.43]];
