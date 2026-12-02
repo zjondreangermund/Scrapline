@@ -1,5 +1,7 @@
 // Measured in normalized vehicle metres: +Z forward; use the uploaded cabin, not the manufacturer.
 export const DRIVER_ANCHORS={
+ "ford-fiesta-st-2014":{wheel:[.35,.88,.36],sourceMesh:"ScraplinePreparedVehicle_interior",method:"uploaded cabin fit"},
+ "jeep-wrangler-rubicon":{wheel:[.358,1.18,.386],sourceMesh:"ScraplinePreparedVehicle_alcantara_diff_DASHBOARD",method:"steering geometry"},
   "golf-mk1": {
     "wheel": [
       0.354,
