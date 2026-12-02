@@ -24,39 +24,39 @@ export function addEngineInternals(root,setup,layout,materials){
  const choice=k=>internalVariant(setup,k),up=k=>choice(k)!=='stock',race=k=>choice(k)==='race';
  for(let i=0;i<count;i++){
   const x=i*spacing-half,z=vr?(i%2?.045:-.045):0;
-  const radius=race('pistons')?.064:.060,h=up('pistons')?.080:.070;
+  const radius=race('pistons')?.064:up('pistons')?.062:.060,h=race('pistons')?.085:up('pistons')?.077:.070;
   cyl('Piston',radius,radius,h,x,.065,z,race('pistons')?steel:metal);
   for(let r=0;r<3;r++)ring('PistonRing',radius-.001,.003,x,.065+h/2-.009-r*.010,z,black,Math.PI/2);
-  const thick=up('rods')?.018:.013;
+  const thick=race('rods')?.020:up('rods')?.017:.013;
   box('ConnectingRod',thick*2,.115,.018,x,-.032,z,steel);
   if(race('rods'))for(const side of [-1,1])box('ConnectingRod',.009,.105,.028,x+side*thick,-.032,z,steel);
   ring('ConnectingRod',.027,.008,x,-.095,z,steel);ring('ConnectingRod',.017,.006,x,.026,z,steel);
   cyl('Crankshaft',.040,.040,.045,x,-.112,z,race('crankshaft')?metal:steel,Math.PI/2);
   for(const side of [-1,1])cyl('Crankshaft',.049,.049,.019,x+side*.033,-.112+side*.012,z,steel,Math.PI/2);
-  ring('Bearing',.034,up('bearings')?.008:.006,x-.055,-.112,0,up('bearings')?red:metal,0,Math.PI/2);
+  ring('Bearing',.034,race('bearings')?.010:up('bearings')?.008:.006,x-.055,-.112,0,up('bearings')?red:metal,0,Math.PI/2);
   for(let j=0;j<valveCount;j++){
    const vx=x+(j%2-.5)*.048,vz=valveCount===2?(j===0?-.065:.065):(j<2?-.065:.065);
    cyl('ValveStem',.006,.006,.088,vx,.17,vz,steel);
-   cyl('ValveStem',race('valves')?.023:.019,race('valves')?.023:.019,.009,vx,.12,vz,metal);
+   cyl('ValveStem',race('valves')?.023:up('valves')?.021:.019,race('valves')?.023:up('valves')?.021:.019,.009,vx,.12,vz,metal);
    const points=[];for(let k=0;k<=28;k++){const a=k/28*Math.PI*8;points.push(new T.Vector3(vx+Math.cos(a)*.011,.15+k/28*.055,vz+Math.sin(a)*.011));}
-   piece('ValveSpring',new T.TubeGeometry(new T.CatmullRomCurve3(points),28,up('valves')?.003:.002,5,false),up('valves')?red:steel,0,0,0);
+   piece('ValveSpring',new T.TubeGeometry(new T.CatmullRomCurve3(points),28,race('valves')?.0036:up('valves')?.0028:.002,5,false),up('valves')?red:steel,0,0,0);
   }
  }
- cyl('Crankshaft',up('crankshaft')?.029:.025,up('crankshaft')?.029:.025,length*.92,0,-.112,0,steel,Math.PI/2);
+ cyl('Crankshaft',race('crankshaft')?.032:up('crankshaft')?.029:.025,race('crankshaft')?.032:up('crankshaft')?.029:.025,length*.92,0,-.112,0,steel,Math.PI/2);
  for(let j=0;j<camCount;j++){
   const z=camCount===1?0:(j===0?-.09:.09);
   cyl('Camshaft',.017,.017,length*.90,0,.215,z,steel,Math.PI/2);
-  for(let i=0;i<count;i++)for(const side of [-1,1]){const x=i*spacing-half+side*.022;cyl('CamLobe',up('camshafts')?.033:.025,.023,.020,x,.220,z,race('camshafts')?metal:steel,Math.PI/2);}
+  for(let i=0;i<count;i++)for(const side of [-1,1]){const x=i*spacing-half+side*.022;cyl('CamLobe',race('camshafts')?.038:up('camshafts')?.031:.025,.023,.020,x,.220,z,race('camshafts')?metal:steel,Math.PI/2);}
  }
  // Actual open cylinder apertures, not an opaque slab over the pistons.
  const gasketY=.077,outer=length*.98;
  for(const z of [-.173,.173])box('HeadGasket',outer,.008,.024,0,gasketY,z,up('gasket')?metal:black);
  for(const x of [-outer/2+.012,outer/2-.012])box('HeadGasket',.024,.008,.32,x,gasketY,0,up('gasket')?metal:black);
- for(let i=0;i<count;i++)ring('HeadGasket',.068,up('gasket')?.006:.004,i*spacing-half,gasketY,vr?(i%2?.045:-.045):0,up('gasket')?metal:black,Math.PI/2);
- box('OilPump',up('oilpump')?.13:.105,.10,.095,-length/2+.09,-.17,.13,metal);
+ for(let i=0;i<count;i++)ring('HeadGasket',.068,race('gasket')?.008:up('gasket')?.006:.004,i*spacing-half,gasketY,vr?(i%2?.045:-.045):0,up('gasket')?metal:black,Math.PI/2);
+ box('OilPump',race('oilpump')?.15:up('oilpump')?.13:.105,.10,.095,-length/2+.09,-.17,.13,metal);
  cyl('OilPump',.026,.026,.025,-length/2+.09,-.17,.19,steel,0,Math.PI/2);
  const tx=-length/2-.015;
- for(const y of [-.10,.21]){cyl('TimingSprocket',up('timing')?.048:.043,up('timing')?.048:.043,.022,tx,y,0,steel,Math.PI/2);ring('TimingSprocket',.034,.007,tx-.013,y,0,metal,0,Math.PI/2);}
+ for(const y of [-.10,.21]){cyl('TimingSprocket',race('timing')?.053:up('timing')?.048:.043,race('timing')?.053:up('timing')?.048:.043,.022,tx,y,0,steel,Math.PI/2);ring('TimingSprocket',.034,.007,tx-.013,y,0,metal,0,Math.PI/2);}
  for(const z of [-.047,.047])box('TimingBelt',.023,.31,.012,tx,.055,z,up('timing')?steel:black);
  for(const {name,material,geometries} of bins.values()){
   const geometry=mergeGeometries(geometries);geometries.forEach(g=>g.dispose());
