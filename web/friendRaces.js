@@ -1,3 +1,4 @@
+import {multiplayerWinCredits} from './multiplayerRewards.js';
 import {SpectatorRaces} from './spectatorRaces.js';
 import {localRacePhase} from './serverClock.js';
 import {RacePlaybackClock} from './racePlaybackClock.js';
@@ -15,8 +16,8 @@ import {newVehicle,raceDistance,LONG_RACE} from './racePhysics.js';
 import {warmupShift} from './staging.js';
 const $=id=>document.getElementById(id);
 export class FriendRaces{
- constructor(race,{getSelection,getPresence=null,loadCar,disposeCar=()=>{}}){
-  Object.assign(this,{race,getSelection,loadCar,disposeCar,assets:[],active:false,preparing:false,prepareFailed:false,restored:false,latest:null,previous:null,receivedAt:0,lastInput:0,lastRace:-1,ended:false,generation:0});
+ constructor(race,{getSelection,getPresence=null,loadCar,disposeCar=()=>{},onPrize=()=>{}}){
+  Object.assign(this,{race,getSelection,loadCar,disposeCar,onPrize,assets:[],active:false,preparing:false,prepareFailed:false,restored:false,latest:null,previous:null,receivedAt:0,lastInput:0,lastRace:-1,ended:false,generation:0});
   this.session=new FriendSession({Client:globalThis.Colyseus.Client,endpoint:location.origin,storage:sessionStorage,onSnapshot:s=>this.receive(s),onEvent:e=>this.event(e),onStatus:t=>this.status(t),onClosed:()=>{this.leaveAndExit();this.race.notice?.('Friend room closed. Create or join a new one.');}});
   this.original={};for(const key of ['enter','exit','tick','shiftGear','presentRivalAudio'])this.original[key]=race[key].bind(race);
   race.enter=()=>this.spectator?.busy?undefined:this.session.room?this.show():this.original.enter();
@@ -42,11 +43,11 @@ export class FriendRaces{
   try{const config={...await this.getSelection(),name:$('friend-name').value||'Racer',distance:raceDistance($('race-distance-choice')?.value),allowSpectators:$('friend-spectators')?.checked===true};if(kind==='create')await this.session.create(config);else await this.session.join($('friend-code-input').value.trim(),config);this.renderLobby();}catch(error){this.status(error.message||'Could not connect. Try again.');}finally{this.connecting=false;$('friend-create').disabled=$('friend-join').disabled=false;}
  }
  renderLobby(){const s=this.latest,hasRoom=!!this.session.room;$('friend-setup').hidden=hasRoom;$('friend-room').hidden=!hasRoom;$('friend-code').textContent=this.session.room?.roomId||'------';$('friend-ready').disabled=!this.active||this.preparing||!s||s.players.length!==2||this.session.dropped||s.players.some(p=>!p.connected);
-  $('friend-distance').textContent=raceDistance(s?.distance)===LONG_RACE?'800 M':'¼ MILE · 402 M';
+  $('friend-distance').textContent=(raceDistance(s?.distance)===LONG_RACE?'800 M':'¼ MILE · 402 M')+' · WIN '+multiplayerWinCredits(raceDistance(s?.distance))+' CR';
   $('friend-players').replaceChildren();for(const p of s?.players||[]){const line=document.createElement('li');line.textContent=p.config.name+' · '+vehicleProfile(p.config.car,p.config.engineMods,p.config.gearbox).name+' · '+(!p.connected?(p.dnf?'left':'reconnecting'):p.ready?'ready':'not ready');$('friend-players').appendChild(line);}
   $('friend-ready').textContent=s?.phase==='complete'?'READY FOR REMATCH':'READY TO RACE';
  }
- receive(s){if(s.phase==='waiting'&&this.latest?.phase==='complete'){this.clearPedal();this.ended=false;this.replaying=false;this.race.ui.result.hidden=true;$('friend-panel').hidden=true;}this.previous=this.latest;this.latest=s;this.receivedAt=performance.now();
+ receive(s){if(s.phase==='waiting'&&this.latest?.phase==='complete'){this.clearPedal();this.ended=false;this.replaying=false;this.race.ui.result.hidden=true;$('friend-panel').hidden=true;}if(s.prize?.playerId===this.session.room?.sessionId&&this.lastPrizeId!==s.prize.id){this.onPrize(s.prize);this.lastPrizeId=s.prize.id;}this.previous=this.latest;this.latest=s;this.receivedAt=performance.now();
   if(s.paused||this.session.dropped){this.clearPedal();this.race.audio.stop();this.race.rivalAudio?.stop();}
   if(this.active)this.updateMotion(s);
   if(s.players.length===2&&!this.active&&!this.preparing&&!this.prepareFailed)this.prepare(s);
@@ -137,11 +138,11 @@ export class FriendRaces{
   if(s.phase==='countdown'||s.phase==='running')$('friend-panel').hidden=true;
   if(s.phase==='complete'&&!this.ended){if(s.replay?.length>1)r.finishReplay.frames=s.replay.map(f=>({t:f.t,p:f.vehicles[room.sessionId],a:f.vehicles[other.id]}));this.clearPedal();r.audio.stop();r.rivalAudio?.stop();if(s.reason==='Server-verified finish'&&r.advanceFinishReplay&&r.finishReplay?.start()){this.replaying=true;r.phase='replay';r.startReplayPresentation?.(s.winner===room.sessionId?'p':s.winner?'a':'draw');return;}this.showResult(s,own,other,room);}
  }
- showResult(s,own,other,room){const r=this.race;this.ended=true;r.clearReplayPresentation?.();renderTimeSlip(document.getElementById('race-time-slip'),own.stats,other.stats,[own.config.name,other.config.name]);r.phase='complete';r.ui.result.hidden=false;const title=r.ui.result.querySelector('[data-result-title]');title.textContent=s.winner===room.sessionId?'YOU WIN!':s.winner?'FRIEND WINS':s.reason==='No finish'?'RACE ENDED':'DRAW';r.ui.result.querySelector('[data-result-player]').textContent=own.finish!=null?own.finish.toFixed(3)+'s':'DNF';r.ui.result.querySelector('[data-result-ai]').textContent=other.finish!=null?other.finish.toFixed(3)+'s':'DNF';
+ showResult(s,own,other,room){const reward=$('race-reward'),prize=s.prize;reward.hidden=prize?.playerId!==room.sessionId;reward.textContent=reward.hidden?'':'+'+prize.credits+' CR · added to this car’s service balance';const r=this.race;this.ended=true;r.clearReplayPresentation?.();renderTimeSlip(document.getElementById('race-time-slip'),own.stats,other.stats,[own.config.name,other.config.name]);r.phase='complete';r.ui.result.hidden=false;const title=r.ui.result.querySelector('[data-result-title]');title.textContent=s.winner===room.sessionId?'YOU WIN!':s.winner?'FRIEND WINS':s.reason==='No finish'?'RACE ENDED':'DRAW';r.ui.result.querySelector('[data-result-player]').textContent=own.finish!=null?own.finish.toFixed(3)+'s':'DNF';r.ui.result.querySelector('[data-result-ai]').textContent=other.finish!=null?other.finish.toFixed(3)+'s':'DNF';
  }
  event(e){if(!this.active||this.latest?.paused||this.session.dropped||e.race!==this.latest?.race)return;const self=e.id===this.session.room?.sessionId,audio=self?this.race.audio:this.race.rivalAudio;if(e.type==='launch'){audio?.tyreSqueal(e.feedback);if(self){this.race.showSignal(e.quality.toUpperCase()+' LAUNCH',e.quality==='perfect'?'go':'spin');this.race.launchMessageUntil=this.race.elapsed+1;}}
   if(e.type==='shift'){const p=this.latest.players.find(p=>p.id===e.id);if(!self||!this.playedShifts?.has(e.gear)){audio?.gearChange(e.from,e.to,vehicleProfile(p?.config.car,p?.config.engineMods,p?.config.gearbox).factoryGearbox==='dsg');if(self)this.playedShifts?.add(e.gear);}audio?.tyreSqueal(e.feedback);}
  }
- async leave(){clearInterval(this.inputTimer);this.prediction=null;this.pendingReconcile=null;this.opponent=null;this.generation++;this.active=false;this.preparing=false;this.prepareFailed=false;this.latest=this.previous=null;this.race.networkPaused=false;this.race.networkReplay=false;this.race.networkOpponentProfile=null;this.race.networkDistance=null;for(const asset of this.assets.splice(0))this.disposeCar(asset);this.race.ui.throttle.disabled=false;this.race.rivalAudio?.stop();this.race.rivalAudio?.clearEngine?.();this.race.audio.stop();$('friend-network').hidden=true;$('friend-panel').hidden=true;$('reset-race').textContent='↻ RESTART';for(const el of document.querySelectorAll('[data-opponent-name]'))el.textContent='AI CHALLENGER';await this.session.leave();this.renderLobby();}
+ async leave(){$('race-reward').hidden=true;clearInterval(this.inputTimer);this.prediction=null;this.pendingReconcile=null;this.opponent=null;this.generation++;this.active=false;this.preparing=false;this.prepareFailed=false;this.latest=this.previous=null;this.race.networkPaused=false;this.race.networkReplay=false;this.race.networkOpponentProfile=null;this.race.networkDistance=null;for(const asset of this.assets.splice(0))this.disposeCar(asset);this.race.ui.throttle.disabled=false;this.race.rivalAudio?.stop();this.race.rivalAudio?.clearEngine?.();this.race.audio.stop();$('friend-network').hidden=true;$('friend-panel').hidden=true;$('reset-race').textContent='↻ RESTART';for(const el of document.querySelectorAll('[data-opponent-name]'))el.textContent='AI CHALLENGER';await this.session.leave();this.renderLobby();}
  leaveAndExit(){this.leave();this.original.exit();}
 }
