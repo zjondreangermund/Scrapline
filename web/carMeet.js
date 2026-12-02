@@ -54,6 +54,7 @@ function disposeObject(root){root.traverse(o=>{if(o.isMesh){o.geometry?.dispose(
 export class CarMeet{
  constructor({loadCar,disposeCar,getGarageScene,challenge,onChange}){Object.assign(this,{loadCar,disposeCar,getGarageScene,challenge,onChange,players:[],entries:new Map(),page:0,selected:null,active:false,serial:0,busy:false});
  $('meet-open').onclick=()=>this.open();$('meet-close').onclick=()=>{this.returnAfterRace=false;this.close();$('friend-close').click();};
+ $('meet-live').onclick=()=>{this.returnAfterRace=false;this.close();$('live-races').scrollIntoView?.({block:'nearest'});};
  $('meet-prev').onclick=()=>this.changePage(-1);$('meet-next').onclick=()=>this.changePage(1);$('meet-overview').onclick=()=>{this.selected=null;this.azimuth=0;this.elevation=.52;this.targetCamera();this.controls();};
  $('meet-quarter').onclick=()=>this.sendChallenge(402.336);$('meet-long').onclick=()=>this.sendChallenge(800);
  $('meet-racer-picker').onchange=()=>{const id=$('meet-racer-picker').value;if(id)this.focus(id);else{this.selected=null;this.targetCamera();this.controls();}};
