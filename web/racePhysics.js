@@ -1,3 +1,4 @@
+import {serviceDriveFactor} from './workshopService.js';
 import {newEngineCondition,advanceEngineCondition,engineConditionFactor} from './engineCondition.js';
 import {beginGripAttempt,launchGrip} from './differentialGrip.js';
 import {tuningAxis,tuningSetup,tunedDrivetrain,deliveryFactor} from './raceTuning.js';
@@ -85,7 +86,7 @@ export function advanceVehicle(v, dt, throttle, auto=false) {
   const powerCurve=clamp(1-.43*(kmh/225),.48,1);
   // Preserve the original seven ratios; extend drive taper for 8–10 speed cars.
   const gearDrive=[0,1.12,1.02,.96,.89,.83,.79,.75][v.gear]??Math.max(.55,.75-.04*(v.gear-7));
-  let acceleration=7.0*v.power*engineConditionFactor(v)*deliveryFactor(v)*powerCurve*gearDrive*highRpmPenalty*clamp(throttle,0,1);
+  let acceleration=7.0*v.power*engineConditionFactor(v)*serviceDriveFactor(v)*deliveryFactor(v)*powerCurve*gearDrive*highRpmPenalty*clamp(throttle,0,1);
   // The rev limiter must constrain road speed in the selected gear.
   const coupledRpm=t.idle+(kmh/t.gears[v.gear])*(t.rpmAtTop-t.idle);
   // Taper only at the actual limiter, not inside the green shift band.
