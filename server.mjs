@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 const root = resolve(fileURLToPath(new URL(".", import.meta.url)));
 const sdkGzip=gzipSync(readFileSync(resolve(root,"node_modules/@colyseus/sdk/dist/colyseus.js")));
 const port = Number(process.env.PORT || 3000);
-const types = { ".wav":"audio/wav", ".mp3":"audio/mpeg", ".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".css":"text/css; charset=utf-8", ".json":"application/json; charset=utf-8", ".glb":"model/gltf-binary", ".webmanifest":"application/manifest+json; charset=utf-8", ".svg":"image/svg+xml", ".png":"image/png", ".webp":"image/webp", ".jpg":"image/jpeg", ".ico":"image/x-icon" };
+const types = { ".wav":"audio/wav", ".mp3":"audio/mpeg", ".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".css":"text/css; charset=utf-8", ".json":"application/json; charset=utf-8", ".glb":"model/gltf-binary", ".webmanifest":"application/manifest+json; charset=utf-8", ".svg":"image/svg+xml", ".png":"image/png", ".webp":"image/webp", ".jpg":"image/jpeg", ".ico":"image/x-icon", ".apk":"application/vnd.android.package-archive" };
 async function serve(req,res) {
   if(req.url.startsWith("/api/liveries")&&await liveryRoute(req,res))return;
   if(req.method!=="GET"&&req.method!=="HEAD"){res.writeHead(405);res.end();return;}
@@ -27,7 +27,7 @@ async function serve(req,res) {
   const compressed=file.endsWith('.glb')&&!existsSync(file)&&existsSync(file+'.gz');
   if(compressed)file+='.gz';
   if (!existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end("Not found"); return; }
-  res.writeHead(200, { ...(compressed?{"Content-Encoding":"gzip","Vary":"Accept-Encoding"}:{}), "Content-Type":compressed?"model/gltf-binary":types[extname(file).toLowerCase()] || "application/octet-stream", "Cache-Control":pathname.endsWith(".glb") ? "public, max-age=3600" : "no-cache", "X-Content-Type-Options":"nosniff" });
+  res.writeHead(200, { ...(compressed?{"Content-Encoding":"gzip","Vary":"Accept-Encoding"}:{}), ...(pathname.endsWith(".apk")?{"Content-Disposition":"attachment; filename=CRANK.apk"}:{}), "Content-Type":compressed?"model/gltf-binary":types[extname(file).toLowerCase()] || "application/octet-stream", "Cache-Control":pathname.endsWith(".glb") ? "public, max-age=3600" : "no-cache", "X-Content-Type-Options":"nosniff" });
   if(req.method==='HEAD')res.end();else createReadStream(file).pipe(res);
 }
 export async function startServer({listenPort=port,hostname='0.0.0.0',signals=true}={}){

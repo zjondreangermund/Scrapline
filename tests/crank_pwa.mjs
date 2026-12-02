@@ -5,13 +5,16 @@ for(const id of ['app-install-panel','app-install-action','app-notifications','a
 
 const {JSDOM}=await import('jsdom'),{bindInstall}=await import('../web/install.js');
 const dom=new JSDOM(h,{url:'https://crank.example'}),w=dom.window,d=w.document;
-let requested=0,persisted=0,vibrated=0,notified=0,prompted=0;
+let requested=0,persisted=0,vibrated=0,notified=0;
 w.matchMedia=()=>({matches:false});w.Notification={permission:'default',requestPermission:async()=>{requested++;w.Notification.permission='granted';return 'granted';}};
 Object.defineProperty(w.navigator,'serviceWorker',{value:{register:async()=>{},getRegistration:async()=>({showNotification:async()=>{notified++;}})}});
 Object.defineProperty(w.navigator,'storage',{value:{persisted:async()=>persisted>0,persist:async()=>{persisted++;return true;}}});
 w.navigator.vibrate=()=>{vibrated++;return true;};
 bindInstall(w,d);assert.equal(requested,0);assert.equal(persisted,0);d.getElementById('install-crank').click();assert.equal(d.getElementById('app-install-panel').hidden,false);
-const prompt=new w.Event('beforeinstallprompt',{cancelable:true});prompt.prompt=async()=>{prompted++;};prompt.userChoice=Promise.resolve({outcome:'accepted'});w.dispatchEvent(prompt);d.getElementById('app-install-action').click();await new Promise(r=>setTimeout(r,0));assert.equal(prompted,1);
+const prompt=new w.Event('beforeinstallprompt',{cancelable:true});w.dispatchEvent(prompt);assert.equal(prompt.defaultPrevented,true);
+let download;w.HTMLAnchorElement.prototype.click=function(){download={href:this.getAttribute('href'),name:this.download};};d.getElementById('app-install-action').click();assert.deepEqual(download,{href:'/downloads/crank.apk',name:'CRANK.apk'});assert.doesNotMatch(d.getElementById('app-install-status').textContent,/home screen/i);
 d.getElementById('app-notifications').click();d.getElementById('app-storage').click();d.getElementById('app-vibration').click();await new Promise(r=>setTimeout(r,0));assert.equal(requested,1);assert.equal(persisted,1);assert.equal(vibrated,1);
 d.body.classList.add('car-meet-open');d.dispatchEvent(new w.CustomEvent('crank-meet-mention',{detail:{name:'Racer'}}));await new Promise(r=>setTimeout(r,0));assert.equal(notified,1);assert.equal(vibrated,2);
 d.getElementById('app-install-close').click();assert.equal(d.getElementById('app-install-panel').hidden,true);dom.window.close();console.log('CRANK_INSTALL_PERMISSION_UI_OK');
+
+const native=new JSDOM(h,{url:'https://crank.example'});Object.defineProperty(native.window.navigator,'userAgent',{value:'Android CRANKAndroid/1.0.0'});native.window.matchMedia=()=>({matches:false});bindInstall(native.window,native.window.document);assert.equal(native.window.document.getElementById('app-install-action').disabled,true);assert.match(native.window.document.getElementById('app-install-status').textContent,/automatically/);native.window.close();console.log('ANDROID_APK_INSTALL_UI_OK');

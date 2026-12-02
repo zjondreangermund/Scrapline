@@ -26,7 +26,7 @@ export function addGarageMurals(scene,doc=globalThis.document){
  }scene.add(group);addCrankSign(scene,0,5.9,-13.72,0,doc);return group;
 }
 
-// Clone the live garage artwork, including imported mural photographs. Each
+// Clone the live shared artwork. Each
 // texture wrapper belongs to the meet; closing it must not dispose garage maps.
 export const MEET_WALL=30;
 export function addMeetMurals(scene,garage,doc=globalThis.document){
@@ -35,7 +35,11 @@ export function addMeetMurals(scene,garage,doc=globalThis.document){
  for(const [i,pos,angle] of locations){const original=garage?.getObjectByName('CarMural_'+i)?.material;
   const source=original?.map,map=source?source.clone():carMuralTexture(doc,i);if(map)map.needsUpdate=true;
   const material=new T.MeshStandardMaterial({color:map?'#ffffff':'#282d37',map,emissive:'#343434',emissiveMap:map,emissiveIntensity:.5,roughness:1});
-  const wall=new T.Mesh(new T.PlaneGeometry(panel,7.5),material);wall.position.set(...pos);wall.rotation.y=angle;walls.add(wall);}
+  const wall=new T.Mesh(new T.PlaneGeometry(panel,7.5),material);wall.position.set(...pos);wall.rotation.y=angle;wall.userData.muralIndex=i;walls.add(wall);}
+ // A player can enter the meet before the garage textures finish loading.
+ const refresh=({index})=>{const source=garage?.getObjectByName('CarMural_'+index)?.material?.map;if(!source)return;for(const wall of walls.children){if(wall.userData.muralIndex!==index)continue;const map=source.clone();map.needsUpdate=true;const old=wall.material.map;wall.material.map=wall.material.emissiveMap=map;wall.material.color.set('#ffffff');wall.material.needsUpdate=true;old?.dispose();}};
+ garage?.addEventListener('workshop-mural-changed',refresh);
+ walls.userData.dispose=()=>garage?.removeEventListener('workshop-mural-changed',refresh);
  scene.add(walls);addCrankSign(walls,0,6,-MEET_WALL+.08,0,doc);addCrankSign(walls,-MEET_WALL+.08,6,0,Math.PI/2,doc);addCrankSign(walls,MEET_WALL-.08,6,0,-Math.PI/2,doc);return walls;
 }
 

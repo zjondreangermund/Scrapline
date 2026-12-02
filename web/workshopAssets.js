@@ -6,11 +6,18 @@ const names=['mural-1.jpg','mural-2.jpg','mural-3.jpg','racer_bikecar.glb'];
 function openAssets(){return new Promise((resolve,reject)=>{const req=indexedDB.open('scrapline-workshop-assets',1);req.onupgradeneeded=()=>req.result.createObjectStore('files');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 async function readLocal(name){const db=await openAssets();try{return await new Promise((resolve,reject)=>{const req=db.transaction('files').objectStore('files').get(name);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}finally{db.close();}}
 async function saveLocal(name,blob){const db=await openAssets();try{await new Promise((resolve,reject)=>{const tx=db.transaction('files','readwrite');tx.objectStore('files').put(blob,name);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}finally{db.close();}}
-async function getAsset(name){let blob;try{blob=await readLocal(name);}catch{}if(blob)return blob;const res=await fetch(rootPath+name);if(!res.ok||res.headers.get('content-type')?.includes('text/html'))return null;return res.blob();}
+export async function getAsset(name){
+ // Published wall art is shared by all players; old device imports cannot mask it.
+ const sharedMural=/^mural-[123]\.jpg$/.test(name);
+ const remote=async()=>{try{const res=await fetch(rootPath+name);if(!res.ok||res.headers.get('content-type')?.includes('text/html'))return null;return await res.blob();}catch{return null;}};
+ if(sharedMural){const blob=await remote();if(blob)return blob;}
+ try{const blob=await readLocal(name);if(blob)return blob;}catch{}
+ return sharedMural?null:remote();
+}
 const sourceNames={'1001055392.jpg':0,'1001055391.jpg':1,'1001055387.jpg':2};
 const crops=[[.024,.125,.975,.414],[.17,.22,.82,.49],[.082,.235,.91,.43]];
 async function muralBlob(file,index){if(!(file.name in sourceNames))return file;const bmp=await createImageBitmap(file),canvas=document.createElement('canvas');canvas.width=1280;canvas.height=640;const [x,y,w,h]=crops[index];canvas.getContext('2d').drawImage(bmp,x*bmp.width,y*bmp.height,w*bmp.width,h*bmp.height,0,0,1280,640);bmp.close();return new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.88));}
-async function applyMural(scene,blob,index){const mesh=scene.getObjectByName('CarMural_'+index);if(!mesh||!blob)return;const url=URL.createObjectURL(blob);try{const tex=await new T.TextureLoader().loadAsync(url);tex.colorSpace=T.SRGBColorSpace;const mat=mesh.material;const old=mat.map;mat.map=tex;mat.emissiveMap=tex;mat.needsUpdate=true;old?.dispose();}finally{URL.revokeObjectURL(url);}}
+async function applyMural(scene,blob,index){const mesh=scene.getObjectByName('CarMural_'+index);if(!mesh||!blob)return;const url=URL.createObjectURL(blob);try{const tex=await new T.TextureLoader().loadAsync(url);tex.colorSpace=T.SRGBColorSpace;const mat=mesh.material;const old=mat.map;mat.map=tex;mat.emissiveMap=tex;mat.needsUpdate=true;old?.dispose();scene.dispatchEvent({type:'workshop-mural-changed',index});}finally{URL.revokeObjectURL(url);}}
 export async function loadWorkshopAssets(scene,onDirty=()=>{}){await Promise.allSettled(names.map(async(name,i)=>{const blob=await getAsset(name);if(!blob)return;if(i===3)driverBytes=await blob.arrayBuffer();else await applyMural(scene,blob,i);onDirty();}));}
 // The supplied model uses the retired specular/glossiness extension. Three r169
 // otherwise ignores its diffuse map and renders a grey silhouette.
