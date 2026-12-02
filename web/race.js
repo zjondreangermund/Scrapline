@@ -1,3 +1,4 @@
+import {isRacerResource} from './racerResources.js';
 import {advanceWarmup,warmupShift} from './staging.js';
 import {tuningSetup,tuningKey} from './raceTuning.js';
 import {renderTimeSlip} from './raceStats.js';
@@ -299,7 +300,7 @@ export class DragRace {
       const m2=materials.map(m=>{
         if(!m)return m;
         const cloned=m.clone();
-        if(cloned.color && /bodypaint|carpaint|metal|paint/i.test(m.name||""))
+        if(!isRacerResource(obj)&&cloned.color && /bodypaint|carpaint|metal|paint/i.test(m.name||""))
           cloned.color.set("#b82036");
         return cloned;
       });
