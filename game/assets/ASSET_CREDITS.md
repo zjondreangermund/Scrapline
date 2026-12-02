@@ -105,3 +105,35 @@ Source: https://freesound.org/people/Henaway/sounds/127980/
 Licence: https://creativecommons.org/publicdomain/zero/1.0/
 The public preview is bundled unchanged as a listening reference only. The source
 identifies a Ford 460 V8, not a Raptor. It is not used for race audio.
+
+## Uploaded vehicles: first half
+
+### Mercedes-Benz G63 AMG
+
+Author: Black Snow (https://sketchfab.com/BlackSnow02)
+Source: https://sketchfab.com/3d-models/mersedes-benz-g63-amg-e5e2a1d2238048a1a494b3df983c16bb
+Licence: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Changes: mobile geometry/texture optimisation, wheel separation and axis alignment, paint tagging and gzip packaging.
+
+### 2018 Mercedes-Benz A45 AMG
+
+Author: Lexyc16 (https://sketchfab.com/Lexyc16)
+Source: https://sketchfab.com/3d-models/mercedes-benz-a45-amg-2018-9482f251f9c34a6e91d7777db5934cfc
+Licence: CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)
+Changes: mobile geometry/texture optimisation, wheel separation and axis alignment, paint tagging and gzip packaging.
+
+### 2011 BMW Z4 sDrive35is
+
+Author: OUTPISTON (https://sketchfab.com/outpiston)
+Source: https://sketchfab.com/3d-models/2011-bmw-z4-sdrive35is-3113f72643e84c75bbe07c14a507a957
+Licence: CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)
+Changes: mobile geometry/texture optimisation, wheel separation and axis alignment, paint tagging and gzip packaging.
+
+### 2006 Ford Focus ST
+
+Author: Ddiaz Design (https://sketchfab.com/ddiaz-design)
+Source: https://sketchfab.com/3d-models/2006-ford-focus-st-a6fd998a789c473da6c5736ad62bae8f
+Licence: CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)
+Changes: mobile geometry/texture optimisation, wheel separation and axis alignment, paint tagging and gzip packaging.
+
+Generated engine-layout audio; exact factory recordings are not claimed. Non-commercial and share-alike restrictions above remain applicable.

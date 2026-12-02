@@ -1,0 +1,67 @@
+[
+  {
+    "id": "mercedes-g63-amg",
+    "input": "../car-inputs/mersedes-benz_g63_amg.glb",
+    "length": 4.873,
+    "meta": {
+      "author": "Black Snow (https://sketchfab.com/BlackSnow02)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/mersedes-benz-g63-amg-e5e2a1d2238048a1a494b3df983c16bb",
+      "nonCommercial": false,
+      "shareAlike": false
+    },
+    "tyre": "Scene_-_Root",
+    "rim": "wheel|rim|phong14|phong17",
+    "wheelObjects": "AMG_wheels|^_wheel_|Scene_-_Root",
+    "paint": "^bodypaint"
+  },
+  {
+    "id": "mercedes-a45-2018",
+    "input": "../car-inputs/mercedes-benz_a45_amg_2018.glb",
+    "length": 4.367,
+    "meta": {
+      "author": "Lexyc16 (https://sketchfab.com/Lexyc16)",
+      "license": "CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)",
+      "source": "https://sketchfab.com/3d-models/mercedes-benz-a45-amg-2018-9482f251f9c34a6e91d7777db5934cfc",
+      "nonCommercial": true,
+      "shareAlike": false
+    },
+    "tyre": "^rubber",
+    "rim": "wheel|rim|phong14|phong17",
+    "wheelObjects": "^Object_(2[6-9]|31)$",
+    "paint": "^main_color$",
+    "reverse": true
+  },
+  {
+    "id": "bmw-z4-35is",
+    "input": "../car-inputs/2011_bmw_z4_sdrive35is.glb",
+    "length": 4.239,
+    "meta": {
+      "author": "OUTPISTON (https://sketchfab.com/outpiston)",
+      "license": "CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)",
+      "source": "https://sketchfab.com/3d-models/2011-bmw-z4-sdrive35is-3113f72643e84c75bbe07c14a507a957",
+      "nonCommercial": true,
+      "shareAlike": true
+    },
+    "tyre": "^tire$",
+    "rim": "wheel|rim|phong14|phong17",
+    "wheelObjects": "wheel_wheel_tire",
+    "paint": "^body$"
+  },
+  {
+    "id": "ford-focus-st-2006",
+    "input": "../car-inputs/2006_ford_focus_st.glb",
+    "length": 4.362,
+    "meta": {
+      "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+      "license": "CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)",
+      "source": "https://sketchfab.com/3d-models/2006-ford-focus-st-a6fd998a789c473da6c5736ad62bae8f",
+      "nonCommercial": true,
+      "shareAlike": true
+    },
+    "tyre": "phong15",
+    "rim": "wheel|rim|phong14|phong17",
+    "wheelObjects": "M_Tire|M_Rim|M_BrakeDisc",
+    "paint": "^Paint$"
+  }
+]
