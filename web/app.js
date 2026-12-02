@@ -1,5 +1,5 @@
 import {loadWorkshopAssets,bindAssetUpload,installDetailedRacer} from './workshopAssets.js';
-import {bindWorkshopTouch} from './workshopTouch.js';
+import {bindWorkshopTouch,createEngineHighlights} from './workshopTouch.js';
 import {createGarageLab} from './garageLab.js';
 import {addGarageMurals} from './garageMurals.js';
 import {serviceSetup,serviceCondition,recordService} from './workshopService.js';
@@ -63,7 +63,7 @@ const loader = new GLTFLoader();
 let renderer, scene, camera, controls, currentCar = null, bonnet = null, race = null, friends = null;
 let workshopFrame=null,resizeViewport=()=>{};
 let garageObjects = [];
-let garageLab=null,garageService=serviceSetup({});
+let garageLab=null,garageService=serviceSetup({});const engineHighlights=createEngineHighlights();
 const mobileDevice=matchMedia("(pointer:coarse)").matches;
 let qualityMode=localStorage.getItem('scrapline-render-quality')||'auto',adaptiveScale=mobileDevice?1:1.25;
 let resolutionScale=renderScale(qualityMode,devicePixelRatio||1,false,adaptiveScale,mobileDevice);
@@ -144,7 +144,7 @@ function init() {
   garageLab=createGarageLab({doc:document,scene,getCar:()=>currentCar,getBuild:()=>({mods:engineMods,tuning}),getRace:()=>race,canWork:()=>race?.phase==='garage'&&!friends?.session?.room&&!friends?.connecting&&!friends?.spectator?.busy,getService:()=>garageService,setService:value=>{garageService=serviceSetup(value);savePrefs();},onDirty:()=>{garageDirty=true;},focus:focusLab,notice:message,onTransfer:()=>{if(engineBayStatus(currentCar).installed&&!engineBayStatus(currentCar).transferring)closeBonnet();syncEngine();workshop?.sync();}});
   if(globalThis.Colyseus?.Client)friends=new FriendRaces(race,{getPresence:()=>({car:currentCar?.userData.vehicleId||'golf-mk1',busy:race.phase!=='garage'}),getSelection:async()=>{if(!currentCar)throw Error('Wait for your car to load.');if(currentCar.userData.engineRemoved)throw Error('Install the engine before entering a race.');garageLab?.close();closeBonnet();return {liveryId:await studio.shareForRace(),car:currentCar.userData.vehicleId||'golf-mk1',paint:paintColor,wheelDark,rimStyle:rimStyle,bonnetStyle:hoodChoice,interiorStyle:trimChoice,modular,engineMods,tuning,fourLights,gearbox:currentCar.userData.gearbox||'factory'};},loadCar:loadFriendCar,disposeCar});
   else $('friend-open').addEventListener('click',()=>message('Friend racing could not load. Refresh to try again.'));
-  bindWorkshopTouch({canvas:renderer.domElement,getCar:()=>currentCar,getCamera:()=>camera,getBonnet:()=>bonnet,isOpen:()=>bonnetOpen,enabled:()=>race?.phase==='garage'&&!document.body.classList.contains('airbrush-open')&&!friends?.session?.room&&!engineBayStatus(currentCar).transferring,openEditor:()=>{if(!document.body.classList.contains('editor-open'))studioToggle.click();},selectCategory:id=>{workshop.select(id);workshop.thumbnails();},showField:field=>workshop.showField(field),toggleBonnet:()=>bonnetBtn.click(),onEngineAction:()=>{$('engine-install-toggle').click();},isInstalled:()=>engineBayStatus(currentCar).installed});
+  bindWorkshopTouch({canvas:renderer.domElement,getCar:()=>currentCar,getCamera:()=>camera,getBonnet:()=>bonnet,isOpen:()=>bonnetOpen,enabled:()=>race?.phase==='garage'&&garageLab?.mode!=='dyno'&&!document.body.classList.contains('airbrush-open')&&!friends?.session?.room&&!engineBayStatus(currentCar).transferring,openEditor:()=>{if(!document.body.classList.contains('editor-open'))studioToggle.click();},selectCategory:id=>{workshop.select(id);workshop.thumbnails();},showField:field=>workshop.showField(field),toggleBonnet:()=>bonnetBtn.click(),onEngineAction:()=>{$('engine-install-toggle').click();},isInstalled:()=>engineBayStatus(currentCar).installed});
   $('warmup-ready').addEventListener('click',()=>race.readyToRace());
   const resize = () => {
     if (!renderer) return;
@@ -182,6 +182,7 @@ function init() {
     if(document.hidden)return;
     if (race) race.tick(dt);
     if(race?.phase==='garage')garageLab?.tick(dt);
+    const showEngine=race?.phase==='garage'&&document.body.classList.contains('editor-open')&&!document.body.classList.contains('airbrush-open')&&!engineBayStatus(currentCar).transferring&&garageLab?.mode!=='dyno'&&(bonnetOpen||garageLab?.mode==='stand');if(engineHighlights.update(showEngine?currentCar?.getObjectByName('EngineAssembly'):null))garageDirty=true;
     if(!race || race.phase==="garage") controls.update(dt);
     const racing=race?.phase!=='garage';
     if(racing!==wasRacing){garageDirty=true;wasRacing=racing;frameCost=0;qualityFrames=0;qualityStarted=now;}
@@ -231,7 +232,7 @@ function loadPrefs() {
 }
 function hasCabin(model){let found=false;model.traverse(o=>{if(/seat|interior|dashboard/i.test(o.name))found=true;});return found;}
 async function setModel(model,title,custom) {
-  garageLab?.close(false);garageDirty=true;
+  engineHighlights.clear();garageLab?.close(false);garageDirty=true;
   if(race&&race.phase!=="garage")race.exit();
   for(const old of [race?.player,race?.aiCar])if(old){old.removeFromParent();old.traverse(o=>{if(o.isMesh){for(const m of Array.isArray(o.material)?o.material:[o.material])m?.dispose();}});}
   if(race){race.player=null;race.aiCar=null;}
@@ -312,6 +313,7 @@ function setupParts() {
   wheelsBtn.disabled=wheelMaterials.length===0;
 }
 function applyCustomization() {
+  engineHighlights.clear();
   if(garageLab?.mode==='dyno')garageLab.close();else garageLab?.stopTest();
   garageDirty=true;
   const c=new THREE.Color(paintColor);
@@ -521,7 +523,7 @@ function renderPartThumbnail(model,fit=true){
 workshop=createWorkshop(document,{focus:view=>{if(camera)focusView(view);},onCategory:id=>{if(id!=='engine')garageLab?.close();},renderRim:rimThumbnail,renderPart:(field,id)=>renderPartThumbnail(enginePartPreview(field,id,currentCar?.userData.vehicleId,engineMods))});
 document.querySelector('.workshop-tools').append($('stock-reset'));
 document.getElementById('workshop-tabs').addEventListener('click',()=>workshop.thumbnails());
-function closeEditor(){garageLab?.close(race?.phase==='garage');closeBonnet();document.body.classList.remove("editor-open");studioToggle.setAttribute("aria-expanded","false");if(workshopFrame&&camera){camera.zoom=workshopFrame.zoom;camera.updateProjectionMatrix();}workshopFrame=null;resizeViewport();garageDirty=true;}
+function closeEditor(){engineHighlights.clear();garageLab?.close(race?.phase==='garage');closeBonnet();document.body.classList.remove("editor-open");studioToggle.setAttribute("aria-expanded","false");if(workshopFrame&&camera){camera.zoom=workshopFrame.zoom;camera.updateProjectionMatrix();}workshopFrame=null;resizeViewport();garageDirty=true;}
 studioToggle.addEventListener("click",()=>{
   if(document.body.classList.contains("editor-open")){closeEditor();return;}
   beginWorkshopCamera();document.body.classList.add("editor-open");studioToggle.setAttribute("aria-expanded","true");resizeViewport();garageDirty=true;workshop.sync();workshop.thumbnails();
