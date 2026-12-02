@@ -7,7 +7,7 @@ import {JSDOM} from 'jsdom';
 import {applyEngineModel,setEngineInstalled,openEngineStand,closeEngineStand,engineStandMotor,animateEngineStand,setEngineCutaway} from '../web/engineModels.js';
 import {buildDyno} from '../web/workshopEquipment.js';
 import {dynoSweep} from '../web/workshopDyno.js';
-import {serviceSetup,serviceHealth,serviceCondition,recordService,repairService,serviceCost,serviceDriveFactor} from '../web/workshopService.js';
+import {serviceSetup,serviceHealth,partHealth,serviceCondition,recordService,repairService,serviceCost,serviceDriveFactor} from '../web/workshopService.js';
 import {drawDynoGraph} from '../web/garageLab.js';
 import {vehicleProfile} from '../web/vehicles.js';
 import {rigWheels,groundVehicle} from '../web/carDetails.js';
@@ -36,5 +36,6 @@ for(const id of ['engine-stand-view','dyno-view','installed-engine-test','engine
 let s=serviceSetup({});assert.equal(s.credits,500);assert.equal(serviceHealth(s,{}),100);assert.equal(serviceDriveFactor({}),1);assert.equal(serviceDriveFactor(serviceCondition(s,{})),1);
 s=recordService(s,{},{engineHealth:95,launchKind:'spin',stats:{shifts:[{quality:'late'}]},tyreHeat:60},{completed:true,driven:true});assert.equal(s.credits,575);assert.equal(serviceHealth(s,{}),95);assert.equal(serviceHealth(s,{swap:'vw-32vr6'}),100);assert.ok(s.clutch<100&&s.gearbox<100&&s.tyres<100);assert.ok(serviceDriveFactor(serviceCondition(s,{}))<1);
 const cost=serviceCost(s,{},'engine');const fixed=repairService(s,{},'engine');assert.equal(fixed.credits,s.credits-cost);assert.equal(serviceHealth(fixed,{}),100);assert.equal(repairService({...s,credits:0},{},'engine'),null);
-assert.deepEqual(serviceSetup(JSON.parse(JSON.stringify(s))),s);dom.window.close();
+assert.deepEqual(serviceSetup(JSON.parse(JSON.stringify(s))),s);
+let hot=recordService(serviceSetup({}),{swap:'vw-20t'},{engineHealth:80,enginePeakHeat:120,engineAbuseTime:0,serviceTurbocharged:true});assert.equal(partHealth(hot,{swap:'vw-20t'},'cooling'),80);assert.equal(partHealth(hot,{swap:'vw-20t'},'gasket'),80);assert.equal(partHealth(hot,{swap:'vw-20t'},'induction'),80);assert.equal(partHealth(hot,{swap:'vw-20t'},'internals'),100);hot=repairService(hot,{swap:'vw-20t'},'cooling');assert.equal(partHealth(hot,{swap:'vw-20t'},'cooling'),100);assert.equal(serviceHealth(hot,{swap:'vw-20t'}),80);dom.window.close();
 console.log('WORKSHOP_LAB_OK original engine on stand, exclusive reinstall, wheel-aligned dyno, actual physics comparison, saved solo wear and repair costs');
