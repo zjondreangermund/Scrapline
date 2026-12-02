@@ -6,8 +6,7 @@ on:
     paths:
       - 'web/**'
       - 'multiplayer/**'
-      - 'tests/friend_*.mjs'
-      - 'tests/livery*.mjs'
+      - 'tests/**'
       - 'server.mjs'
       - 'package.json'
       - 'package-lock.json'
@@ -26,8 +25,7 @@ on:
     paths:
       - 'web/**'
       - 'multiplayer/**'
-      - 'tests/friend_*.mjs'
-      - 'tests/livery*.mjs'
+      - 'tests/**'
       - 'server.mjs'
       - 'package.json'
       - 'package-lock.json'
