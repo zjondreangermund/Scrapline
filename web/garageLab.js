@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {openEngineStand,closeEngineStand,animateEngineStand,animateInstalledEngine,setEngineCutaway,engineStandMotor,engineBayStatus} from './engineModels.js';
+import {openEngineStand,closeEngineStand,animateEngineStand,animateInstalledEngine,setEngineCutaway,engineStandMotor,engineBayStatus,beginEngineTransfer,stepEngineTransfer,finishEngineTransfer,inspectEnginePart} from './engineModels.js';
 import {buildDyno} from './workshopEquipment.js';
 import {dynoSweep} from './workshopDyno.js';
 import {SERVICE_PARTS,serviceSetup,serviceCondition,partHealth,serviceCost,repairService,recordService} from './workshopService.js';
@@ -28,24 +28,24 @@ export function drawDynoGraph(svg,current,previous){
  element('text',{x:30,y:10,fill:'#e8ad58','font-size':9}).textContent=maxPower.toFixed(1)+' kW';
  element('text',{x:302,y:10,fill:'#61c3d8','font-size':9,'text-anchor':'end'}).textContent=maxTorque.toFixed(1)+' Nm';
 }
-export function createGarageLab({doc,scene,getCar,getBuild,getRace,canWork,getService,setService,onDirty,focus,notice}){
+export function createGarageLab({doc,scene,getCar,getBuild,getRace,canWork,getService,setService,onDirty,focus,notice,onTransfer=()=>{}}){
  const $=id=>doc.getElementById(id);let mode=null,stand=null,dyno=null,test=null,viewCar=null;
  const history=new Map();
  const profile=()=>{const car=getCar(),build=getBuild();return vehicleProfile(car.userData.vehicleId||'golf-mk1',build.mods);};
  function sync(){
-  const car=getCar(),bay=engineBayStatus(car),s=serviceSetup(getService()),build=getBuild();
-  $('engine-stand-view').disabled=!car||!bay.supported||bay.installed;
-  $('dyno-view').disabled=!car||!!car.userData.engineRemoved;$('installed-engine-test').disabled=!car||!!car.userData.engineRemoved;const motor=engineStandMotor(car);$('engine-cutaway').hidden=mode!=='stand'||!motor||motor.userData.layout==='authored-stock';$('engine-cutaway').textContent=motor?.userData.cutaway?'CLOSE INTERNALS':'INSPECT INTERNALS';
+  const car=getCar(),bay=engineBayStatus(car),s=serviceSetup(getService()),build=getBuild(),busy=bay.transferring;
+  $('engine-stand-view').disabled=!car||!bay.supported||bay.installed||busy;
+  $('dyno-view').disabled=!car||!!car.userData.engineRemoved||busy;$('installed-engine-test').disabled=!car||!!car.userData.engineRemoved;const motor=engineStandMotor(car);$('engine-cutaway').hidden=mode!=='stand'||!motor||motor.userData.layout==='authored-stock';$('engine-cutaway').textContent=motor?.userData.cutaway?'CLOSE INTERNALS':'INSPECT INTERNALS';$('engine-isolate-label').hidden=mode!=='stand'||!motor?.userData.cutaway;$('engine-isolate').value=motor?.userData.inspectedPart||'';
   $('workshop-lab').hidden=!mode;
-  $('workshop-test-start').disabled=!mode||!!test;
+  $('workshop-test-start').disabled=!mode||!!test||busy;
   $('workshop-test-stop').disabled=!test;
   $('workshop-rev').disabled=!test||mode==='dyno';
-  $('workshop-lab-label').textContent=mode==='stand'?'ENGINE STAND · TEST BENCH':mode==='installed'?'INSTALLED ENGINE · IGNITION TEST':'CHASSIS DYNO · REFERENCE SIMULATION';
+  $('workshop-lab-label').textContent=mode==='transfer'?'ENGINE HOIST · TRANSFER IN PROGRESS':mode==='stand'?'ENGINE STAND · TEST BENCH':mode==='installed'?'INSTALLED ENGINE · IGNITION TEST':'CHASSIS DYNO · REFERENCE SIMULATION';
   $('workshop-service-credits').textContent=s.credits.toLocaleString()+' service credits';
   for(const [id,p] of Object.entries(SERVICE_PARTS)){
    const health=partHealth(s,build.mods,id),cost=serviceCost(s,build.mods,id),button=$('service-'+id);
    button.textContent=p.label+' · '+Math.round(health)+'% · '+cost+' cr';
-   button.disabled=!car||!!test||cost===0||cost>s.credits;
+   button.disabled=!car||!!test||busy||cost===0||cost>s.credits;
   }
  }
  function stopTest(){
@@ -58,7 +58,7 @@ export function createGarageLab({doc,scene,getCar,getBuild,getRace,canWork,getSe
  }
  function close(resetCamera=true){
   stopTest();
-  if(viewCar)closeEngineStand(viewCar);
+  if(viewCar){const transferring=engineBayStatus(viewCar).transferring;if(transferring)finishEngineTransfer(viewCar);closeEngineStand(viewCar);if(transferring)onTransfer();}
   if(dyno){dyno.car.position.copy(dyno.restPosition);disposeEquipment(dyno.root);dyno=null;}
   const wasOpen=!!mode;mode=null;stand=null;viewCar=null;
   if(wasOpen&&resetCamera)focus(null);
@@ -66,6 +66,13 @@ export function createGarageLab({doc,scene,getCar,getBuild,getRace,canWork,getSe
  }
  function permitted(){
   if(!getCar()||!canWork()){notice('Finish or leave the current race before workshop testing.');return false;}return true;
+ }
+ function transfer(install){
+  if(!permitted()||engineBayStatus(getCar()).transferring)return false;
+  stopTest();if(mode==='dyno'||mode==='installed')close(false);
+  const car=getCar();stand=beginEngineTransfer(car,install,getBuild().mods);if(!stand)return false;
+  viewCar=car;mode='transfer';$('dyno-results').hidden=true;$('workshop-live').textContent='Attaching lifting slings';
+  focus(car);sync();onTransfer();onDirty();return true;
  }
  function showStand(){
   if(!permitted()||!getCar().userData.engineRemoved)return false;
@@ -84,7 +91,7 @@ export function createGarageLab({doc,scene,getCar,getBuild,getRace,canWork,getSe
   $('dyno-results').hidden=true;$('workshop-live').textContent='Ready · run a full simulated sweep';focus(car);sync();onDirty();return true;
  }
  function start(){
-  if(!mode||test||!permitted()||viewCar!==getCar())return;
+  if(!mode||mode==='transfer'||test||!permitted()||viewCar!==getCar())return;
   const car=getCar(),build=getBuild(),p=profile(),condition=serviceCondition(getService(),build.mods,car.userData.vehicleId);
   const vehicle=newVehicle(enginePower(p,build.mods),p.drivetrain,build.tuning);Object.assign(vehicle,condition);
   if(mode==='stand')setEngineCutaway(car,false);
@@ -108,6 +115,7 @@ export function createGarageLab({doc,scene,getCar,getBuild,getRace,canWork,getSe
   history.set(key,result);$('dyno-results').hidden=false;
  }
  function tick(dt){
+  if(mode==='transfer'&&viewCar){const result=stepEngineTransfer(viewCar,dt);if(result){$('workshop-live').textContent=result.stage+' · '+Math.round(result.progress*100)+'%';onDirty();if(result.done){if(result.installed){mode=null;stand=null;viewCar=null;focus(getCar());}else{mode='stand';focus(stand);$('workshop-live').textContent='Engine on stand · ready to rebuild';}sync();onTransfer();}}return true;}
   if(!test)return false;
   if(!canWork()||test.car!==getCar()){close(false);return true;}
   dt=clamp(dt,0,.05);test.elapsed+=dt;const v=test.vehicle;
@@ -126,7 +134,8 @@ export function createGarageLab({doc,scene,getCar,getBuild,getRace,canWork,getSe
   onDirty();return true;
  }
  $('engine-stand-view').onclick=showStand;$('dyno-view').onclick=showDyno;$('installed-engine-test').onclick=showInstalled;$('engine-cutaway').onclick=()=>{if(!permitted()||mode!=='stand')return;stopTest();const motor=engineStandMotor(getCar());if(setEngineCutaway(getCar(),!motor?.userData.cutaway)){sync();onDirty();}};
+ $('engine-isolate').onchange=()=>{if(mode!=='stand'||!permitted())return;stopTest();inspectEnginePart(getCar(),$('engine-isolate').value);sync();onDirty();};
  $('workshop-lab-close').onclick=()=>close();$('workshop-test-start').onclick=start;$('workshop-test-stop').onclick=stopTest;
- for(const id of Object.keys(SERVICE_PARTS))$('service-'+id).onclick=()=>{if(!permitted()||test)return;const next=repairService(getService(),getBuild().mods,id);if(next){setService(next);notice('Service completed.');sync();}};
- return {sync,showStand,showDyno,showInstalled,stopTest,close,tick,get focusObject(){return mode==='stand'?stand:mode==='dyno'||mode==='installed'?viewCar:null;},get mode(){return mode;}};
+ for(const id of Object.keys(SERVICE_PARTS))$('service-'+id).onclick=()=>{if(!permitted()||test||engineBayStatus(getCar()).transferring)return;const next=repairService(getService(),getBuild().mods,id);if(next){setService(next);notice('Service completed.');sync();}};
+ return {sync,transfer,showStand,showDyno,showInstalled,stopTest,close,tick,get focusObject(){return mode==='stand'?stand:mode==='transfer'?viewCar:mode==='dyno'||mode==='installed'?viewCar:null;},get mode(){return mode;}};
 }
