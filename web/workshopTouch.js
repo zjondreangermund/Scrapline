@@ -9,13 +9,13 @@ const parts=[
  ['gasket',/gasket/i,'Head gasket','Seals combustion chambers, coolant and oil passages.'],
  ['oilpump',/oil.?pump/i,'Oil pump','Circulates pressurized lubricant through the engine.'],
  ['timing',/timing|sprocket|drivebelt/i,'Timing drive','Synchronizes crankshaft and camshaft motion.'],
- ['intake',/intake|airbox|filter|turbo|compressor/i,'Intake / induction','Supplies air to the engine; upgraded parts can change power delivery.'],
+ ['intake',/intake|airbox|filter|turbo|compressor|throttlebody/i,'Intake / induction','Supplies air to the engine; upgraded parts can change power delivery.'],
  ['exhaust',/exhaust|header|manifold/i,'Exhaust','Routes exhaust gases away from the cylinders.'],
  ['fuel',/fuel|injector/i,'Fuel system','Supplies and meters fuel to the engine.'],
  ['cooling',/radiator|coolant|cooler/i,'Cooling system','Removes heat to maintain engine temperature.'],
  ['flywheel',/flywheel|clutch/i,'Clutch / flywheel','Transfers torque to the drivetrain and stores rotational energy.'],
  ['ecu',/ecu/i,'Engine control unit','Controls the engine’s fuel and ignition calibration.'],
- ['internals',/block|cylinderhead|valvecover/i,'Engine assembly','Houses and protects the rotating assembly and valve train.']
+ ['internals',/block|cylinderhead|valvecover|headbolt|sumpflange|sumpbolt|oilfillercap/i,'Engine assembly','Houses and protects the rotating assembly and valve train.']
 ];
 export function classifyEnginePart(node,root){
  for(let o=node;o&&o!==root;o=o.parent){
@@ -57,4 +57,18 @@ export function bindWorkshopTouch({canvas,getCar,getCamera,getBonnet,isOpen,enab
   }
  });
  return {close};
+}
+
+// Only recognized upgrade components are accented; no whole-car glow.
+// Cache originals and restore when leaving the workshop.
+export function createEngineHighlights(){
+ let current=null,records=[];
+ function clear(){for(const {mesh,original,highlight} of records){if(mesh.material===highlight)mesh.material=original;highlight.dispose();}records=[];current=null;}
+ function update(motor){
+  if(motor===current)return false;clear();if(!motor||motor.userData.layout==='authored-stock')return true;
+  current=motor;motor.traverse(mesh=>{if(!mesh.isMesh||!classifyEnginePart(mesh,motor)||Array.isArray(mesh.material)||!mesh.material?.emissive)return;
+   const original=mesh.material,highlight=original.clone();highlight.emissive.set('#d1ac64');highlight.emissiveIntensity=.12;mesh.material=highlight;records.push({mesh,original,highlight});
+  });return true;
+ }
+ return {update,clear};
 }
