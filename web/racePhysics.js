@@ -1,3 +1,4 @@
+import {newEngineCondition,advanceEngineCondition,engineConditionFactor} from './engineCondition.js';
 import {beginGripAttempt,launchGrip} from './differentialGrip.js';
 import {tuningAxis,tuningSetup,tunedDrivetrain,deliveryFactor} from './raceTuning.js';
 import {newRaceStats,observeRaceStep} from './raceStats.js';
@@ -20,14 +21,14 @@ export function engineRpm(speed, gear, throttle=1,config) {
 }
 export function newVehicle(power=1,tune,setup,distance=QUARTER_MILE) {
   const config=tunedDrivetrain(tuneVehicle(tune),setup);
-  return {power,tune:config,setup:tuningSetup(setup),stats:newRaceStats(distance),speed:0,distance:0,gear:1,rpm:config.idle,spinLeft:0,
+  return {...newEngineCondition(),power,tune:config,setup:tuningSetup(setup),stats:newRaceStats(distance),speed:0,distance:0,gear:1,rpm:config.idle,spinLeft:0,
     shiftPenalty:0,shiftBoost:0,launchBoost:0,started:false,launchKind:"",shiftQuality:""};
 }
 export function advanceFreeRev(v,dt,throttle){
   const t=tuneVehicle(v.tune),range=t.limiter-t.idle;
   const target=t.idle+clamp(throttle,0,1)*range;
   const rate=(target>v.rpm?4200:3500)*(range-300)/6100;
-  v.rpm+=clamp(target-v.rpm,-rate*dt,rate*dt);return v.rpm;
+  v.rpm+=clamp(target-v.rpm,-rate*dt,rate*dt);advanceEngineCondition(v,dt,throttle);return v.rpm;
 }
 export function pedalThrottle(raw,staging,profile){
   raw=clamp(raw,0,1);const t=tuneVehicle(profile.drivetrain);
@@ -79,11 +80,12 @@ export function advanceVehicle(v, dt, throttle, auto=false) {
   const t=tuneVehicle(v.tune),kmh=v.speed*3.6;
   v.rpm=engineRpm(v.speed,v.gear,throttle,t);
   if(auto && v.rpm>=t.shiftAt && v.gear<t.gears.length-1)shift(v,false);
+  advanceEngineCondition(v,dt,throttle);
   const highRpmPenalty=v.rpm>t.limiter-600?clamp(1-(v.rpm-(t.limiter-600))/1600,.35,1):1;
   const powerCurve=clamp(1-.43*(kmh/225),.48,1);
   // Preserve the original seven ratios; extend drive taper for 8–10 speed cars.
   const gearDrive=[0,1.12,1.02,.96,.89,.83,.79,.75][v.gear]??Math.max(.55,.75-.04*(v.gear-7));
-  let acceleration=7.0*v.power*deliveryFactor(v)*powerCurve*gearDrive*highRpmPenalty*clamp(throttle,0,1);
+  let acceleration=7.0*v.power*engineConditionFactor(v)*deliveryFactor(v)*powerCurve*gearDrive*highRpmPenalty*clamp(throttle,0,1);
   // The rev limiter must constrain road speed in the selected gear.
   const coupledRpm=t.idle+(kmh/t.gears[v.gear])*(t.rpmAtTop-t.idle);
   // Taper only at the actual limiter, not inside the green shift band.
