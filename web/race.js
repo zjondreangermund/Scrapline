@@ -1,3 +1,4 @@
+import {readPreference,writePreference,raceView,restoreGarageView,RACE_VIEW_KEY} from './playerPreferences.js';
 import {engineBlown,engineFailureMessage} from './engineFailure.js';
 import {EngineFailureFx} from './engineFailureFx.js';
 import {isRacerResource} from './racerResources.js';
@@ -53,13 +54,14 @@ export class DragRace {
     this.cameraHeight=1.7;
     this.cameraYaw=.14;
     this.cameraPitch=0;
+    const view=raceView(readPreference(RACE_VIEW_KEY));Object.assign(this,{cameraMode:view.mode,cameraDistance:view.distance,cameraHeight:view.height,cameraYaw:view.yaw,cameraPitch:view.pitch,cameraLocked:view.locked});this.audio.muted=view.muted;this.atmosphere.mode=view.light;
     this.contacts=new Map();
     this.engineFailureFX=[new EngineFailureFx(scene),new EngineFailureFx(scene)];
     this.smoke=[];
     this.clock=new RaceClock();
     this.best=this.getBest();
     this.bindUI();
-    this.renderBest();
+    this.syncViewSettings();this.renderBest();
   }
   object(geometry,material,x,y,z) {
     const obj=new THREE.Mesh(geometry,material);
@@ -142,9 +144,10 @@ export class DragRace {
     const chooseDistance=value=>{
       if(!distanceChoice)return;
       distanceChoice.value=String(value);
-      quarter?.setAttribute('aria-pressed',String(value===QUARTER_MILE));
-      long?.setAttribute('aria-pressed',String(value===LONG_RACE));
+      quarter?.setAttribute?.('aria-pressed',String(value===QUARTER_MILE));
+      long?.setAttribute?.('aria-pressed',String(value===LONG_RACE));this.saveViewSettings();
     };
+    if(distanceChoice){const saved=raceView(readPreference(RACE_VIEW_KEY));distanceChoice.value=String(saved.distanceChoice);quarter?.setAttribute?.('aria-pressed',String(saved.distanceChoice===QUARTER_MILE));long?.setAttribute?.('aria-pressed',String(saved.distanceChoice===LONG_RACE));}
     quarter?.addEventListener('click',()=>chooseDistance(QUARTER_MILE));
     long?.addEventListener('click',()=>chooseDistance(LONG_RACE));
     this.ui.raceBtn.addEventListener("click",()=>this.enter());
@@ -154,20 +157,20 @@ export class DragRace {
       if(this.cameraLocked)return;
       const modes=["drone","chase","hood"];
       this.cameraMode=modes[(modes.indexOf(this.cameraMode)+1)%modes.length];
-      this.ui.camera.textContent="CAMERA: "+this.cameraMode.toUpperCase()+" ↻";
+      this.ui.camera.textContent="CAMERA: "+this.cameraMode.toUpperCase()+" ↻";this.saveViewSettings();
     });
-    this.ui.cameraLock.addEventListener("click",()=>{this.cameraLocked=!this.cameraLocked;this.contacts.clear();document.body.classList.toggle("camera-locked",this.cameraLocked);this.ui.cameraLock.textContent=this.cameraLocked?"UNLOCK CAMERA ↻":"LOCK CAMERA";this.ui.cameraLock.setAttribute?.("aria-pressed",String(this.cameraLocked));});
-    this.ui.zoom.addEventListener("input",e=>{if(!this.cameraLocked)this.cameraDistance=Number(e.target.value)});
-    this.ui.height.addEventListener("input",e=>{if(!this.cameraLocked)this.cameraHeight=Number(e.target.value)});
+    this.ui.cameraLock.addEventListener("click",()=>{this.cameraLocked=!this.cameraLocked;this.contacts.clear();document.body.classList.toggle("camera-locked",this.cameraLocked);this.ui.cameraLock.textContent=this.cameraLocked?"UNLOCK CAMERA ↻":"LOCK CAMERA";this.ui.cameraLock.setAttribute?.("aria-pressed",String(this.cameraLocked));this.saveViewSettings();});
+    this.ui.zoom.addEventListener("input",e=>{if(!this.cameraLocked){this.cameraDistance=Number(e.target.value);this.saveViewSettings();}});
+    this.ui.height.addEventListener("input",e=>{if(!this.cameraLocked){this.cameraHeight=Number(e.target.value);this.saveViewSettings();}});
     this.ui.mute.addEventListener("click",()=>{
       this.audio.muted=!this.audio.muted;
       if(this.audio.muted){this.audio.stop();this.rivalAudio?.stop();}else this.audio.unlock();
       if(this.rivalAudio)this.rivalAudio.muted=this.audio.muted;
-      this.ui.mute.textContent=this.audio.muted?"SOUND OFF":"SOUND ON";
+      this.ui.mute.textContent=this.audio.muted?"SOUND OFF":"SOUND ON";this.saveViewSettings();
     });
     document.getElementById('lighting-mode')?.addEventListener('click',()=>{
       const modes=['auto','day','night'];this.atmosphere.mode=modes[(modes.indexOf(this.atmosphere.mode)+1)%3];this.atmosphere.last=-1;
-      document.getElementById('lighting-mode').textContent='LIGHT: '+this.atmosphere.mode.toUpperCase();
+      document.getElementById('lighting-mode').textContent='LIGHT: '+this.atmosphere.mode.toUpperCase();this.saveViewSettings();
     });
     const th=this.ui.throttle;
     const press=event=>{
@@ -247,10 +250,12 @@ export class DragRace {
         this.ui.zoom.value=String(this.cameraDistance);
       }
     });
-    const end=e=>this.contacts.delete(e.pointerId);
+    const end=e=>{if(this.contacts.delete(e.pointerId))this.saveViewSettings();};
     canvas.addEventListener("pointerup",end);canvas.addEventListener("pointercancel",end);canvas.addEventListener("lostpointercapture",end);
     window.addEventListener("blur",()=>this.contacts.clear());
   }
+  saveViewSettings(){return writePreference(RACE_VIEW_KEY,raceView({mode:this.cameraMode,distance:this.cameraDistance,height:this.cameraHeight,yaw:this.cameraYaw,pitch:this.cameraPitch,locked:this.cameraLocked,muted:this.audio.muted,light:this.atmosphere?.mode,distanceChoice:Number(document.getElementById('race-distance-choice')?.value)}));}
+  syncViewSettings(){this.ui.camera.textContent='CAMERA: '+this.cameraMode.toUpperCase()+' ↻';this.ui.zoom.value=String(this.cameraDistance);this.ui.height.value=String(this.cameraHeight);this.ui.cameraLock.textContent=this.cameraLocked?'UNLOCK CAMERA ↻':'LOCK CAMERA';this.ui.cameraLock.setAttribute?.('aria-pressed',String(!!this.cameraLocked));this.ui.mute.textContent=this.audio.muted?'SOUND OFF':'SOUND ON';const light=document.getElementById('lighting-mode');if(light)light.textContent='LIGHT: '+this.atmosphere.mode.toUpperCase();}
   prepareRivalAudio(profile){
     this.rivalAudio?.stop();this.rivalAudio?.clearEngine();this.rivalAudio?.ownerChannel?.close();this.rivalAudio=null;
     if(profile?.synthesis&&this.audio?.ctx){this.rivalAudio=new RivalAudio(this.audio,profile);this.rivalAudio.prepare();}
@@ -288,9 +293,9 @@ export class DragRace {
     const audioProfile=drivingAudioProfile(this.profile);
     this.audio.beginStaging();this.audio.setProfile(audioProfile);this.audio.unlock();this.audio.startEngine?.(this.profile.drivetrain?.idle||1100);
     this.prepareRivalAudio(this.networkOpponentProfile||audioProfile);
-    this.ui.cameraLock.textContent="LOCK CAMERA";this.ui.cameraLock.setAttribute?.("aria-pressed","false");
+    this.syncViewSettings();
     this.engineFailureFX?.forEach(fx=>fx.clear());
-    this.clock.reset();this.queuedShiftUntil=0;this.greenShownAt=null;this.cameraLocked=false;this.contacts.clear();
+    this.clock.reset();this.queuedShiftUntil=0;this.greenShownAt=null;this.contacts.clear();
     document.body.classList.remove("camera-locked","driving");
     this.clearReplayPresentation();
     this.skidMarks?.breakPaths();
@@ -402,9 +407,7 @@ export class DragRace {
     this.garageObjects.forEach(o=>o.visible=true);
     if(this.getCar())this.getCar().visible=true;
     this.controls.enabled=true;
-    this.camera.position.set(...(window.innerWidth<700?[8.6,1.9,7.4]:[6.3,1.6,5.6]));
-    this.controls.target.set(0,window.innerWidth<700?.65:.75,0);
-    this.controls.update();
+    if(!restoreGarageView(this.camera,this.controls)){this.camera.position.set(...(window.innerWidth<700?[8.6,1.9,7.4]:[6.3,1.6,5.6]));this.controls.target.set(0,window.innerWidth<700?.65:.75,0);this.controls.update();}
   }
   launch(kind){
     if(this.playerVehicle.started)return;
