@@ -98,8 +98,8 @@ export function advanceVehicle(v, dt, throttle, auto=false) {
   // Retain launch/urban-speed balance, but transition to a realistic
   // high-speed drag coefficient so later gears can reach their shift bands.
   const dragCoefficient=.00035+.00225*Math.exp(-Math.max(0,v.speed-25)/8);
-  const aero=dragCoefficient*v.speed*v.speed;
-  const decel=(throttle>0?0.17:1.65)+(tuningAxis(v.setup,'tyres')*(tuningAxis(v.setup,'tyres')<0?-.15:-.07));
+  const aero=v.dynoRollers?0:dragCoefficient*v.speed*v.speed;
+  const decel=(v.dynoRollers?(throttle>0?.018:3.2):(throttle>0?0.17:1.65))+(tuningAxis(v.setup,'tyres')*(tuningAxis(v.setup,'tyres')<0?-.15:-.07));
   v.speed=clamp(v.speed+(acceleration-aero-decel)*dt,0,t.maxSpeed/3.6);
   v.distance+=v.speed*dt;
   v.spinLeft=Math.max(0,v.spinLeft-dt);
