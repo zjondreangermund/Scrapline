@@ -50,7 +50,7 @@ export function bindWorkshopTouch({canvas,getCar,getCamera,getBonnet,isOpen,enab
   if(bonnet&&chain.includes(bonnet)){toggleBonnet();return;}
   const motor=chain.find(o=>o.name==='EngineAssembly');
   if(motor){
-   if(isInstalled()){if(!isOpen())return;show('Engine','Remove the installed engine using the workshop hoist before rebuilding or swapping it.',[['Remove engine',()=>{openEditor();selectCategory('engine');onEngineAction();}]]);return;}
+   if(isInstalled()){if(!isOpen())return;const part=classifyEnginePart(hit.object,motor);show(part?.title||'Engine',(part?part.description+' ':'')+'Remove the installed engine using the workshop hoist before rebuilding or swapping it.',[['Remove engine',()=>{openEditor();selectCategory('engine');onEngineAction();}]]);return;}
    const part=classifyEnginePart(hit.object,motor);
    if(part){show(part.title,part.description,[['View upgrades',()=>{openEditor();showField('engine-'+part.key);}]]);}
    else show('Engine on stand','Select a component to inspect it, or install the selected engine.',[['Install engine',()=>{openEditor();selectCategory('engine');onEngineAction();}],['View engine parts',()=>{openEditor();selectCategory('engine');}]]);
