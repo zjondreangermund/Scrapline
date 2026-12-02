@@ -1,8 +1,21 @@
-const b=document.getElementById('install-crank');let promptEvent;
-const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent);
-function show(){if(b)b.hidden=standalone()||(!promptEvent&&!ios);}
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEvent=e;show();});
-window.addEventListener('appinstalled',()=>{promptEvent=null;if(b)b.hidden=true;});
-b?.addEventListener('click',async()=>{if(promptEvent){const event=promptEvent;promptEvent=null;await event.prompt();await event.userChoice;show();}else if(ios)alert('In Safari, tap Share, then Add to Home Screen to install CRANK.');});
-show();if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(console.warn);
+// Install the existing same-origin web app, not a separate account or game.
+export function bindInstall(win=window,doc=document){
+ const $=id=>doc.getElementById(id),nav=win.navigator,b=$('install-crank'),panel=$('app-install-panel'),action=$('app-install-action'),status=$('app-install-status'),permission=$('app-permission-status');let promptEvent;
+ const standalone=()=>!!win.matchMedia?.('(display-mode: standalone)').matches||nav.standalone===true;
+ const ios=/iPhone|iPad|iPod/i.test(nav.userAgent)||(nav.platform==='MacIntel'&&nav.maxTouchPoints>1);
+ const storage=nav.storage;let vibration=false,notifications=false;try{vibration=win.localStorage.getItem('crank-vibration')==='1';notifications=win.localStorage.getItem('crank-notifications')==='1';}catch{}
+ const remember=(k,v)=>{try{win.localStorage.setItem(k,v?'1':'0');}catch{}};
+ function show(){const installed=standalone();action.disabled=installed;action.textContent=installed?'INSTALLED':promptEvent?'INSTALL APP':'HOW TO INSTALL';status.textContent=installed?'CRANK is running as an installed app.':promptEvent?'Install the same CRANK game on your home screen.':ios?'Open in Safari, tap Share, then Add to Home Screen.': 'Open in Chrome or your supported browser, then use its menu → Install app / Add to Home screen. In-app browsers may not offer installation.';}
+ function syncPermissions(){const n=$('app-notifications'),v=$('app-vibration'),p=win.Notification?.permission;n.disabled=!win.Notification||!nav.serviceWorker||p==='denied';n.textContent=p==='denied'?'BLOCKED':p==='granted'?(notifications?'ON':'OFF'):n.disabled?'UNAVAILABLE':'ENABLE';v.disabled=typeof nav.vibrate!=='function';v.textContent=v.disabled?'UNAVAILABLE':vibration?'ON':'OFF';v.setAttribute('aria-pressed',String(vibration&&!v.disabled));$('app-storage').disabled=typeof storage?.persist!=='function';storage?.persisted?.().then(yes=>{$('app-storage').textContent=yes?'PROTECTED':'ENABLE';if(yes)$('app-storage').disabled=true;}).catch(()=>{});}
+ b.addEventListener('click',()=>{if(doc.body.classList.contains('in-race'))return;panel.hidden=false;show();syncPermissions();});$('app-install-close').addEventListener('click',()=>{panel.hidden=true;});
+ win.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEvent=e;show();});win.addEventListener('appinstalled',()=>{promptEvent=null;show();});win.addEventListener('focus',()=>{show();syncPermissions();});
+ action.addEventListener('click',async()=>{if(!promptEvent){show();return;}const event=promptEvent;promptEvent=null;try{await event.prompt();await event.userChoice;}catch{}show();});
+ $('app-notifications').addEventListener('click',async()=>{try{if(win.Notification.permission==='granted'){notifications=!notifications;}else{notifications=(await win.Notification.requestPermission())==='granted';}remember('crank-notifications',notifications);permission.textContent=notifications?'Mention alerts enabled while connected.':'Device alerts are off. In-game chat alerts still work.';}catch{permission.textContent='Notifications are unavailable on this device.';}syncPermissions();});
+ $('app-storage').addEventListener('click',async()=>{try{const ok=await storage.persist();permission.textContent=ok?'Browser granted persistent storage.':'Browser did not grant persistent storage. Keep using the same browser.';}catch{permission.textContent='Persistent storage is unavailable.';}syncPermissions();});
+ $('app-vibration').addEventListener('click',()=>{vibration=!vibration;remember('crank-vibration',vibration);if(vibration)nav.vibrate?.(70);syncPermissions();});
+ $('app-fullscreen').addEventListener('click',()=>$('fullscreen-garage').click());
+ doc.addEventListener('crank-meet-mention',e=>{if(!doc.body.classList.contains('car-meet-open'))return;if(vibration)nav.vibrate?.([60,40,60]);if(notifications&&win.Notification?.permission==='granted'){nav.serviceWorker?.getRegistration?.().then(reg=>reg?.showNotification('CRANK · Mention',{body:String(e.detail?.name||'Racer')+' mentioned you in the car meet.',tag:'crank-meet-mention',icon:'/icon-192.png'})).catch(()=>{});}});
+ show();syncPermissions();if(nav.serviceWorker)nav.serviceWorker.register('/sw.js').catch(()=>{});
+ return {show,syncPermissions};
+}
+if(typeof document!=='undefined'&&document.getElementById('app-install-panel'))bindInstall();

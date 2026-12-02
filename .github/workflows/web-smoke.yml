@@ -2,7 +2,7 @@ name: Scrapline Web Smoke
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'feature/crank-parking-hall-098']
+    branches: [main, 'feature/crank-center-camera-install-099']
     paths:
       - 'web/**'
       - 'multiplayer/**'
