@@ -1,3 +1,4 @@
+import {buildEngineStand} from './workshopEquipment.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -72,10 +73,10 @@ function park(state){
  state.active.name=state.active===state.stock?'StoredStockEngine':'RemovedEngineAssembly';
  state.storage.add(state.active);state.active.visible=false;
 }
-function mountBuild(car,state,mods){
+function mountBuild(car,state,mods,target=state.mount){
  const key=engineBuildKey(mods);
  if(state.active&&state.key===key){
-  state.active.name='EngineAssembly';state.active.visible=true;state.mount.add(state.active);return;
+  state.active.name='EngineAssembly';state.active.visible=true;target.add(state.active);return;
  }
  // Construct and fit first: an error must not delete the previously fitted motor.
  let next=state.stock;
@@ -86,23 +87,47 @@ function mountBuild(car,state,mods){
   next.scale.setScalar(fit);next.position.copy(center.multiplyScalar(-fit));next.userData.buildKey=key;
  }
  const previous=state.active;park(state);if(previous&&previous!==state.stock)destroyAssembly(previous);
- next.name='EngineAssembly';next.visible=true;state.mount.add(next);
+ next.name='EngineAssembly';next.visible=true;target.add(next);
  state.active=next;state.key=key;
 }
 export function applyEngineModel(car,mods){
  const state=initBay(car);if(!state)return false;
  const next=engineSetup(mods,car.userData.vehicleId);state.pending=next;
  if(state.installed)mountBuild(car,state,next);
+ else if(state.stand)mountBuild(car,state,next,state.stand.socket);
  return true;
 }
 export function setEngineInstalled(car,installed,mods){
  const state=initBay(car);if(!state)return false;
  if(mods!==undefined)state.pending=engineSetup(mods,car.userData.vehicleId);
- if(installed){mountBuild(car,state,state.pending);state.installed=true;}
+ if(installed){mountBuild(car,state,state.pending);state.installed=true;closeEngineStand(car);}
  else{park(state);state.installed=false;}
  car.userData.engineRemoved=!state.installed;return true;
 }
 export function engineBayStatus(car){
  const state=states.get(car);
  return {supported:supportsEngineBay(car),installed:state?.installed??true,selected:state?.pending??null};
+}
+
+export function openEngineStand(car){
+ const state=initBay(car);if(!state||state.installed)return null;
+ if(!state.stand){
+  const stand=buildEngineStand(),scale=car.getWorldScale(new T.Vector3());
+  const center=car.getWorldPosition(new T.Vector3());center.x-=2.7;center.y=0;center.z+=.75;
+  stand.root.position.copy(car.worldToLocal(center));stand.root.scale.set(1/scale.x,1/scale.y,1/scale.z);car.add(stand.root);state.stand=stand;
+ }
+ mountBuild(car,state,state.pending,state.stand.socket);return state.stand.root;
+}
+export function closeEngineStand(car){
+ const state=states.get(car);if(!state?.stand)return;
+ if(!state.installed)park(state);
+ destroyAssembly(state.stand.root);state.stand=null;
+}
+export function engineStandMotor(car){return states.get(car)?.stand?.socket.children[0]||null;}
+export function animateEngineStand(car,rpm,time){
+ const socket=states.get(car)?.stand?.socket;if(!socket)return;
+ const amplitude=rpm>0?.0015+Math.min(rpm,9000)*.00000035:0;
+ socket.position.x=Math.sin(time*72)*amplitude;socket.position.z=Math.cos(time*83)*amplitude;
+ const flywheel=socket.getObjectByName('Flywheel');
+ if(flywheel&&rpm>0)flywheel.rotation.y=(time*rpm/60*2*Math.PI)%(2*Math.PI);
 }
