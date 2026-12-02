@@ -12,7 +12,7 @@ export class CarMeet{
  $('meet-open').onclick=()=>this.open();$('meet-close').onclick=()=>{this.returnAfterRace=false;this.close();};
  $('meet-prev').onclick=()=>this.changePage(-1);$('meet-next').onclick=()=>this.changePage(1);$('meet-overview').onclick=()=>{this.selected=null;this.targetCamera();this.controls();};
  $('meet-quarter').onclick=()=>this.sendChallenge(402.336);$('meet-long').onclick=()=>this.sendChallenge(800);
- this.observer=new MutationObserver(()=>{if($('friend-panel').hidden&&this.active)this.close();});
+ this.observer=new MutationObserver(()=>{if($('friend-panel').hidden&&this.active){this.returnAfterRace=false;this.close();}});
  this.observer.observe($('friend-panel'),{attributes:true,attributeFilter:['hidden']});
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&this.active)this.close();});
  }
@@ -23,8 +23,8 @@ export class CarMeet{
  const floor=new T.Mesh(new T.PlaneGeometry(70,70),new T.MeshStandardMaterial({color:'#303744',roughness:.93}));floor.rotation.x=-Math.PI/2;this.scene.add(floor);
  const grid=new T.GridHelper(70,35,'#526477','#394453');grid.position.y=.01;this.scene.add(grid);
  this.renderer.domElement.addEventListener('pointerup',e=>this.pick(e));this.targetCamera();this.refresh();this.frame();
- }catch(e){$('meet-status').textContent='3D unavailable on this device. Use the online racer list.';this.close();}this.onChange();}
- close(){if(!this.active)return;this.active=false;this.serial++;cancelAnimationFrame(this.raf);for(const entry of this.entries.values())this.remove(entry);this.entries.clear();if(this.scene)disposeObject(this.scene);this.renderer?.dispose();this.renderer?.forceContextLoss();this.renderer?.domElement.remove();this.scene=this.renderer=null;$('meet-view').hidden=true;this.onChange();}
+ }catch(e){$('meet-status').textContent='3D unavailable on this device. Use the online racer list.';this.returnAfterRace=false;this.close();this.onChange();return;}this.onChange();}
+ close(){if(!this.active)return;this.active=false;this.serial++;cancelAnimationFrame(this.raf);for(const entry of this.entries.values())this.remove(entry);this.entries.clear();if(this.scene)disposeObject(this.scene);this.renderer?.dispose();this.renderer?.forceContextLoss();this.renderer?.domElement.remove();this.w=this.h=0;this.scene=this.renderer=null;$('meet-view').hidden=true;this.onChange();}
  setBusy(busy){this.busy=busy;if(busy&&this.active)this.close();this.controls();}
  setPlayers(players,self,busy){this.players=players;this.self=self;this.busy=busy;if(busy&&this.active){this.close();return;}if(this.active)this.refresh();}
  roster(){return availableMeetPlayers(this.players,this.self);}
