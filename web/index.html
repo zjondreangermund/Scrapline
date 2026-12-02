@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=5">
   <meta name="theme-color" content="#091018"><meta name="description" content="Scrapline - mobile 3D garage study for a customizable Volkswagen-inspired drag racer">
   <title>Scrapline | Mobile Garage</title>
-  <link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./style.css?v=093">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./style.css?v=093b">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -16,8 +16,11 @@
       <button id="fullscreen-garage" class="fullscreen-toggle" type="button" aria-pressed="false">⛶ FULLSCREEN</button><button id="landscape-start" type="button" aria-label="Enter landscape full screen">LANDSCAPE ↔</button>
       <div class="build-tag"><span class="live-dot"></span>PLAYABLE BUILD <span class="build-version">• ALPHA 0.93</span></div>
     </header>
-    <div id="garage-ui"><div class="car-label"><span class="eyebrow">THE GARAGE / 001</span><h1 id="car-heading">GOLF <em>MK1</em></h1><p id="model-tag">Loading 3D model…</p><div id="vehicle-picker" class="vehicle-picker" role="group" aria-label="Choose your car"></div></div>
+    <div id="garage-ui"><div class="car-label"><span class="eyebrow">THE GARAGE / 001</span><h1 id="car-heading">GOLF <em>MK1</em></h1><p id="model-tag">Loading 3D model…</p></div>
 
+    <nav id="lobby-nav" aria-label="Main lobby"><button id="lobby-menu-toggle" aria-expanded="true" aria-controls="lobby-menu" type="button">☰ MENU</button><div id="lobby-menu"><button type="button" data-lobby="career">Career</button><button type="button" data-lobby="multiplayer">Multiplayer / Car meet</button><button type="button" data-lobby="settings">Settings</button><button type="button" data-lobby="customize">Customize</button><button type="button" data-lobby="garage" aria-current="page">Garage</button></div></nav>
+    <section id="garage-catalog" aria-label="Garage manufacturer and vehicle browser"><section id="showroom" hidden><div class="showroom-head"><strong id="showroom-title">SELECT A CAR</strong><button id="showroom-close" type="button" aria-label="Close vehicle stands">×</button></div><div id="showroom-stage" aria-label="Real rotating 3D vehicle previews"></div><div id="showroom-cars" role="group" aria-label="Choose the displayed vehicle"></div><div class="showroom-paging"><button id="showroom-prev" type="button">‹ PREVIOUS</button><span id="showroom-page" role="status"></span><button id="showroom-next" type="button">NEXT ›</button></div></section><div id="vehicle-picker" class="vehicle-picker" role="group" aria-label="Vehicle manufacturers"></div></section>
+    <section id="lobby-settings" hidden aria-label="Game settings"><div class="showroom-head"><h2>Settings</h2><button id="lobby-settings-close" type="button">×</button></div><div id="lobby-graphics"></div><button id="lobby-sound" type="button">SOUND ON</button><button id="lobby-fullscreen" type="button">FULLSCREEN</button><button id="lobby-landscape" type="button">LANDSCAPE</button></section>
     <div class="hint" id="hint">DRAG TO ROTATE <span>•</span> PINCH TO ZOOM</div>
 
     <section id="customization" class="editor" aria-label="Vehicle customization">
@@ -55,7 +58,7 @@
       <div class="editor-foot"><a class="upload" href="/workshop-import.html">IMPORT WORKSHOP ASSETS</a><input id="workshop-asset-upload" type="file" multiple accept=".glb,.jpg,.jpeg,.png" hidden><small>Racer Bike/Car by <a href="https://sketchfab.com/3d-models/racer-bikecar-9a7eae7771f94572aa72ca153153f340" target="_blank" rel="noopener">Subhash5922j</a> · CC BY 4.0 · posed and texture-optimised</small><label for="model-file" class="upload"><span>＋</span> LOAD MY VOLKSWAGEN .GLB</label><button id="use-default-model" type="button">DETAILED GOLF</button><button id="restore-saved-model" type="button">RESTORE SAVED MODEL</button><input id="model-file" type="file" accept=".glb,model/gltf-binary" hidden><span class="local-note" id="model-note">Use your own uploaded Golf model</span></div>
     </section>
     </div>
-    <div class="race-launch" id="race-launch"><div class="view-controls" aria-label="Camera angles"><button data-view="front">FRONT</button><button data-view="side">SIDE</button><button data-view="rear">REAR</button><button data-view="top">TOP</button></div><button id="studio-toggle" class="studio-toggle" aria-expanded="false" aria-controls="customization">CUSTOMIZE <span>＋</span></button><button id="race-start" class="primary-race-btn"><span>↗</span> RACE THE STRIP <span>→</span></button><button id="friend-open" class="friend-open" type="button">RACE A FRIEND</button><div class="race-distance-choice" role="group" aria-label="Race distance"><input type="hidden" id="race-distance-choice" value="402.336"><button id="distance-quarter" type="button" aria-pressed="true">¼ MILE · 402 m</button><button id="distance-long" type="button" aria-pressed="false">800 METRES</button></div><small>SOLO OR PRIVATE FRIEND RACE</small></div>
+    <div class="race-launch" id="race-launch"><div class="career-heading"><b>CAREER / SOLO</b><small>Practice the strip · service credits</small></div><div class="view-controls" aria-label="Camera angles"><button data-view="front">FRONT</button><button data-view="side">SIDE</button><button data-view="rear">REAR</button><button data-view="top">TOP</button></div><button id="studio-toggle" class="studio-toggle" aria-expanded="false" aria-controls="customization">CUSTOMIZE <span>＋</span></button><button id="race-start" class="primary-race-btn"><span>↗</span> RACE THE STRIP <span>→</span></button><button id="friend-open" class="friend-open" type="button">RACE A FRIEND</button><div class="race-distance-choice" role="group" aria-label="Race distance"><input type="hidden" id="race-distance-choice" value="402.336"><button id="distance-quarter" type="button" aria-pressed="true">¼ MILE · 402 m</button><button id="distance-long" type="button" aria-pressed="false">800 METRES</button></div><small>SOLO OR PRIVATE FRIEND RACE</small></div>
     <section id="race-ui" class="race-ui" aria-label="Drag racing controls" hidden>
       <div class="race-topbar"><button class="back-race" id="back-garage">‹ GARAGE</button><span class="race-title">SCRAPLINE <b id="race-distance-title">¼ MILE</b><strong class="compact-clock"><span id="compact-race-timer">0.00</span> s</strong></span><div class="race-actions"><button id="fullscreen-race" class="fullscreen-toggle" type="button" aria-pressed="false">⛶ FULLSCREEN</button><button id="sound-toggle" class="sound-toggle" type="button">SOUND ON</button><button class="back-race" id="reset-race">↻ RESTART</button></div></div>
       <div class="race-hud" id="race-hud"><div><span class="race-caption">SPEED</span><strong><span id="speed-value">0</span><small>KM/H</small></strong></div><div><span class="race-caption">GEAR</span><strong id="gear-value">1</strong></div><div><span class="race-caption">RPM</span><strong id="rpm-value">1100</strong><small id="race-engine-condition" title="Simulated engine condition and temperature" style="font-size:10px;white-space:nowrap">100% · 78°C</small></div><div><span class="race-caption">RACE TIME</span><strong><span id="race-timer">0.00</span><small>S</small></strong></div></div>
@@ -123,10 +126,10 @@
   <p class="asset-credit"><a id="asset-model-link" href="https://sketchfab.com/3d-models/volkswagen-golf-mk1-tuning-191d4905f1274cee8539a39a0a672fd9" target="_blank" rel="noopener">Golf Mk1 by Black Snow</a> · <a id="asset-license-link" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · optimized for Scrapline</p>
 </main>
   <script src="/vendor/colyseus.js?v=0.18.10"></script>
-  <script type="module" src="./app.js?v=093"></script>
+  <script type="module" src="./app.js?v=093b"></script>
 
   <aside id="opponent-chat" hidden aria-label="Opponent chat">
-    <p id="opponent-chat-toast" role="status" hidden></p>
+    <p id="opponent-chat-toast" role="status" hidden></p><div id="emoji-balloons" role="status" aria-live="polite"></div>
     <section id="opponent-chat-panel" hidden aria-label="Chat with opponent">
       <header><b>OPPONENT CHAT</b><button id="opponent-chat-close" type="button" aria-label="Close chat">×</button></header>
       <ol id="opponent-chat-messages" aria-live="polite" aria-label="Race messages"></ol>

@@ -25,3 +25,15 @@ export function addGarageMurals(scene,doc=globalThis.document){
   const mesh=new T.Mesh(new T.PlaneGeometry(25,9.375),new T.MeshStandardMaterial({map,roughness:1,metalness:0,emissive:'#343434',emissiveMap:map,emissiveIntensity:.45}));mesh.name='CarMural_'+i;mesh.position.set(...pos);mesh.rotation.y=rot;group.add(mesh);
  }scene.add(group);return group;
 }
+
+// Clone the live garage artwork, including imported mural photographs. Each
+// texture wrapper belongs to the meet; closing it must not dispose garage maps.
+export function addMeetMurals(scene,garage,doc=globalThis.document){
+ const walls=new T.Group();walls.name='MeetGarageGraffiti';
+ const locations=[[0,[-7,3.2,-8.5],0],[1,[-15,3.2,1],Math.PI/2],[2,[15,3.2,1],-Math.PI/2],[2,[7,3.2,-8.5],0]];
+ for(const [i,pos,angle] of locations){const original=garage?.getObjectByName('CarMural_'+i)?.material;
+  const source=original?.map,map=source?source.clone():carMuralTexture(doc,i);if(map)map.needsUpdate=true;
+  const material=new T.MeshStandardMaterial({color:map?'#ffffff':'#282d37',map,emissive:'#343434',emissiveMap:map,emissiveIntensity:.5,roughness:1});
+  const wall=new T.Mesh(new T.PlaneGeometry(14,6.4),material);wall.position.set(...pos);wall.rotation.y=angle;walls.add(wall);}
+ scene.add(walls);return walls;
+}

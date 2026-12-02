@@ -1,5 +1,6 @@
 
 import * as T from 'three';
+import {addMeetMurals} from './garageMurals.js';
 import {standingMeetRacer} from './workshopAssets.js';
 import {vehicleProfile} from './vehicles.js';
 const $=id=>document.getElementById(id);
@@ -8,7 +9,7 @@ export const poseFor=id=>Array.from(String(id)).reduce((a,c)=>(a*31+c.charCodeAt
 export function availableMeetPlayers(players,self){return players.filter(p=>!p.busy&&(p.meet||p.id===self)).sort((a,b)=>String(a.id).localeCompare(String(b.id)));}
 function disposeObject(root){root.traverse(o=>{if(o.isMesh){o.geometry?.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material]){if(!m)continue;for(const v of Object.values(m))if(v?.isTexture)v.dispose();m.dispose();}}});}
 export class CarMeet{
- constructor({loadCar,disposeCar,challenge,onChange}){Object.assign(this,{loadCar,disposeCar,challenge,onChange,players:[],entries:new Map(),page:0,selected:null,active:false,serial:0,busy:false});
+ constructor({loadCar,disposeCar,getGarageScene,challenge,onChange}){Object.assign(this,{loadCar,disposeCar,getGarageScene,challenge,onChange,players:[],entries:new Map(),page:0,selected:null,active:false,serial:0,busy:false});
  $('meet-open').onclick=()=>this.open();$('meet-close').onclick=()=>{this.returnAfterRace=false;this.close();};
  $('meet-prev').onclick=()=>this.changePage(-1);$('meet-next').onclick=()=>this.changePage(1);$('meet-overview').onclick=()=>{this.selected=null;this.targetCamera();this.controls();};
  $('meet-quarter').onclick=()=>this.sendChallenge(402.336);$('meet-long').onclick=()=>this.sendChallenge(800);
@@ -21,7 +22,7 @@ export class CarMeet{
  this.scene=new T.Scene();this.scene.background=new T.Color('#111927');this.scene.fog=new T.Fog('#111927',25,65);this.camera=new T.PerspectiveCamera(42,1,.1,90);this.camera.position.set(0,10,18);this.look=new T.Vector3();this.goal=new T.Vector3(0,10,18);this.goalLook=new T.Vector3(0,.7,0);
  this.scene.add(new T.HemisphereLight('#d9e8ff','#514033',2.1));const light=new T.DirectionalLight('#fff1d1',3);light.position.set(-4,10,6);this.scene.add(light);
  const floor=new T.Mesh(new T.PlaneGeometry(70,70),new T.MeshStandardMaterial({color:'#303744',roughness:.93}));floor.rotation.x=-Math.PI/2;this.scene.add(floor);
- const grid=new T.GridHelper(70,35,'#526477','#394453');grid.position.y=.01;this.scene.add(grid);
+ const grid=new T.GridHelper(70,35,'#526477','#394453');grid.position.y=.01;this.scene.add(grid);addMeetMurals(this.scene,this.getGarageScene?.());
  this.renderer.domElement.addEventListener('pointerup',e=>this.pick(e));this.targetCamera();this.refresh();this.frame();
  }catch(e){$('meet-status').textContent='3D unavailable on this device. Use the online racer list.';this.returnAfterRace=false;this.close();this.onChange();return;}this.onChange();}
  close(){if(!this.active)return;this.active=false;this.serial++;cancelAnimationFrame(this.raf);for(const entry of this.entries.values())this.remove(entry);this.entries.clear();if(this.scene)disposeObject(this.scene);this.renderer?.dispose();this.renderer?.forceContextLoss();this.renderer?.domElement.remove();this.w=this.h=0;this.scene=this.renderer=null;$('meet-view').hidden=true;this.onChange();}
