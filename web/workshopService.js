@@ -1,18 +1,43 @@
-// Local single-player service ledger; multiplayer begins at the server's
-// canonical condition and does not read or trust this device's saved values.
-const clamp=(n,a,b)=>Math.max(a,Math.min(b,Number.isFinite(n)?n:b));
-const key=mods=>typeof mods?.swap==='string'?mods.swap:'stock';
-export const SERVICE_PARTS={engine:{label:'Engine rebuild',rate:12},clutch:{label:'Clutch service',rate:6},gearbox:{label:'Gearbox service',rate:9},tyres:{label:'Tyre replacement',rate:4}};
+// Local single-player service ledger. Online racing does not read or trust
+// this device's saved wear, repair costs, or credits.
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,Number.isFinite(n)?n:a));
+const MOTOR_IDS=['stock','vw-20t','vw-32vr6','honda-k20'];
+const key=mods=>MOTOR_IDS.includes(mods?.swap)?mods.swap:'stock';
+const motorFields=['cooling','gasket','induction'];
+export const SERVICE_PARTS={engine:{label:'Complete engine rebuild',rate:12},internals:{label:'Pistons / rods',rate:12},cooling:{label:'Cooling system',rate:7},gasket:{label:'Head gasket',rate:10},induction:{label:'Intake / turbo system',rate:9},clutch:{label:'Clutch service',rate:6},gearbox:{label:'Gearbox service',rate:9},tyres:{label:'Tyre replacement',rate:4}};
 export function serviceSetup(raw){
- const motors={};for(const [id,c] of Object.entries(raw?.motors||{}))if(['stock','vw-20t','vw-32vr6','honda-k20'].includes(id))motors[id]=clamp(c,25,100);
- return {credits:Math.floor(clamp(raw?.credits??500,0,10000000)),motors,clutch:clamp(raw?.clutch??100,40,100),gearbox:clamp(raw?.gearbox??100,40,100),tyres:clamp(raw?.tyres??100,40,100)};
+ const motors={},motorParts={};
+ for(const [id,c] of Object.entries(raw?.motors||{}))if(MOTOR_IDS.includes(id))motors[id]=clamp(c,25,100);
+ for(const [id,parts] of Object.entries(raw?.motorParts||{}))if(MOTOR_IDS.includes(id)&&parts&&typeof parts==='object'){
+  motorParts[id]={};for(const field of motorFields)motorParts[id][field]=clamp(parts[field]??100,25,100);
+ }
+ return {credits:Math.floor(clamp(raw?.credits??500,0,10000000)),motors,motorParts,clutch:clamp(raw?.clutch??100,40,100),gearbox:clamp(raw?.gearbox??100,40,100),tyres:clamp(raw?.tyres??100,40,100)};
 }
-export function serviceHealth(raw,mods){const s=serviceSetup(raw);return s.motors[key(mods)]??100;}
-export function serviceCondition(raw,mods){
- const s=serviceSetup(raw);return {engineHealth:serviceHealth(s,mods),engineHeat:78,engineLimiterSeconds:0,serviceClutch:s.clutch,serviceGearbox:s.gearbox,serviceTyres:s.tyres};
+function motorHealth(s,id,part){return part==='internals'?(s.motors[id]??100):(s.motorParts[id]?.[part]??100);}
+function overall(s,id){return Math.min(...['internals',...motorFields].map(part=>motorHealth(s,id,part)));}
+export function serviceHealth(raw,mods){return overall(serviceSetup(raw),key(mods));}
+export function partHealth(raw,mods,part){
+ const s=serviceSetup(raw),id=key(mods);
+ if(part==='engine')return overall(s,id);
+ if(part==='internals'||motorFields.includes(part))return motorHealth(s,id,part);
+ return s[part]??100;
+}
+const turboCars=new Set(['supra-mk4','skyline-r33','skyline-r35','nissan-300zx','mazda-rx7','bmw-m4-f82','ford-raptor','golf-mk7','golf-gti-mk5','golf-clubsport-mk7','golf-r-2025','honda-fk8-2018','porsche-930','audi-rs7-r-2022','audi-rs3-2018','audi-tt-rs-2010']);
+export function serviceCondition(raw,mods,carId){
+ const s=serviceSetup(raw),id=key(mods);return {engineHealth:overall(s,id),engineHeat:78,engineLimiterSeconds:0,enginePeakHeat:78,engineAbuseTime:0,serviceCooling:motorHealth(s,id,'cooling'),serviceTurbocharged:id==='vw-20t'||(id==='stock'&&turboCars.has(carId)),serviceClutch:s.clutch,serviceGearbox:s.gearbox,serviceTyres:s.tyres};
 }
 export function recordService(raw,mods,vehicle,{completed=false,driven=false}={}){
- const s=serviceSetup(raw),id=key(mods);s.motors[id]=Math.min(serviceHealth(s,mods),clamp(vehicle?.engineHealth,25,100));
+ const s=serviceSetup(raw),id=key(mods),previous=overall(s,id),health=clamp(vehicle?.engineHealth??previous,25,100);
+ if(health<previous){
+  const parts=s.motorParts[id]??={cooling:100,gasket:100,induction:100},heat=vehicle.enginePeakHeat??vehicle.engineHeat??78,abuse=vehicle.engineAbuseTime??vehicle.engineLimiterSeconds??0;
+  // Attribute the simulated power loss to the actual recorded stress:
+  // limiter abuse -> rotating assembly; extreme heat -> gasket/cooling.
+  // This is a game failure model, not a diagnosis of a real motor.
+  if(abuse>2||heat<108)s.motors[id]=Math.min(motorHealth(s,id,'internals'),health);
+  if(heat>=108)parts.cooling=Math.min(parts.cooling,health);
+  if(heat>=116)parts.gasket=Math.min(parts.gasket,health);
+  if(heat>=112&&vehicle.serviceTurbocharged)parts.induction=Math.min(parts.induction,health);
+ }
  if(driven){const shifts=vehicle?.stats?.shifts||[],poor=shifts.filter(x=>['late','early'].includes(x.quality)).length;
   s.clutch=clamp(s.clutch-(vehicle?.launchKind==='spin'?1.4:.2)-poor*.45,40,100);
   s.gearbox=clamp(s.gearbox-poor*.85,40,100);s.tyres=clamp(s.tyres-(vehicle?.launchKind==='spin'?1.3:.25)-Math.max(0,(vehicle?.tyreHeat||0)-35)*.035,40,100);}
@@ -21,11 +46,17 @@ export function recordService(raw,mods,vehicle,{completed=false,driven=false}={}
 }
 export function serviceCost(raw,mods,part){
  const s=serviceSetup(raw),p=SERVICE_PARTS[part];if(!p)return null;
- return Math.ceil((100-(part==='engine'?serviceHealth(s,mods):s[part]))*p.rate);
+ if(part==='engine')return ['internals',...motorFields].reduce((sum,name)=>sum+Math.ceil((100-partHealth(s,mods,name))*SERVICE_PARTS[name].rate),0);
+ return Math.ceil((100-partHealth(s,mods,part))*p.rate);
 }
 export function repairService(raw,mods,part){
- const s=serviceSetup(raw),cost=serviceCost(s,mods,part);if(cost===null||cost>s.credits)return null;
- s.credits-=cost;if(part==='engine')s.motors[key(mods)]=100;else s[part]=100;return s;
+ const s=serviceSetup(raw),id=key(mods),cost=serviceCost(s,mods,part);if(cost===null||cost>s.credits)return null;
+ s.credits-=cost;
+ if(part==='engine'){s.motors[id]=100;s.motorParts[id]={cooling:100,gasket:100,induction:100};}
+ else if(part==='internals')s.motors[id]=100;
+ else if(motorFields.includes(part)){const parts=s.motorParts[id]??={cooling:100,gasket:100,induction:100};parts[part]=100;}
+ else s[part]=100;
+ return s;
 }
 export function serviceDriveFactor(v){
  return 1-(100-clamp(v.serviceClutch??100,40,100))*.0015-(100-clamp(v.serviceGearbox??100,40,100))*.0015-(100-clamp(v.serviceTyres??100,40,100))*.001;
