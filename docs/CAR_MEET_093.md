@@ -13,3 +13,6 @@
 
 ## Production compatibility gate
 Per user instruction, individual gear ratios are SOLO/DYNO ONLY. Multiplayer selection strips ratio inputs server-side; clients use the same legacy eight controls. Default tuning retains the original drivetrain object and best-time key. Existing authoritative race rooms, rewards, engine failures and timing logic must remain unchanged. Production runs a single process with in-memory race rooms; a restart may interrupt active players. Do not release without CI and a safe rollout window.
+
+## Community chat
+Community messages are scoped to available car-meet participants, separate from opponent chat. A locally saved racer name gets a case-insensitive unique active-session handle, with a numeric suffix if taken. No durable account registration or identity verification. @mentions resolve on the server, suggestions use active handles, and messages highlight mentions. History is bounded to 40 messages in room memory, with a per-sender 5 messages/10 seconds limit and plain-text rendering. No race simulation messages are changed.
