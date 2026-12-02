@@ -131,9 +131,10 @@ function mountBuild(car,state,mods,target=state.mount){
   const fit=Math.min(1,state.size.x*1.12/Math.max(.01,size.x),state.size.y*1.12/Math.max(.01,size.y),state.size.z*1.12/Math.max(.01,size.z));
   next.scale.setScalar(fit);next.position.copy(center.multiplyScalar(-fit));next.userData.buildKey=buildKey;
  }
- const previous=state.active;park(state);if(previous&&previous!==state.stock)destroyAssembly(previous);
+ const previous=state.active,prior=previous&&exploded.get(previous),view=prior&&prior.target>0?{amount:prior.amount,key:previous.userData.inspectedPart}:null;park(state);if(previous&&previous!==state.stock)destroyAssembly(previous);
  next.name='EngineAssembly';next.visible=true;target.add(next);
  state.active=next;state.key=key;
+ if(view&&target===state.stand?.socket&&next.userData.layout!=='authored-stock'){const e=explodeState(next);e.amount=view.amount;e.target=1;next.userData.cutaway=true;next.userData.inspectedPart=view.key;applyExplosion(next,e);}
 }
 export function applyEngineModel(car,mods){
  const state=initBay(car);if(!state||state.transfer)return false;
@@ -221,7 +222,7 @@ function applyExplosion(motor,s){
  const active=s.amount>0||s.target>0,selected=motor.userData.inspectedPart;
  for(const {o,base,visible,group} of s.parts){
   const offset=offsets[group]||offsets.other;
-  const eligible=motor.userData.replica?(group==='replica'||o.userData.replicaInternal):!o.userData.chassisCooling;
+  const eligible=motor.userData.replica?(group==='replica'||o.userData.replicaInternal||['intake','exhaust','fuel','cooling','ecu','flywheel'].includes(group)&&!o.userData.chassisCooling):!o.userData.chassisCooling;
   o.visible=active?eligible:visible;
   // A small extra separation for the currently selected mechanical group.
   const extra=selected&&group===selected?1.14:1;
@@ -229,7 +230,7 @@ function applyExplosion(motor,s){
  }
 }
 function resetExplodedMotor(motor){
- const s=exploded.get(motor);if(s){s.amount=s.target=0;motor.userData.inspectedPart=null;applyExplosion(motor,s);exploded.delete(motor);}
+ if(!motor)return;const s=exploded.get(motor);if(s){s.amount=s.target=0;motor.userData.inspectedPart=null;applyExplosion(motor,s);exploded.delete(motor);}
  motor.userData.cutaway=false;motor.userData.inspectedPart=null;
 }
 export function stepEngineExplosion(car,dt){
