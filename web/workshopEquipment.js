@@ -25,8 +25,8 @@ export function buildDyno(car){
  const root=new T.Group();root.name='WorkshopDyno';const steel=mat('#39434a'),yellow=mat('#d5a43d'),rubber=mat('#23282e');
  car.updateWorldMatrix(true,true);const wheels=[];car.traverse(o=>{if(o.name.startsWith('WheelSpin_'))wheels.push(o);});
  const rollers=[];
- for(const w of wheels){const p=w.getWorldPosition(new T.Vector3());for(const z of [-.13,.13]){const r=cyl(root,'DynoRoller',.10,.48,[p.x,-.078,p.z+z],steel);r.rotation.z=Math.PI/2;rollers.push(r);}
- box(root,'DynoBed',[.62,.04,.65],[p.x,-.025,p.z],rubber);box(root,'DynoEdge',[.045,.035,.68],[p.x+.31,.005,p.z],yellow);}
+ for(const w of wheels){const p=w.getWorldPosition(new T.Vector3());for(const z of [-.13,.13]){const r=cyl(root,'DynoRoller',.10,.48,[p.x,.065,p.z+z],steel);r.rotation.z=Math.PI/2;rollers.push(r);}
+ box(root,'DynoBed',[.62,.04,.65],[p.x,.018,p.z],rubber);box(root,'DynoEdge',[.045,.035,.68],[p.x+.31,.045,p.z],yellow);}
  const fan=new T.Group();fan.name='DynoCoolingFan';fan.position.set(0,.55,3.2);root.add(fan);
  const housing=new T.Mesh(new T.TorusGeometry(.36,.045,10,24),steel);fan.add(housing);
  const blades=new T.Group();blades.name='FanBlades';fan.add(blades);
