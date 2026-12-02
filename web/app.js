@@ -566,5 +566,5 @@ landscapeDisplay.addEventListener?.("change",syncLandscape);
 landscapeButton.addEventListener("click",async()=>{const ok=await requestLandscape(document,landscapeDisplay,globalThis.screen,{gesture:true});if(!ok)message("Rotate your phone sideways. If needed, enable auto-rotate.");syncLandscape();});
 syncLandscape();
 if(window.matchMedia("(display-mode: standalone)").matches)requestLandscape(document,landscapeDisplay,globalThis.screen).then(syncLandscape);
-bindLobby({showroom,closeEditor,closeAirbrush:()=>studio.close(),canNavigate:()=>!!currentCar&&race?.phase==='garage'&&!friends?.session?.room&&!friends?.connecting&&!engineBayStatus(currentCar).transferring,openMeet:()=>{if(!friends){message('Multiplayer unavailable.');return;}friends.show();friends.online?.meet?.open();},notice:message});
+bindLobby({showroom,closeEditor,closeAirbrush:()=>studio.close(),canNavigate:()=>!!currentCar&&race?.phase==='garage'&&!friends?.session?.room&&!friends?.connecting&&!engineBayStatus(currentCar).transferring,openMeet:()=>{if(!friends){message('Multiplayer unavailable.');return;}friends.openMeet();},notice:message});
 run().catch(e=>{console.error(e);clearLoading();$("unsupported").hidden=false;});
