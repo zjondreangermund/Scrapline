@@ -22,7 +22,7 @@ export function partHealth(raw,mods,part){
  if(part==='internals'||motorFields.includes(part))return motorHealth(s,id,part);
  return s[part]??100;
 }
-const turboCars=new Set(['mercedes-g63-amg','mercedes-a45-2018','bmw-z4-35is','ford-focus-st-2006','supra-mk4','skyline-r33','skyline-r35','nissan-300zx','mazda-rx7','bmw-m4-f82','ford-raptor','golf-mk7','golf-gti-mk5','golf-clubsport-mk7','golf-r-2025','honda-fk8-2018','porsche-930','audi-rs7-r-2022','audi-rs3-2018','audi-tt-rs-2010']);
+const turboCars=new Set(['ford-fiesta-st-2014','mercedes-g63-amg','mercedes-a45-2018','bmw-z4-35is','ford-focus-st-2006','supra-mk4','skyline-r33','skyline-r35','nissan-300zx','mazda-rx7','bmw-m4-f82','ford-raptor','golf-mk7','golf-gti-mk5','golf-clubsport-mk7','golf-r-2025','honda-fk8-2018','porsche-930','audi-rs7-r-2022','audi-rs3-2018','audi-tt-rs-2010']);
 export function serviceCondition(raw,mods,carId){
  const s=serviceSetup(raw),id=key(mods);return {engineHealth:overall(s,id),engineHeat:78,engineLimiterSeconds:0,enginePeakHeat:78,engineAbuseTime:0,serviceCooling:motorHealth(s,id,'cooling'),serviceTurbocharged:id==='vw-20t'||(id==='stock'&&turboCars.has(carId)),serviceClutch:s.clutch,serviceGearbox:s.gearbox,serviceTyres:s.tyres};
 }

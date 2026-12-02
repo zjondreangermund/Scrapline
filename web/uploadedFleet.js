@@ -1,3 +1,4 @@
+import {BATCH_TWO_FLEET} from './batchTwoFleet.js';
 import {BATCH_ONE_FLEET} from './batchOneFleet.js';
 import {AUDI_RUNX_FLEET} from './audiRunxFleet.js';
 import {HONDA_HILUX_FLEET} from './hondaHiluxFleet.js';
@@ -235,5 +236,5 @@ export const UPLOADED_FLEET=[
       275
     ]
   }
-, ...SEVEN_CAR_FLEET, ...HONDA_HILUX_FLEET, ...AUDI_RUNX_FLEET, ...BATCH_ONE_FLEET
+, ...SEVEN_CAR_FLEET, ...HONDA_HILUX_FLEET, ...AUDI_RUNX_FLEET, ...BATCH_ONE_FLEET, ...BATCH_TWO_FLEET
 ];

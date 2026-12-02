@@ -137,3 +137,19 @@ Licence: CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)
 Changes: mobile geometry/texture optimisation, wheel separation and axis alignment, paint tagging and gzip packaging.
 
 Generated engine-layout audio; exact factory recordings are not claimed. Non-commercial and share-alike restrictions above remain applicable.
+
+## Alpha 0.88 uploaded vehicles
+
+### 2014 Ford Fiesta ST
+
+Author: Ddiaz Design (https://sketchfab.com/ddiaz-design)
+Source: https://sketchfab.com/3d-models/2014-ford-fiesta-st-44a06a21f2714c31b25a51c6a4ecd9df
+Licence: CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)
+Changes: mobile geometry/texture optimisation, wheel separation and axis alignment, paint tagging and gzip packaging. Generated engine-layout audio.
+
+### Jeep Wrangler Rubicon
+
+Author: vecarz (https://sketchfab.com/heynic)
+Source: https://sketchfab.com/3d-models/jeep-wrangler-adventure-rubicon-wwwvecarzcom-aae5b65c544d40a4b8eaf95d907e67cd
+Licence: CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)
+Changes: mobile geometry/texture optimisation, wheel separation and axis alignment, paint tagging and gzip packaging. Generated engine-layout audio.

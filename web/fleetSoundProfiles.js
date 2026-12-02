@@ -1,3 +1,5 @@
+import {BATCH_TWO_FLEET} from './batchTwoFleet.js';
+import {BATCH_TWO_VOICES} from './batchTwoSounds.js';
 import {BATCH_ONE_FLEET} from './batchOneFleet.js';
 import {BATCH_ONE_VOICES} from './batchOneSounds.js';
 import {AUDI_RUNX_VOICES} from './audiRunxSounds.js';
@@ -61,3 +63,6 @@ for(const car of AUDI_RUNX_FLEET)FLEET_SOUND_IDS[car.id]=car.soundVoice;
 
 Object.assign(ADDITIONAL_VOICES,BATCH_ONE_VOICES);
 for(const car of BATCH_ONE_FLEET)FLEET_SOUND_IDS[car.id]=car.soundVoice;
+
+Object.assign(ADDITIONAL_VOICES,BATCH_TWO_VOICES);
+for(const car of BATCH_TWO_FLEET)FLEET_SOUND_IDS[car.id]=car.soundVoice;

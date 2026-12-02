@@ -1,0 +1,32 @@
+[
+  {
+    "id": "ford-fiesta-st-2014",
+    "input": "../upload/2014_ford_fiesta_st.glb",
+    "length": 3.969,
+    "meta": {
+      "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+      "license": "CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)",
+      "source": "https://sketchfab.com/3d-models/2014-ford-fiesta-st-44a06a21f2714c31b25a51c6a4ecd9df",
+      "nonCommercial": true,
+      "shareAlike": true
+    },
+    "tyre": "^wheel$",
+    "rim": "^wheel$",
+    "paint": "^Paint_Color$"
+  },
+  {
+    "id": "jeep-wrangler-rubicon",
+    "input": "../upload/jeep_wrangler_adventure_rubicon__www.vecarz.com.glb",
+    "length": 4.62,
+    "meta": {
+      "author": "vecarz (https://sketchfab.com/heynic)",
+      "license": "CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)",
+      "source": "https://sketchfab.com/3d-models/jeep-wrangler-adventure-rubicon-wwwvecarzcom-aae5b65c544d40a4b8eaf95d907e67cd",
+      "nonCommercial": true,
+      "shareAlike": true
+    },
+    "tyre": "^wheel_01_diff\\.(002|005|009|011)$",
+    "rim": "^wheel_01",
+    "paint": "PRIMARY"
+  }
+]
