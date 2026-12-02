@@ -9,6 +9,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {engineSetup,engineSwap,engineBuildKey} from './engineUpgrades.js';
 const states=new WeakMap();
+const exploded=new WeakMap();
 // Original, separate low-poly engine component models, in metres. No downloaded
 // geometry is claimed to be an exact factory CAD engine.
 export function createEngineAssembly(mods,swap){
@@ -111,6 +112,7 @@ function destroyAssembly(group){
 }
 function park(state){
  if(!state.active)return;
+ resetExplodedMotor(state.active);
  state.active.name=state.active===state.stock?'StoredStockEngine':'RemovedEngineAssembly';
  state.storage.add(state.active);state.active.visible=false;
 }
@@ -144,7 +146,7 @@ export function setEngineInstalled(car,installed,mods){
  const state=initBay(car);if(!state)return false;
  if(state.transfer)finishEngineTransfer(car);
  if(mods!==undefined)state.pending=engineSetup(mods,car.userData.vehicleId);
- if(installed){setEngineCutaway(car,false);mountBuild(car,state,state.pending);state.installed=true;closeEngineStand(car);}
+ if(installed){resetExplodedMotor(state.active);mountBuild(car,state,state.pending);state.installed=true;closeEngineStand(car);}
  else{park(state);state.installed=false;}
  car.userData.engineRemoved=!state.installed;return true;
 }
@@ -169,7 +171,7 @@ export function closeEngineStand(car){
  const state=states.get(car);if(!state)return;
  if(state.transfer)finishEngineTransfer(car);
  if(!state.stand)return;
- setEngineCutaway(car,false);if(!state.installed)park(state);
+ if(state.active)resetExplodedMotor(state.active);if(!state.installed)park(state);
  destroyAssembly(state.stand.root);state.stand=null;
 }
 export function engineStandMotor(car){return states.get(car)?.stand?.socket.children[0]||null;}
@@ -187,18 +189,67 @@ function animateMotor(socket,rpm,time){
 }
 export function animateEngineStand(car,rpm,time){animateMotor(states.get(car)?.stand?.socket,rpm,time);}
 export function animateInstalledEngine(car,rpm,time){const state=states.get(car);if(state?.installed)animateMotor(state.mount,rpm,time);}
+// Directional offsets in engine-local metres. Keep mechanical groups together:
+// the block remains the reference, heads lift, lower assembly drops, accessories
+// move sideways. Imported exteriors remain visible and keep their actual textures.
+const offsets={
+ pistons:[0,.30,.04],rods:[0,-.22,.24],crankshaft:[0,-.33,-.06],camshafts:[0,.53,0],valves:[0,.42,-.14],bearings:[0,-.28,-.25],gasket:[0,.19,0],oilpump:[-.29,-.14,.17],timing:[-.32,.06,0],
+ intake:[0,.12,.36],exhaust:[0,.02,-.37],fuel:[0,.25,.24],cooling:[0,-.04,.48],ecu:[.30,.15,-.24],flywheel:[.32,-.04,0],internals:[0,.67,0],head:[0,.28,0],sump:[0,-.48,0],block:[0,0,0],replica:[0,0,-.52],other:[.12,.05,-.17]
+};
+export function engineExplodeGroup(o){
+ const n=o.name||'';
+ for(const [key,pattern] of Object.entries(INTERNAL_COMPONENTS))if(pattern.test(n))return key;
+ if(n==='ReplicaExterior')return 'replica';
+ if(/^(EngineBlock|BlockCastingWeb)/.test(n))return 'block';
+ if(/^(CylinderHead|HeadBolt)/.test(n))return 'head';
+ if(/^(Sump|OilDrainPlug)/.test(n))return 'sump';
+ if(/^(ValveCover|CoverRib|CoverFastener|CamCoverLobe|VR6CamHousing|IgnitionCoil|IgnitionLead|OilFillerCap)/.test(n))return 'internals';
+ if(/Intake|Airbox|AirFilter|FilterPleat|ThrottleBody/.test(n))return 'intake';
+ if(/Exhaust|Turbo|ChargePipe/.test(n))return 'exhaust';
+ if(/Fuel|Injector/.test(n))return 'fuel';
+ if(/Radiator|Coolant|OilCooler|OilHose/.test(n))return 'cooling';
+ if(/ECU|WiringLoom/.test(n))return 'ecu';
+ if(/Flywheel|Clutch|Bellhousing/.test(n))return 'flywheel';
+ if(/Pulley|DriveBelt|Alternator/.test(n))return 'timing';
+ return 'other';
+}
+function explodeState(motor){
+ let s=exploded.get(motor);if(s)return s;
+ s={amount:0,target:0,parts:motor.children.map(o=>({o,base:o.position.clone(),visible:o.visible,group:engineExplodeGroup(o)}))};exploded.set(motor,s);return s;
+}
+function applyExplosion(motor,s){
+ const active=s.amount>0||s.target>0,selected=motor.userData.inspectedPart;
+ for(const {o,base,visible,group} of s.parts){
+  const offset=offsets[group]||offsets.other;
+  const eligible=motor.userData.replica?(group==='replica'||o.userData.replicaInternal):!o.userData.chassisCooling;
+  o.visible=active?eligible:visible;
+  // A small extra separation for the currently selected mechanical group.
+  const extra=selected&&group===selected?1.14:1;
+  o.position.copy(base).addScaledVector(new T.Vector3(...offset),s.amount*extra);
+ }
+}
+function resetExplodedMotor(motor){
+ const s=exploded.get(motor);if(s){s.amount=s.target=0;motor.userData.inspectedPart=null;applyExplosion(motor,s);exploded.delete(motor);}
+ motor.userData.cutaway=false;motor.userData.inspectedPart=null;
+}
+export function stepEngineExplosion(car,dt){
+ const motor=engineStandMotor(car),s=motor&&exploded.get(motor);if(!s||s.amount===s.target)return false;
+ const diff=s.target-s.amount,step=Math.min(Math.abs(diff),Math.max(0,Math.min(.1,dt))*2.8);
+ s.amount+=Math.sign(diff)*step;if(Math.abs(s.amount-s.target)<1e-5)s.amount=s.target;
+ applyExplosion(motor,s);return true;
+}
 export function setEngineCutaway(car,enabled){
  const motor=engineStandMotor(car);if(!motor||motor.userData.layout==='authored-stock')return false;
- for(const object of motor.children){if(motor.userData.replica){object.visible=object.name==='ReplicaExterior'?!enabled:!!(enabled&&object.userData.replicaInternal);}else if(/^(EngineBlock|Sump|CylinderHead|ValveCover|CoverRib)/.test(object.name))object.visible=!enabled;}
- motor.userData.cutaway=!!enabled;if(!enabled)inspectEnginePart(car,null);return true;
+ const s=explodeState(motor);s.target=enabled?1:0;motor.userData.cutaway=!!enabled;
+ if(!enabled)motor.userData.inspectedPart=null;
+ applyExplosion(motor,s);return true;
 }
-
-// Isolate the actual fitted component meshes, never add a second motor.
 export function inspectEnginePart(car,key){
  const motor=engineStandMotor(car);if(!motor||motor.userData.layout==='authored-stock')return false;
- const pattern=Object.hasOwn(INTERNAL_COMPONENTS,key)?INTERNAL_COMPONENTS[key]:null;
- for(const o of motor.children){const shell=/^(EngineBlock|Sump|CylinderHead|ValveCover|CoverRib)/.test(o.name);o.visible=motor.userData.replica?(pattern?!!o.userData.replicaInternal&&pattern.test(o.name):motor.userData.cutaway?!!o.userData.replicaInternal:o.name==='ReplicaExterior'):pattern?pattern.test(o.name):!o.userData.chassisCooling&&!(motor.userData.cutaway&&shell);}
- motor.userData.inspectedPart=pattern?key:null;return true;
+ const valid=Object.hasOwn(offsets,key)&&!['head','sump','block','replica','other'].includes(key);
+ motor.userData.inspectedPart=valid?key:null;
+ if(valid){setEngineCutaway(car,true);}else{const s=exploded.get(motor);if(s)applyExplosion(motor,s);}
+ return true;
 }
 
 const smooth=t=>t*t*(3-2*t);
@@ -214,7 +265,7 @@ export function beginEngineTransfer(car,install,mods){
  const state=initBay(car);if(!state||state.transfer||state.installed===!!install)return null;
  if(mods!==undefined)state.pending=engineSetup(mods,car.userData.vehicleId);
  const stand=ensureStand(car,state);
- if(install){mountBuild(car,state,state.pending,stand.socket);animateEngineStand(car,0,0);setEngineCutaway(car,false);}
+ if(install){mountBuild(car,state,state.pending,stand.socket);animateEngineStand(car,0,0);resetExplodedMotor(state.active);}
  else animateInstalledEngine(car,0,0);
  const source=install?stand.socket:state.mount,target=install?state.mount:stand.socket;
  const from=source.getWorldPosition(new T.Vector3()),to=target.getWorldPosition(new T.Vector3());
