@@ -38,7 +38,7 @@ export async function loadEngineReplica(id){
  // Keep one template only; copies use independent geometry and materials.
  release(current?.root);current={id,root};return true;
 }
-export function replicaReady(id){return current?.id===id;}
+export function replicaReady(id){return !!current&&typeof id==='string'&&current.id===id;}
 export function cloneEngineReplica(id){
  if(!replicaReady(id))return null;const root=current.root.clone(true);
  root.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();}});
