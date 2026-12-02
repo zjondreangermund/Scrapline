@@ -13,7 +13,7 @@ export function createWorkshop(doc,{focus=()=>{},renderRim=()=>null,renderPart=(
   ['engine','Engine',[...Object.keys(ENGINE_PARTS).map(k=>'engine-'+k),'engine-swap'], 'front'],
   ['settings','Settings',['render-quality'],null]
  ];
- const rows=[],panels=new Map(),buttons=new Map();let active='wheels',thumbnailRun=0;
+ const rows=[],panels=new Map(),buttons=new Map();let active='wheels',thumbnailRun=0,thumbnailFamily='';
  function wrapSelect(el){
   const row=doc.createElement('div');row.className='part-row';row.setAttribute('role','group');row.setAttribute('aria-label',el.getAttribute('aria-label')||el.closest('.custom-cell')?.querySelector('label')?.textContent||el.id);
   for(const option of el.options){const card=doc.createElement('button');card.type='button';card.className='part-card';card.dataset.part=option.value;const img=doc.createElement('img');img.alt='';img.src=partIcon(el.id,option.value);const title=doc.createElement('span');title.textContent=option.textContent;card.append(img,title);card.onclick=()=>{if(el.disabled)return;el.value=option.value;el.dispatchEvent(new doc.defaultView.Event('change',{bubbles:true}));sync();};row.append(card);}
@@ -29,6 +29,7 @@ export function createWorkshop(doc,{focus=()=>{},renderRim=()=>null,renderPart=(
  for(const node of [...editor.querySelectorAll(':scope > .custom-grid,:scope > .modular-editor,:scope > .local-note')])node.hidden=true;
  function sync(){for(const {el,row} of rows)for(const card of row.children){card.disabled=el.disabled;card.setAttribute('aria-pressed',String(card.dataset.part===el.value));}}
  function select(id){active=id;for(const [k,p] of panels){p.hidden=k!==id;buttons.get(k).setAttribute('aria-pressed',String(k===id));}sync();onCategory(id);}
+ function refreshEngineThumbnails(family){if(family===thumbnailFamily)return;thumbnailFamily=family;for(const {el,row} of rows)if(el.id.startsWith('engine-'))for(const card of row.children){delete card.dataset.rendered;card.querySelector('img').src=partIcon(el.id,card.dataset.part);}thumbnails();}
  function thumbnails(){const run=++thumbnailRun,category=active;const queue=rows.filter(r=>r.row.closest('.workshop-category')?.dataset.category===category&&(r.el.id==='rim-style'||r.el.id.startsWith('engine-'))).flatMap(r=>[...r.row.children].filter(c=>!c.dataset.rendered&&c.dataset.part!=='original').map(card=>({card,field:r.el.id})));const next=()=>{if(run!==thumbnailRun||!queue.length||!doc.body.classList.contains('editor-open')||active!==category)return;const {card,field}=queue.shift();try{const src=field==='rim-style'?renderRim(card.dataset.part):renderPart(field,card.dataset.part);if(src){card.querySelector('img').src=src;card.dataset.rendered='1';}}catch{}if(queue.length)globalThis.requestAnimationFrame(next);};if(queue.length)globalThis.requestAnimationFrame(next);}
- select('wheels');return {sync,select,thumbnails};
+ select('wheels');return {sync,select,thumbnails,refreshEngineThumbnails};
 }
