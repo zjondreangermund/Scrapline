@@ -88,6 +88,7 @@ export function manualDynoShift(session,profile){
 }
 export function manualDynoStep(session,dt,pedal){
  const v=session.vehicle,t=v.tune,h=Math.max(.001,Math.min(.05,dt)),throttle=Math.max(0,Math.min(1,pedal)),old=v.speed,shifting=v.shiftBlend>0;
+ if(session.resetNext&&throttle>.85){session.bins.clear();session.peak=null;session.peakTorque=null;session.resetNext=false;}
  advanceVehicle(v,h,throttle,false);
  // The unloaded final few RPM on a roller are limited by ignition, not the road.
  const atCut=throttle>.85&&!shifting&&v.rpm>=t.limiter-100;
@@ -101,5 +102,6 @@ export function manualDynoStep(session,dt,pedal){
  }
  const released=session.wasThrottle&&throttle<.05;session.wasThrottle=throttle>.85||session.wasThrottle&&throttle>=.05;
  const samples=[...session.bins.values()].sort((a,b)=>a.rpm-b.rpm);
+ if(released&&samples.length>=5)session.resetNext=true;
  return {gear:v.gear,rpm:v.rpm,speed:v.speed,hp:shifting||atCut?0:hp,torque:shifting||atCut?0:torque,throttle:shifting?0:throttle,load:shifting?0:atCut?.35:throttle,phase:shifting?'SHIFT':atCut?'REV LIMITER':throttle>.05?'POWER PULL':v.speed>.1?'COAST DOWN':'READY',samples,completed:released&&samples.length>=5?{samples,peak:session.peak,peakTorque:session.peakTorque,gear:v.gear,zero100:null,quarter:null,referenceMass:DYNO_REFERENCE_MASS}:null};
 }
