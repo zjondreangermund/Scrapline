@@ -1,3 +1,4 @@
+import {INTERNAL_COMPONENTS} from './engineInternals3D.js';
 import {createEngineAssembly} from './engineModels.js';
 import {ENGINE_PARTS,ENGINE_SWAPS,engineSetup} from './engineUpgrades.js';
 // Stylized original reference models, not dimensionally verified factory replicas.
@@ -25,14 +26,14 @@ const componentNames={
  cooling:/^(RadiatorCore|RadiatorFin|CoolantHose|OilCooler|OilHose)/,
  ecu:/^ECU/,
  flywheel:/^(Flywheel|ClutchHousing)/,
- internals:/^(Piston|ConnectingRod|Camshaft|CamLobe|Crankshaft)/
+ internals:/^(Piston|ConnectingRod|Camshaft|CamLobe|Crankshaft|Valve|Bearing|HeadGasket|OilPump|Timing)/
 };
-export function enginePartPreview(field,id,carId='golf-mk1'){
+export function enginePartPreview(field,id,carId='golf-mk1',mods={}){
  const key=field.replace(/^engine-/,'');
  if(key==='swap'){const spec=id==='stock'?ENGINE_FAMILIES[familyForCar(carId)]:Object.hasOwn(ENGINE_SWAPS,id)?ENGINE_SWAPS[id]:null;return spec?createEngineAssembly(engineSetup({}),spec):null;}
  if(!Object.hasOwn(ENGINE_PARTS,key))return null;
- const family=ENGINE_FAMILIES[familyForCar(carId)]||ENGINE_FAMILIES['vw-8v'];
- const root=createEngineAssembly(engineSetup({[key]:id}),family),pattern=componentNames[key];
+ const family=Object.hasOwn(ENGINE_SWAPS,mods.swap)?ENGINE_SWAPS[mods.swap]:ENGINE_FAMILIES[familyForCar(carId)]||ENGINE_FAMILIES['vw-8v'];
+ const root=createEngineAssembly(engineSetup({[key]:id}),family),pattern=INTERNAL_COMPONENTS[key]||componentNames[key];
  const kept=new Set(root.children.filter(o=>pattern.test(o.name))),materials=new Set([...kept].map(o=>o.material));
  for(const o of [...root.children])if(!kept.has(o)){o.removeFromParent();o.geometry?.dispose();if(!materials.has(o.material))o.material?.dispose();}
  return kept.size?root:null;
