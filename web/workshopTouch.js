@@ -26,7 +26,7 @@ export function classifyEnginePart(node,root){
  return null;
 }
 function ancestors(node){const a=[];for(let o=node;o;o=o.parent)a.push(o);return a;}
-export function bindWorkshopTouch({canvas,getCar,getCamera,getBonnet,isOpen,enabled,openEditor,selectCategory,toggleBonnet,onEngineAction,isInstalled}){
+export function bindWorkshopTouch({canvas,getCar,getCamera,getBonnet,isOpen,enabled,openEditor,selectCategory,showField,toggleBonnet,onEngineAction,isInstalled}){
  const doc=canvas.ownerDocument,ray=new T.Raycaster(),point=new T.Vector2();
  const overlay=doc.createElement('div');overlay.className='workshop-touch-overlay';overlay.hidden=true;
  const box=doc.createElement('section');box.className='workshop-touch-card';box.setAttribute('role','dialog');box.setAttribute('aria-label','Workshop part');
@@ -52,7 +52,7 @@ export function bindWorkshopTouch({canvas,getCar,getCamera,getBonnet,isOpen,enab
   if(motor){
    if(isInstalled()){if(!isOpen())return;show('Engine','Remove the installed engine using the workshop hoist before rebuilding or swapping it.',[['Remove engine',()=>{openEditor();selectCategory('engine');onEngineAction();}]]);return;}
    const part=classifyEnginePart(hit.object,motor);
-   if(part){show(part.title,part.description,[['View upgrades',()=>{openEditor();selectCategory('engine');const cell=doc.getElementById('engine-'+part.key)?.closest('.custom-cell');cell?.scrollIntoView({block:'nearest'});}]]);}
+   if(part){show(part.title,part.description,[['View upgrades',()=>{openEditor();showField('engine-'+part.key);}]]);}
    else show('Engine on stand','Select a component to inspect it, or install the selected engine.',[['Install engine',()=>{openEditor();selectCategory('engine');onEngineAction();}],['View engine parts',()=>{openEditor();selectCategory('engine');}]]);
   }
  });
