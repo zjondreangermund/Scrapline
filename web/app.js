@@ -1,3 +1,5 @@
+import {readPreference,writePreference,garageView,restoreGarageView,GARAGE_VIEW_KEY} from './playerPreferences.js';
+import {makeTune,parseTune,listTunes,saveTune,deleteTune} from './tunePresets.js';
 import {tuneVehicle} from './racePhysics.js';
 import {engineBlown,engineFailureMessage} from './engineFailure.js';
 import {applyMultiplayerPrize} from './multiplayerRewards.js';
@@ -127,6 +129,7 @@ function init() {
   controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(0, window.innerWidth<700?.65:.75, 0);
   controls.addEventListener('change',()=>{garageDirty=true;});
+  controls.addEventListener('end',()=>{if(!workshopFrame&&race?.phase==='garage'&&!document.body.classList.contains('editor-open'))saveGarageView('');});
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
   controls.minDistance = 3.1;
@@ -282,7 +285,7 @@ async function setModel(model,title,custom) {
   if(hoodSelect.disabled)hoodChoice='original';if(trimSelect.disabled)trimChoice='original';hoodSelect.value=hoodChoice;trimSelect.value=trimChoice;
   syncModularControls();
   applyCustomization();refreshReplica();
-  controls.target.set(0,window.innerWidth<700?.65:.75,0);controls.update();
+  if(!restoreGarageView(camera,controls)){controls.target.set(0,window.innerWidth<700?.65:.75,0);controls.update();}syncGarageView();syncTunePresets();
   await studio.attach(currentCar);
   clearLoading();
   friends?.restore().catch(console.warn);
@@ -354,9 +357,11 @@ function updateWorkshopCamera(w=container.clientWidth,h=container.clientHeight){
   camera.clearViewOffset();camera.aspect=Math.max(1,w)/Math.max(1,h);
   camera.zoom=workshopZoom(workshopFrame.height,h,workshopFrame.zoom,fitZoom(camera,corners,.92));camera.updateProjectionMatrix();garageDirty=true;
 }
+function saveGarageView(view=''){if(!camera||!controls||workshopFrame||race?.phase!=='garage')return;const p=garageView({position:camera.position.toArray(),target:controls.target.toArray(),view});if(p)writePreference(GARAGE_VIEW_KEY,p);}
+function syncGarageView(){const p=garageView(readPreference(GARAGE_VIEW_KEY));document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('selected',b.dataset.view===p?.view));}
 function beginWorkshopCamera(){
   if(!camera||!currentCar)return;
-  workshopFrame={height:Math.max(1,container.clientHeight),zoom:camera.zoom};
+  saveGarageView(garageView(readPreference(GARAGE_VIEW_KEY))?.view||'');workshopFrame={height:Math.max(1,container.clientHeight),zoom:camera.zoom};
   const target=new THREE.Box3().setFromObject(currentCar).getCenter(new THREE.Vector3());
   camera.position.add(target.clone().sub(controls.target));controls.target.copy(target);controls.update();camera.clearViewOffset();
 }
@@ -371,6 +376,7 @@ function focusView(view) {
   const p = view==="front" ? [0,1.6,distance] : view==="rear" ? [0,1.6,-distance] : view==="side" ? [distance,1.5,0] : [3.2,7.6,3.2];
   if(workshopFrame){const direction=new THREE.Vector3(...p).normalize();camera.position.copy(controls.target).addScaledVector(direction,distance);controls.update();updateWorkshopCamera();}
   else{camera.position.set(...p);controls.target.set(0,window.innerWidth<700?.65:.75,0);controls.update();}
+  if(!workshopFrame)saveGarageView(view);
   garageDirty=true;
   document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("selected",b.dataset.view===view));
 }
@@ -517,6 +523,16 @@ for(const [id,choice] of Object.entries(GEARBOX_OPTIONS)){
 }
 const tuningControls={},gearControls=[];
 const tuningLock=new TuningLock(()=>tuning,next=>{tuning=next;applyCustomization();message('Tuning saved and locked.');},syncTuningLock);
+const tuneContext=()=>[currentCar?.userData.vehicleId||'golf-mk1',currentCar?.userData.gearbox||'factory'];
+function syncTunePresets(){const select=$('tune-presets'),old=select.value,tunes=listTunes(...tuneContext());select.replaceChildren(new Option('Choose a saved tune',''),...tunes.map(p=>new Option(p.name,p.name)));if(tunes.some(p=>p.name===old))select.value=old;$('tune-load').disabled=!select.value;$('tune-delete').disabled=!select.value;}
+function selectedTune(){return listTunes(...tuneContext()).find(p=>p.name===$('tune-presets').value);}
+function previewTune(p){if(!p)return; tuningLock.unlock();tuningLock.replace(p.tuning);message('Tune loaded into editor. Save & lock to make it your active default.');}
+$('tune-presets').onchange=()=>{$('tune-load').disabled=$('tune-delete').disabled=!$('tune-presets').value;};
+$('tune-save-as').onclick=()=>{try{if(tuningLock.editing){message('Save & lock the current tune first.');return;}const p=makeTune($('tune-name').value,...tuneContext(),tuning);const exists=listTunes(...tuneContext()).some(q=>q.name.toLowerCase()===p.name.toLowerCase());if(exists&&!window.confirm('Replace this saved tune?'))return;saveTune(p,{overwrite:exists});syncTunePresets();$('tune-presets').value=p.name;$('tune-presets').onchange();message('Saved tune: '+p.name);}catch(e){message(e.message);}};
+$('tune-load').onclick=()=>previewTune(selectedTune());
+$('tune-delete').onclick=()=>{const p=selectedTune();if(p&&window.confirm('Delete saved preset '+p.name+'? Your active setup is unchanged.'))try{deleteTune(p);syncTunePresets();}catch(e){message(e.message);}};
+$('tune-export').onclick=()=>{try{const p=selectedTune()||makeTune($('tune-name').value||'My tune',...tuneContext(),tuning);const url=URL.createObjectURL(new Blob([JSON.stringify(p,null,2)],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download=p.name.replace(/[^a-z0-9_-]/gi,'-')+'.crank-tune.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){message(e.message);}};
+$('tune-import').onclick=()=>$('tune-file').click();$('tune-file').onchange=async e=>{const file=e.target.files?.[0],context=tuneContext();e.target.value='';if(!file)return;try{if(file.size>65536)throw Error('Tune file is too large.');const p=parseTune(await file.text(),...context);if(tuneContext().join('/')!==context.join('/'))throw Error('Car or gearbox changed. Import again.');$('tune-name').value=p.name;previewTune(p);}catch(e){message(e.message);}};
 const tuningHelp={ignition:'Retard timing for cooler running or advance it for more torque and heat.',mixture:'Lean for high-RPM pull, rich for cooler running at the cost of power.',launchPreload:'Soft reduces wheelspin; hard adds initial punch but can lose grip.',aero:'Low drag improves top speed; grip setting improves spin recovery but adds drag.',finalDrive:'Short gearing improves acceleration and reduces speed per gear; long gearing does the opposite.',powerBand:'Low-end torque helps launch; high-end power helps longer runs.',tyres:'Softer setting helps spin recovery but adds rolling resistance; firm reduces resistance.',clutch:'Gentle engagement reduces bad-shift penalties; quick shifts save time but punish mistakes.'};
 for(const [key,part] of Object.entries(TUNING_PARTS)){const label=document.createElement('label');label.textContent=part.name;const output=document.createElement('output');output.id='tuning-value-'+key;const el=document.createElement('input');Object.assign(el,{id:'tuning-'+key,type:'range',min:'0',max:'10000',step:'1'});const help=document.createElement('small');help.textContent=tuningHelp[key];label.append(output,el,help);$('tuning-controls').append(label);tuningControls[key]=el;el.addEventListener('input',()=>{if(!tuningLock.set(key,Number(el.value)))syncTuningLock();});}
 for(let i=0;i<10;i++){const row=document.createElement('label'),title=document.createElement('strong'),output=document.createElement('output'),input=document.createElement('input'),help=document.createElement('small');title.textContent='Gear '+(i+1)+' ratio';Object.assign(input,{type:'range',min:'0',max:'10000',step:'100',id:'gear-ratio-'+(i+1)});input.setAttribute('aria-label',title.textContent);help.textContent='Left: longer ratio and more speed per gear. Right: shorter ratio and more wheel torque.';row.append(title,output,input,help);$('gear-ratio-controls').append(row);gearControls.push({row,input,output});input.addEventListener('input',()=>{if(!tuningLock.setGear(i,Number(input.value)))syncTuningLock();});}
@@ -524,10 +540,10 @@ function syncGearRatios(value=tuningLock.value){const p=vehicleProfile(currentCa
 $('tuning-copy').onclick=async()=>{const text=(currentCar?.userData.vehicleId||'golf-mk1')+' · '+Object.entries(tuningSetup(tuning)).filter(([k])=>k!=='gearRatios').map(([k,v])=>TUNING_PARTS[k].name+': '+(v/100).toFixed(2)).concat(tuning.gearRatios.map((v,i)=>'Gear '+(i+1)+': '+(v/100).toFixed(2))).join(' / ');try{await navigator.clipboard.writeText(text);message('Exact tuning positions copied.');}catch{message(text);}};
 $('tuning-reset').onclick=()=>tuningLock.reset();
 $('tuning-unlock').onclick=()=>tuningLock.unlock();$('tuning-save').onclick=()=>tuningLock.save();$('tuning-cancel').onclick=()=>{tuningLock.cancel();message('Unsaved tuning discarded.');};
-function syncTuningLock(){const value=tuningLock.value,editing=tuningLock.editing;syncGearRatios(value);for(const [key,el] of Object.entries(tuningControls)){el.value=value[key];el.disabled=!editing;$('tuning-value-'+key).textContent=(value[key]/100).toFixed(2)+' / 100';}for(const {input} of gearControls)input.disabled=!editing;$('tuning-unlock').hidden=editing;$('tuning-save').hidden=!editing;$('tuning-cancel').hidden=!editing;$('tuning-reset').disabled=!editing;$('tuning-copy').disabled=editing;$('tuning-lock-status').textContent=editing?'EDITING · Save & lock to apply. Cancel to restore your previous setup.':'LOCKED · Saved tuning is protected. Tap TUNE to adjust.';$('tuning-studio').classList.toggle('tuning-editing',editing);}
+function syncTuningLock(){const value=tuningLock.value,editing=tuningLock.editing;syncGearRatios(value);for(const [key,el] of Object.entries(tuningControls)){el.value=value[key];el.disabled=!editing;$('tuning-value-'+key).textContent=(value[key]/100).toFixed(2)+' / 100';}for(const {input} of gearControls)input.disabled=!editing;$('tuning-unlock').hidden=editing;$('tuning-save').hidden=!editing;$('tuning-cancel').hidden=!editing;$('tuning-reset').disabled=!editing;$('tuning-copy').disabled=editing;$('tuning-lock-status').textContent=editing?'EDITING · Save & lock to apply. Cancel to restore your previous setup.':'LOCKED · Saved tuning is protected. Tap TUNE to adjust.';$('tuning-studio').classList.toggle('tuning-editing',editing);$('tune-save-as').disabled=editing;$('tune-export').disabled=editing;}
 syncTuningLock();
 const studioToggle=$("studio-toggle");
-function syncEngine(){syncTuningLock();for(const [k,el] of Object.entries(engineControls))el.value=INTERNAL_PART_KEYS.includes(k)?internalVariant(engineMods,k):engineMods[k];if(!REPLICA_CATALOG[engineMods.swap])$('replica-status').textContent=engineMods.swap?'Reference geometry · replica asset not yet supplied':'';const carId=currentCar?.userData.vehicleId||'golf-mk1',base=vehicleProfile(carId),pct=Math.round(enginePower(base,engineMods)/base.engine.power*100);$('engine-power').textContent=(engineMods.swap?ENGINE_SWAPS[engineMods.swap].name+' · ':pct===100?'Stock · ':'Tuned · ')+pct+'%';$('engine-swap').value=engineMods.swap||'stock';const bay=engineBayStatus(currentCar);$('engine-swap').disabled=!bay.supported||bay.installed||bay.transferring;for(const el of Object.values(engineControls))el.disabled=bay.transferring||(bay.supported&&bay.installed);$('engine-inspect').disabled=!bay.supported||bay.transferring;$('engine-reset').disabled=bay.transferring||(bay.supported&&bay.installed);const button=$('engine-install-toggle');button.disabled=!bay.supported||bay.transferring;button.textContent=bay.transferring?'HOIST IN MOTION':bay.installed?'REMOVE ENGINE':'INSTALL SELECTED ENGINE';$('engine-bay-status').textContent=!bay.supported?'Physical engine bay not yet prepared for this vehicle':bay.transferring?'ENGINE SUSPENDED · TRANSFER IN PROGRESS':bay.installed?'ENGINE INSTALLED · REMOVE TO REBUILD':'ENGINE REMOVED · BAY EMPTY';garageLab?.sync();workshop?.refreshEngineThumbnails(carId+'|'+(engineMods.swap||'stock'));}
+function syncEngine(){syncTuningLock();syncTunePresets();for(const [k,el] of Object.entries(engineControls))el.value=INTERNAL_PART_KEYS.includes(k)?internalVariant(engineMods,k):engineMods[k];if(!REPLICA_CATALOG[engineMods.swap])$('replica-status').textContent=engineMods.swap?'Reference geometry · replica asset not yet supplied':'';const carId=currentCar?.userData.vehicleId||'golf-mk1',base=vehicleProfile(carId),pct=Math.round(enginePower(base,engineMods)/base.engine.power*100);$('engine-power').textContent=(engineMods.swap?ENGINE_SWAPS[engineMods.swap].name+' · ':pct===100?'Stock · ':'Tuned · ')+pct+'%';$('engine-swap').value=engineMods.swap||'stock';const bay=engineBayStatus(currentCar);$('engine-swap').disabled=!bay.supported||bay.installed||bay.transferring;for(const el of Object.values(engineControls))el.disabled=bay.transferring||(bay.supported&&bay.installed);$('engine-inspect').disabled=!bay.supported||bay.transferring;$('engine-reset').disabled=bay.transferring||(bay.supported&&bay.installed);const button=$('engine-install-toggle');button.disabled=!bay.supported||bay.transferring;button.textContent=bay.transferring?'HOIST IN MOTION':bay.installed?'REMOVE ENGINE':'INSTALL SELECTED ENGINE';$('engine-bay-status').textContent=!bay.supported?'Physical engine bay not yet prepared for this vehicle':bay.transferring?'ENGINE SUSPENDED · TRANSFER IN PROGRESS':bay.installed?'ENGINE INSTALLED · REMOVE TO REBUILD':'ENGINE REMOVED · BAY EMPTY';garageLab?.sync();workshop?.refreshEngineThumbnails(carId+'|'+(engineMods.swap||'stock'));}
 $('engine-swap').addEventListener('change',()=>{engineMods=engineSetup({...engineMods,swap:$('engine-swap').value},currentCar?.userData.vehicleId);applyCustomization();updateGearbox();refreshReplica();});
 $('engine-inspect').addEventListener('click',()=>{if(!engineBayStatus(currentCar).supported)return;garageLab?.close(false);if(!bonnetOpen&&bonnet)bonnetBtn.click();focusLab(currentCar);if(camera)focusView('top');message(currentCar.userData.engineRemoved?'Engine bay is empty.':'Golf Mk1 engine bay · installed assembly.');});
 $('installed-engine-test').addEventListener('click',()=>{if(engineBayStatus(currentCar).supported&&engineBayStatus(currentCar).installed&&!bonnetOpen&&bonnet)bonnetBtn.click();});
@@ -548,7 +564,7 @@ function renderPartThumbnail(model,fit=true){
 workshop=createWorkshop(document,{focus:view=>{if(camera)focusView(view);},onCategory:id=>{if(id!=='engine'){tuningLock.cancel();garageLab?.close();}},onEngineFilter:key=>{if(key!=='tune')tuningLock.cancel();if(garageLab?.mode!=='stand')return;const expand=key==='internals'||key==='external';if(setEngineCutaway(currentCar,expand)){if(expand&&engineStandMotor(currentCar))focusLab(engineStandMotor(currentCar));garageLab.sync();garageDirty=true;}},onReassemble:()=>{if(garageLab?.mode==='stand'&&setEngineCutaway(currentCar,false)){garageLab.sync();garageDirty=true;}},renderRim:rimThumbnail,renderPart:(field,id)=>renderPartThumbnail(enginePartPreview(field,id,currentCar?.userData.vehicleId,engineMods))});
 document.querySelector('.workshop-tools').append($('stock-reset'));
 document.getElementById('workshop-tabs').addEventListener('click',()=>workshop.thumbnails());
-function closeEditor(){tuningLock.cancel();engineHighlights.clear();garageLab?.close(race?.phase==='garage');closeBonnet();document.body.classList.remove("editor-open");studioToggle.setAttribute("aria-expanded","false");if(workshopFrame&&camera){camera.zoom=workshopFrame.zoom;camera.updateProjectionMatrix();}workshopFrame=null;resizeViewport();garageDirty=true;}
+function closeEditor(){tuningLock.cancel();engineHighlights.clear();garageLab?.close(race?.phase==='garage');closeBonnet();document.body.classList.remove("editor-open");studioToggle.setAttribute("aria-expanded","false");if(workshopFrame&&camera){camera.zoom=workshopFrame.zoom;camera.updateProjectionMatrix();}const hadWorkshop=!!workshopFrame;workshopFrame=null;if(hadWorkshop&&race?.phase==='garage'&&camera){restoreGarageView(camera,controls);syncGarageView();}resizeViewport();garageDirty=true;}
 studioToggle.addEventListener("click",()=>{
   if(document.body.classList.contains("editor-open")){closeEditor();return;}
   beginWorkshopCamera();document.body.classList.add("editor-open");studioToggle.setAttribute("aria-expanded","true");resizeViewport();garageDirty=true;workshop.sync();workshop.thumbnails();
