@@ -1,10 +1,10 @@
 
 import assert from 'node:assert/strict';
 import {tuningSetup,tunedDrivetrain,onlineTuning,tuningKey} from '../web/raceTuning.js';
-import {newVehicle,advanceVehicle,beginLaunch} from '../web/racePhysics.js';
+import {newVehicle,advanceVehicle,beginLaunch,tuneVehicle} from '../web/racePhysics.js';
 import {vehicleProfile} from '../web/vehicles.js';
 import {selection} from '../multiplayer/RaceSimulation.js';
-const p=vehicleProfile('golf-mk1'),stock=p.drivetrain,normal=tunedDrivetrain(stock,{});
+const p=vehicleProfile('golf-mk1'),stock=tuneVehicle(p.drivetrain),normal=tunedDrivetrain(stock,{});
 assert.deepEqual(normal.gears,stock.gears);
 assert.equal(tuningSetup({gearRatios:[NaN,Infinity,-100,20000]}).gearRatios.join(','),'5000,5000,0,10000,5000,5000,5000,5000,5000,5000');
 const short=tunedDrivetrain(stock,{gearRatios:[10000]});assert.ok(short.gears[1]<stock.gears[1]);assert.ok(short.driveRatios[1]>1);assert.equal(short.gears[2],stock.gears[2]);
