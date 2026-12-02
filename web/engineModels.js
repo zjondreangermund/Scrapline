@@ -1,3 +1,4 @@
+import {cylinderCasting,coverCasting,sumpCasting,machinedDisc} from './engineCastingMeshes.js';
 import {addEngineInternals,INTERNAL_COMPONENTS} from './engineInternals3D.js';
 import {buildEngineStand,buildTransferHoist} from './workshopEquipment.js';
 import * as T from 'three';
@@ -14,8 +15,8 @@ export function createEngineAssembly(mods,swap){
  const box=(name,w,h,d,x,y,z,m)=>add(name,new RoundedBoxGeometry(w,h,d,2,Math.min(.025,h*.2,d*.2)),m,x,y,z);
  const tube=(name,points,r,m)=>add(name,new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),12,r,8,false),m,0,0,0);
  const vr6=swap?.layout==='vr6',six=swap?.layout==='turbo-six',cylinders=vr6||six?6:4;
- box('EngineBlock',six?1.04:.72,.24,.36,0,-.04,0,metal);box('Sump',six?.94:.62,.09,.30,0,-.205,0,steel);box('CylinderHead',six?1.07:.75,.10,.37,0,.13,0,metal);
- const cover=box('ValveCover',six?1.08:.76,.10,vr6?.39:.32,0,.235,0,['k20','b16'].includes(swap?.layout)?red:black);cover.userData.part='internals';
+ add('EngineBlock',cylinderCasting(six?1.04:.72,.36,.24,root.userData.layout),metal,0,-.04,0);add('Sump',sumpCasting(six?.94:.62,.30,.09),steel,0,-.205,0);add('CylinderHead',cylinderCasting(six?1.07:.75,.37,.10,root.userData.layout,true),metal,0,.13,0);
+ const cover=add('ValveCover',coverCasting(six?1.08:.76,vr6?.39:.32,.10,root.userData.layout),['k20','b16'].includes(swap?.layout)?red:black,0,.235,0);cover.userData.part='internals';
  for(let i=0;i<cylinders;i++){const x=(i-(cylinders-1)/2)*(vr6?.115:.17),z=vr6?(i%2?.045:-.045):0;
   box('CoverRib_'+i,.025,.018,.28,x,.294,0,metal);
   tube('ExhaustHeader_'+i,[[x,.10,-.18],[x,.08,-.30],[x*.45,-.08,-.35],[.23,-.13,-.31]],.021,s.exhaust==='race'?metal:steel);
@@ -30,7 +31,7 @@ export function createEngineAssembly(mods,swap){
  box('RadiatorCore',.87,s.cooling==='race'?.28:.23,.055,0,-.02,.36,metal);for(let i=0;i<14;i++)box('RadiatorFin',.84,.005,.012,0,-.12+i*.015,.393,steel);
  tube('CoolantHose',[[.38,.08,.32],[.43,.08,.18],[.31,.10,.13]],.021,black);
  if(s.cooling==='race'){box('OilCooler',.30,.11,.04,-.25,-.20,.38,steel);tube('OilHose',[[-.38,-.17,.37],[-.45,-.13,.21],[-.31,-.10,.11]],.013,black);}
- add('ClutchHousing',new T.CylinderGeometry(.15,.15,.11,16),steel,.43,-.07,0,0,0,Math.PI/2);add('Flywheel',new T.CylinderGeometry(.12,.12,.025,20),s.flywheel==='race'?metal:steel,.50,-.07,0,0,0,Math.PI/2);
+ add('ClutchHousing',new T.CylinderGeometry(.15,.15,.11,16),steel,.43,-.07,0,0,0,Math.PI/2);add('Flywheel',machinedDisc(.12,s.flywheel==='race'?.018:.025,s.flywheel==='stock'?6:s.flywheel==='sport'?8:10),s.flywheel==='race'?metal:steel,.50,-.07,0,0,Math.PI/2,0);
  if(['turbo-four','turbo-six'].includes(swap?.layout)){add('TurboCompressor',new T.TorusGeometry(.068,.033,8,18,Math.PI*1.8),metal,.36,.07,-.29);add('TurboInlet',new T.CylinderGeometry(.037,.037,.075,12),black,.36,.07,-.255,Math.PI/2);tube('ChargePipe',[[.42,.10,-.28],[.51,.10,-.13],[.50,.05,.32],[.20,.06,.34]],.032,metal);}
  // Accessory drive: distinct pulley meshes rotate around their own shafts.
  const driveX=six?-.56:-.40;
@@ -145,7 +146,7 @@ function animateMotor(socket,rpm,time){
  const last=socket.userData.lastMotorTime??0,dt=Math.max(0,Math.min(.1,time-last));socket.userData.lastMotorTime=rpm>0?time:0;
  for(const name of ['Flywheel','CrankPulley','AccessoryPulley','TimingSprocket']){
   const mesh=socket.getObjectByName(name);
-  if(mesh&&rpm>0)mesh.rotateY(dt*rpm/60*Math.PI*2);
+  if(mesh&&rpm>0){if(name==='Flywheel')mesh.rotateZ(dt*rpm/60*Math.PI*2);else if(name!=='TimingSprocket')mesh.rotateY(dt*rpm/60*Math.PI*2);}
  }
 }
 export function animateEngineStand(car,rpm,time){animateMotor(states.get(car)?.stand?.socket,rpm,time);}
