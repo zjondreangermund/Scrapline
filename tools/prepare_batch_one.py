@@ -71,7 +71,7 @@ for cfg in specs:
     if label:
      if m not in copies:copies[m]=m.copy();copies[m].name=label
      slot.material=copies[m]
- total=sum(sum(len(p.vertices)-2 for p in o.data.polygons) for o in meshes);ratio=min(1,70000/max(1,total));groups={}
+ total=sum(sum(len(p.vertices)-2 for p in o.data.polygons) for o in meshes);ratio=min(1,cfg.get('maxTriangles',70000)/max(1,total));groups={}
  for o in meshes:
   parent=pivots[assignments[o]] if assignments[o] is not None else root;m=o.matrix_world.copy();o.parent=parent;o.matrix_world=m
   if len(o.data.polygons)>150:

@@ -27,6 +27,7 @@
     },
     "tyre": "^wheel_01_diff\\.(002|005|009|011)$",
     "rim": "^wheel_01",
-    "paint": "PRIMARY"
+    "paint": "PRIMARY",
+    "maxTriangles": 45000
   }
 ]
