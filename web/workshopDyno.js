@@ -1,4 +1,4 @@
-import {newVehicle,advanceVehicle,beginLaunch,QUARTER_MILE} from './racePhysics.js';
+import {newVehicle,advanceVehicle,beginLaunch,shift,engineRpm,QUARTER_MILE} from './racePhysics.js';
 import {enginePower} from './engineUpgrades.js';
 import {engineConditionFactor} from './engineCondition.js';
 // Reference-mass simulation, not measured manufacturer crankshaft horsepower.
@@ -73,4 +73,33 @@ export function dynoMotion(state,frame,dt,power=1,turbo=false){
  state.offset=Math.max(-.045,Math.min(.085,(state.offset||0)+state.velocity*h));
  state.gear=frame.gear;
  return {offset:state.offset,pitch:Math.max(-.012,Math.min(.014,state.offset*.14)),boost:state.boost};
+}
+
+// Player-driven roller session. The road governor does not limit roller speed.
+// Use the same race engine, gear coupling, throttle and shift envelope.
+export function createManualDyno(vehicle){
+ const t=vehicle.tune;vehicle.tune={...t,maxSpeed:Math.max(t.maxSpeed,t.gears.at(-1)*(t.limiter-t.idle)/(t.rpmAtTop-t.idle)+1)};
+ vehicle.started=true;vehicle.launchAge=10;vehicle.dynoRollers=true;
+ return {vehicle,bins:new Map(),peak:null,peakTorque:null,gear:1,wasThrottle:false};
+}
+export function manualDynoShift(session,profile){
+ const v=session.vehicle;if(v.shiftBlend>0||v.gear>=v.tune.gears.length-1)return false;
+ return shift(v,true,profile.shift.min,profile.shift.max,profile.traction)!=='max';
+}
+export function manualDynoStep(session,dt,pedal){
+ const v=session.vehicle,t=v.tune,h=Math.max(.001,Math.min(.05,dt)),throttle=Math.max(0,Math.min(1,pedal)),old=v.speed,shifting=v.shiftBlend>0;
+ advanceVehicle(v,h,throttle,false);
+ // The unloaded final few RPM on a roller are limited by ignition, not the road.
+ const atCut=throttle>.85&&!shifting&&v.rpm>=t.limiter-100;
+ if(atCut){v.rpm=t.limiter;v.speed=Math.max(v.speed,t.gears[v.gear]*(t.limiter-t.idle)/(t.rpmAtTop-t.idle)/3.6);}
+ const watts=Math.max(0,(v.speed-old)/h)*old*DYNO_REFERENCE_MASS,kw=watts/1000,hp=watts/745.699872,torque=watts/(Math.max(v.rpm,1)*Math.PI/30);
+ if(session.gear!==v.gear){session.gear=v.gear;session.bins.clear();session.peak=null;session.peakTorque=null;}
+ if(throttle>=.85&&!shifting&&!atCut&&v.rpm>1500&&v.speed>2){
+  const p={rpm:Math.round(v.rpm),speed:v.speed,kw,hp,torque},bin=Math.floor(p.rpm/150),prior=session.bins.get(bin);
+  if(!prior||p.kw>prior.kw)session.bins.set(bin,p);
+  if(!session.peak||p.kw>session.peak.kw)session.peak=p;if(!session.peakTorque||p.torque>session.peakTorque.torque)session.peakTorque=p;
+ }
+ const released=session.wasThrottle&&throttle<.05;session.wasThrottle=throttle>.85||session.wasThrottle&&throttle>=.05;
+ const samples=[...session.bins.values()].sort((a,b)=>a.rpm-b.rpm);
+ return {gear:v.gear,rpm:v.rpm,speed:v.speed,hp:shifting||atCut?0:hp,torque:shifting||atCut?0:torque,throttle:shifting?0:throttle,load:shifting?0:atCut?.35:throttle,phase:shifting?'SHIFT':atCut?'REV LIMITER':throttle>.05?'POWER PULL':v.speed>.1?'COAST DOWN':'READY',samples,completed:released&&samples.length>=5?{samples,peak:session.peak,peakTorque:session.peakTorque,gear:v.gear,zero100:null,quarter:null,referenceMass:DYNO_REFERENCE_MASS}:null};
 }
