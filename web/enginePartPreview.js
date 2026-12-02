@@ -10,9 +10,9 @@ export const ENGINE_FAMILIES=Object.freeze({
  'vw-20t':{name:'VW 2.0 turbo reference',layout:'turbo-four'}
 });
 export function familyForCar(id){
- if(id==='golf-mk1')return 'vw-8v';
+ if(id==='golf-mk1'||id==='golf-gti-mk1-1976'||id==='golf-gti-mk2')return 'vw-8v';
  if(id==='golf-r32-mk4')return 'vw-vr6';
- if(id==='golf-gti-mk5'||id==='golf-gti-mk7')return 'vw-20t';
+ if(id==='golf-gti-mk5'||id==='golf-mk7'||id==='golf-clubsport-mk7'||id==='golf-r-2025')return 'vw-20t';
  if(['honda-ek9-2000','honda-civic-si-1999','honda-ek9-1998','honda-db8'].includes(id))return 'honda-b16';
  if(id==='honda-dc5')return 'honda-k20';
  if(id==='supra-mk4')return 'toyota-2jz';

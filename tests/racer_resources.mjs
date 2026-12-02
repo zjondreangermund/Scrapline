@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {isRacerResource} from '../web/racerResources.js';
+import {manufacturer} from '../web/manufacturers.js';
+const car={name:'Car'},racer={name:'ScraplineRacer',parent:car},nested={name:'MeshGroup',parent:racer},mesh={name:'BodyPaint_Wheel',parent:nested};
+assert.equal(isRacerResource(mesh),true);
+assert.equal(isRacerResource({name:'BodyPaint_Wheel',parent:car}),false);
+assert.equal(isRacerResource({name:'ImportedAvatar',userData:{racerResource:true}}),true);
+assert.equal(isRacerResource(null),false);
+for(const [id,title,make] of [['mercedes-g63','Mercedes-Benz G63 AMG','Mercedes-Benz'],['brabus-g700','Brabus G700 Rocket','Mercedes-Benz'],['jeep-wrangler','Jeep Wrangler','Jeep'],['audi-rs4-2008','Audi RS4','Audi']])assert.equal(manufacturer({id,title}),make);
+console.log('RACER_RESOURCES_OK ancestor exclusion and manufacturer grouping');

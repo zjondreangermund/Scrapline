@@ -1,3 +1,4 @@
+import {isRacerResource} from './racerResources.js';
 import {enginePartPreview} from './enginePartPreview.js';
 import {applyEngineModel} from './engineModels.js';
 import {installRacer} from './racer.js';
@@ -271,7 +272,7 @@ function setupParts() {
   const materialCopies=new Map();
   currentCar.traverse(obj=>{
     if(obj.name==='Bonnet')bonnet=obj;
-    if(!obj.isMesh)return;
+    if(!obj.isMesh||isRacerResource(obj))return;
     obj.frustumCulled = true;
     const mats = Array.isArray(obj.material)?obj.material:[obj.material];
     const changed = mats.map(m=>{
@@ -401,7 +402,7 @@ async function loadFriendCar(config){
   const prepared=model.getObjectByName('ScraplinePreparedVehicle')||model.getObjectByName('GolfMk1BlackSnow');if(prepared)Object.assign(model.userData,prepared.userData);model.userData.vehicleId=config.car;model.userData.engineMods=engineSetup(config.engineMods);model.userData.tuning=tuningSetup(config.tuning);
   enhanceMaterials(model);const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());model.scale.multiplyScalar(entry.length/Math.max(.01,size.x,size.z));const fitted=new THREE.Box3().setFromObject(model),center=fitted.getCenter(new THREE.Vector3());model.position.set(-center.x,-fitted.min.y,-center.z);
   if(!model.userData.preparedAsset)installWindowSeals(model);installRacer(model);rigWheels(model);groundVehicle(model,.006);
-  model.traverse(o=>{if(o.isMesh){const mats=(Array.isArray(o.material)?o.material:[o.material]).map(m=>{const copy=m.clone(),name=(m.name||'').toLowerCase();if(/bodypaint|body.paint|carpaint/.test(name))copy.color?.set(config.paint);if(/alloy|wheelhub|wheelout/.test(name+' '+o.name.toLowerCase()))copy.color?.set(config.wheelDark?'#252c35':'#aebbc7');return copy;});o.material=Array.isArray(o.material)?mats:mats[0];}const name=o.name.toLowerCase();if(name.startsWith('headlights2_')||name.startsWith('headlights4_'))o.visible=name.startsWith('headlights4_')?config.fourLights:!config.fourLights;});applyRims(model,config.rimStyle,config.wheelDark);applyGolfParts(model,config.bonnetStyle,config.interiorStyle,config.paint);applyModular(model,config.modular,config.paint);applyEngineModel(model,config.engineMods);if(model.getObjectByName('EngineAssembly'))model.getObjectByName('EngineAssembly').visible=false;model.userData.liveryId=config.liveryId||null;if(config.liveryId){const r=await fetch('/api/liveries/'+config.liveryId);if(!r.ok)throw Error('Opponent livery expired. Rejoin the room.');await applyLivery(model,validateLivery(await r.json()));}return model;
+  model.traverse(o=>{if(isRacerResource(o))return;if(o.isMesh){const mats=(Array.isArray(o.material)?o.material:[o.material]).map(m=>{const copy=m.clone(),name=(m.name||'').toLowerCase();if(/bodypaint|body.paint|carpaint/.test(name))copy.color?.set(config.paint);if(/alloy|wheelhub|wheelout/.test(name+' '+o.name.toLowerCase()))copy.color?.set(config.wheelDark?'#252c35':'#aebbc7');return copy;});o.material=Array.isArray(o.material)?mats:mats[0];}const name=o.name.toLowerCase();if(name.startsWith('headlights2_')||name.startsWith('headlights4_'))o.visible=name.startsWith('headlights4_')?config.fourLights:!config.fourLights;});applyRims(model,config.rimStyle,config.wheelDark);applyGolfParts(model,config.bonnetStyle,config.interiorStyle,config.paint);applyModular(model,config.modular,config.paint);applyEngineModel(model,config.engineMods);if(model.getObjectByName('EngineAssembly'))model.getObjectByName('EngineAssembly').visible=false;model.userData.liveryId=config.liveryId||null;if(config.liveryId){const r=await fetch('/api/liveries/'+config.liveryId);if(!r.ok)throw Error('Opponent livery expired. Rejoin the room.');await applyLivery(model,validateLivery(await r.json()));}return model;
 }
 async function selectVehicle(id){
   const entry=catalogVehicle(id);if(!entry)throw new Error('Unknown car');

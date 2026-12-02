@@ -1,3 +1,4 @@
+import {isRacerResource} from './racerResources.js';
 import {applyReplacementBumpers} from './bumperSlots.js';
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -16,10 +17,10 @@ function init(car){
  const root=new THREE.Group();root.name='GolfModularParts';root.position.copy(origin);root.scale.setScalar(1/car.getWorldScale(new THREE.Vector3()).x);car.add(root);
  const rig=car.getObjectByName('ScraplineWheelRig');
  // Brakes must follow the suspension, but calipers must never spin.
- if(rig){const calipers=[];car.traverse(o=>{if(o.isMesh&&/caliper|^GolfMk1BlackSnow_chassis18$/i.test(o.name))calipers.push(o);});for(const o of calipers)rig.attach(o);}
+ if(rig){const calipers=[];car.traverse(o=>{if(o.isMesh&&!isRacerResource(o)&&/caliper|^GolfMk1BlackSnow_chassis18$/i.test(o.name))calipers.push(o);});for(const o of calipers)rig.attach(o);}
  const affected=[],roof=[];
  car.traverse(o=>{
-  if(!o.isMesh)return;const mats=Array.isArray(o.material)?o.material:[o.material];
+  if(!o.isMesh||isRacerResource(o))return;const mats=Array.isArray(o.material)?o.material:[o.material];
   if(mats.some(m=>/^BodyPaint$/i.test(m?.name||''))&&!o.name.startsWith('Bonnet'))roof.push(o);
   const changed=mats.map(m=>{
    const n=m?.name||'';let key=null;
