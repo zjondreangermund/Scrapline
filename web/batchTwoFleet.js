@@ -1,0 +1,67 @@
+// Performance values are game tuning, not certified factory specifications.
+export const BATCH_TWO_FLEET=[
+  {
+    "id": "ford-fiesta-st-2014",
+    "title": "2014 Ford Fiesta ST",
+    "badge": "FIESTA ST",
+    "heading": "FORD",
+    "manufacturer": "Ford",
+    "length": 3.969,
+    "path": "/game/assets/ford_fiesta_st_2014.glb",
+    "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+    "license": "CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)",
+    "source": "https://sketchfab.com/3d-models/2014-ford-fiesta-st-44a06a21f2714c31b25a51c6a4ecd9df",
+    "nonCommercial": true,
+    "shareAlike": true,
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "bonnet": false,
+    "uploaded": true,
+    "soundBase": "golf-mk1",
+    "gearbox": "manual",
+    "axle": "front",
+    "power": 1.01,
+    "limiter": 6500,
+    "gears": [
+      0,
+      53,
+      91,
+      139,
+      185,
+      226,
+      255
+    ],
+    "soundVoice": "fiesta-turbo4"
+  },
+  {
+    "id": "jeep-wrangler-rubicon",
+    "title": "Jeep Wrangler Rubicon",
+    "badge": "RUBICON",
+    "heading": "JEEP",
+    "manufacturer": "Jeep",
+    "length": 4.62,
+    "path": "/game/assets/jeep_wrangler_rubicon.glb",
+    "author": "vecarz (https://sketchfab.com/heynic)",
+    "license": "CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)",
+    "source": "https://sketchfab.com/3d-models/jeep-wrangler-adventure-rubicon-wwwvecarzcom-aae5b65c544d40a4b8eaf95d907e67cd",
+    "nonCommercial": true,
+    "shareAlike": true,
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "bonnet": false,
+    "uploaded": true,
+    "soundBase": "golf-mk1",
+    "gearbox": "manual",
+    "axle": "all",
+    "power": 0.91,
+    "limiter": 6600,
+    "gears": [
+      0,
+      48,
+      83,
+      126,
+      169,
+      210,
+      240
+    ],
+    "soundVoice": "rubicon-v6"
+  }
+];
