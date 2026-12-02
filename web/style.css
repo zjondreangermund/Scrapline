@@ -509,3 +509,16 @@ body.spectating .race-bottom,body.spectating .warmup-controls,body.spectating .t
 .engine-subfilters{display:flex;gap:4px;flex-wrap:wrap;position:sticky;top:0;z-index:1;background:#111821;padding:4px 0}.engine-subfilters button{min-height:34px;background:#202b36;border:1px solid #54616d;color:white;border-radius:5px;padding:5px;font-size:10px;font-weight:750}.engine-subfilters button[aria-pressed=true]{background:#eab15f;color:#101820}.workshop-category>[hidden]{display:none!important}
 
 #gearbox-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(94px,1fr));gap:7px;margin:8px 0}.gearbox-upgrade{display:block}.gearbox-upgrade[hidden]{display:none!important}#gearbox-details{display:block;margin:5px 0;color:#b5c6d3}.gearbox-upgrade #gearbox-options .gearbox-card{min-height:54px;white-space:normal;touch-action:pan-y;border:1px solid #586573;background:#182632;color:#f2f4f7;border-radius:6px;font-size:11px;padding:7px}.gearbox-upgrade #gearbox-options .gearbox-card[aria-pressed=true]{border-color:#f2b66c;background:#eab15f;color:#111821}
+
+/* Manual dyno: leave the car visible, strip out unrelated workshop controls. */
+#dyno-drive-controls[hidden]{display:none!important}
+#dyno-drive-controls{display:grid;gap:8px;margin:6px 0;touch-action:manipulation}
+#dyno-drive-readout{font-size:15px;font-weight:800;color:#f2bd78;font-variant-numeric:tabular-nums}
+.dyno-drive-pedals{display:grid;grid-template-columns:1fr 1.35fr;gap:8px}
+#dyno-drive-controls button{min-height:52px;border:1px solid #8696a1;border-radius:8px;background:#203244;color:white;font-weight:800;touch-action:none;user-select:none}
+#dyno-drive-controls #dyno-pedal{background:#b42a40;border-color:#ff6475}
+#dyno-drive-controls #dyno-pedal.pressed{background:#f03857;box-shadow:inset 0 0 0 2px #ffd1d7}
+#dyno-drive-controls #dyno-drive-back{min-height:38px;background:#28343f;touch-action:manipulation}
+.dyno-driving #engine-summary>b,.dyno-driving #engine-summary>button,.dyno-driving #engine-summary>small,.dyno-driving #engine-summary>output,.dyno-driving #engine-summary>.lab-actions,.dyno-driving #workshop-lab>.lab-actions,.dyno-driving #workshop-rev-label,.dyno-driving #workshop-service,.dyno-driving #workshop-tabs,.dyno-driving .engine-subfilters,.dyno-driving .workshop-tools{display:none!important}
+.dyno-driving #workshop-panels{grid-column:1/-1;grid-row:2/4}
+.dyno-driving #engine-summary{padding:0}
