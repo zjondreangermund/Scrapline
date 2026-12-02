@@ -1,3 +1,4 @@
+import {isRacerResource} from './racerResources.js';
 import {repairCamaroWheels} from './camaroWheels.js';
 import * as THREE from 'three';
 const anchorName=/^(?:tire|tyre)(?:[._ -]?\d+)?$/i;
@@ -13,9 +14,9 @@ export function rigWheels(car){
   // Its asymmetric rim/brake detail biases whole-assembly PCA by 6–8 degrees.
   const exportedHubs=(car.userData.vehicleId||car.getObjectByName('ScraplinePreparedVehicle')?.userData.vehicleId)==='bmw-e39';
   const anchors=[];
-  car.traverse(o=>{if(anchorName.test(o.name))anchors.push(o);});
+  car.traverse(o=>{if(!isRacerResource(o)&&anchorName.test(o.name))anchors.push(o);});
   const roots=anchors.filter(o=>{for(let p=o.parent;p&&p!==car;p=p.parent)if(anchors.includes(p))return false;return true;});
-  const extra=[];car.traverse(o=>{if(o.isMesh&&!o.userData.stationaryWheelDetail&&wheelPart.test(o.name)&&!roots.some(r=>r===o||isChildOf(o,r)))extra.push(o);});
+  const extra=[];car.traverse(o=>{if(o.isMesh&&!isRacerResource(o)&&!o.userData.stationaryWheelDetail&&wheelPart.test(o.name)&&!roots.some(r=>r===o||isChildOf(o,r)))extra.push(o);});
   const candidates=roots.map(root=>{
     const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3());
     const centre=(exportedHubs||root.userData.preparedWheelCentre)?root.getWorldPosition(new THREE.Vector3()):bounds.getCenter(new THREE.Vector3());
