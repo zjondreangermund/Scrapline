@@ -1,9 +1,10 @@
 {
   "id": "/",
-  "name": "Scrapline Mobile Garage",
-  "short_name": "Scrapline",
-  "description": "Interactive 3D customization garage prototype",
+  "name": "CRANK — Street Racing",
+  "short_name": "CRANK",
+  "description": "Build, tune, meet and race.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#091018",
   "theme_color": "#091018",
@@ -12,8 +13,14 @@
       "src": "/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
     }
   ],
-  "orientation": "landscape"
+  "orientation": "any"
 }

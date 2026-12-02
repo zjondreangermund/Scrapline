@@ -469,7 +469,7 @@ async function run() {
   for (const [path,title] of [
     ["/game/assets/golf_mk1_black_snow.glb","GOLF MK1 • TUNING"],
     ["/game/assets/volkswagen_citi_golf.glb","VOLKSWAGEN IMPORTED MODEL"],
-    ["/game/assets/scrapline_hatch.glb","SCRAPLINE GARAGE PROTOTYPE"]
+    ["/game/assets/scrapline_hatch.glb","CRANK GARAGE"]
   ]) {
     try {const gltf=await loader.loadAsync(path);await setModel(gltf.scene,title,false);return;}catch(err){console.warn(path,err);}
   }
@@ -553,7 +553,7 @@ const landscapeButton=$("landscape-start"),landscapeDisplay=window.matchMedia("(
 function syncLandscape(){landscapeButton.hidden=landscapeDisplay.matches;resizeViewport();}
 const fullscreenButtons=[$('fullscreen-garage'),$('fullscreen-race')];
 function syncFullscreen(){const active=fullscreenActive(document);for(const b of fullscreenButtons){b.textContent=active?'EXIT FULLSCREEN':'⛶ FULLSCREEN';b.setAttribute('aria-pressed',String(active));}resizeViewport();}
-for(const b of fullscreenButtons)b.addEventListener('click',async()=>{const ok=await toggleFullscreen(document,globalThis.screen);if(!ok)message('Fullscreen is unavailable in this browser. On mobile, install Scrapline to your home screen.');syncFullscreen();});
+for(const b of fullscreenButtons)b.addEventListener('click',async()=>{const ok=await toggleFullscreen(document,globalThis.screen);if(!ok)message('Fullscreen is unavailable in this browser. On mobile, install CRANK to your home screen.');syncFullscreen();});
 document.addEventListener('fullscreenchange',syncFullscreen);document.addEventListener('webkitfullscreenchange',syncFullscreen);syncFullscreen();
 landscapeDisplay.addEventListener?.("change",syncLandscape);
 landscapeButton.addEventListener("click",async()=>{const ok=await requestLandscape(document,landscapeDisplay,globalThis.screen,{gesture:true});if(!ok)message("Rotate your phone sideways. If needed, enable auto-rotate.");syncLandscape();});
