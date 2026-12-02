@@ -28,12 +28,13 @@ export function addGarageMurals(scene,doc=globalThis.document){
 
 // Clone the live garage artwork, including imported mural photographs. Each
 // texture wrapper belongs to the meet; closing it must not dispose garage maps.
+export const MEET_WALL=12;
 export function addMeetMurals(scene,garage,doc=globalThis.document){
  const walls=new T.Group();walls.name='MeetGarageGraffiti';
- const locations=[[0,[-9,4,-18],0],[2,[9,4,-18],0],[1,[-18,4,-9],Math.PI/2],[1,[-18,4,9],Math.PI/2],[2,[18,4,-9],-Math.PI/2],[2,[18,4,9],-Math.PI/2],[0,[-9,4,18],Math.PI],[1,[9,4,18],Math.PI]];
+ const w=MEET_WALL,h=w/2,y=2.7,locations=[[0,[-h,y,-w],0],[2,[h,y,-w],0],[1,[-w,y,-h],Math.PI/2],[1,[-w,y,h],Math.PI/2],[2,[w,y,-h],-Math.PI/2],[2,[w,y,h],-Math.PI/2],[0,[-h,y,w],Math.PI],[1,[h,y,w],Math.PI]];
  for(const [i,pos,angle] of locations){const original=garage?.getObjectByName('CarMural_'+i)?.material;
   const source=original?.map,map=source?source.clone():carMuralTexture(doc,i);if(map)map.needsUpdate=true;
   const material=new T.MeshStandardMaterial({color:map?'#ffffff':'#282d37',map,emissive:'#343434',emissiveMap:map,emissiveIntensity:.5,roughness:1});
-  const wall=new T.Mesh(new T.PlaneGeometry(18,8),material);wall.position.set(...pos);wall.rotation.y=angle;walls.add(wall);}
+  const wall=new T.Mesh(new T.PlaneGeometry(MEET_WALL,5.4),material);wall.position.set(...pos);wall.rotation.y=angle;walls.add(wall);}
  scene.add(walls);return walls;
 }
