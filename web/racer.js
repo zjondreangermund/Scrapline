@@ -7,7 +7,7 @@ export function installRacer(car){
  let fit=DRIVER_ANCHORS[car.userData.vehicleId];if(!fit)return null;
  car.updateWorldMatrix(true,true);const b=new T.Box3().setFromObject(car),mid=b.getCenter(new T.Vector3()),wheel=new T.Vector3(...fit.wheel).add(new T.Vector3(mid.x,b.min.y,mid.z));
  const steering=car.getObjectByName('SteeringAssembly');if(steering){const p=steering.getWorldPosition(new T.Vector3());fit={wheel:[p.x-mid.x,p.y-b.min.y,p.z-mid.z],method:'authored steering node',sourceMesh:steering.name};wheel.copy(p);}
- const root=new T.Group();root.name='ScraplineRacer';root.userData.wheelAnchor=fit.wheel;root.userData.seatingSide=fit.wheel[0]>0?'left':'right';root.userData.fitMethod=fit.method;
+ const root=new T.Group();root.name='ScraplineRacer';root.userData.racerResource=true;root.userData.wheelAnchor=fit.wheel;root.userData.seatingSide=fit.wheel[0]>0?'left':'right';root.userData.fitMethod=fit.method;
  root.position.copy(car.worldToLocal(wheel.clone()));root.quaternion.copy(car.getWorldQuaternion(new T.Quaternion()).invert());const scale=car.getWorldScale(new T.Vector3());root.scale.set(1/scale.x,Math.min(1,(fit.wheel[1]-.10)/.75)/scale.y,1/scale.z);car.add(root);
  // Some uploads use fully opaque window materials. Make cabin glazing readable
  // without changing paint or headlamp materials; saved tint choices apply later.
