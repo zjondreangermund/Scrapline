@@ -2,7 +2,7 @@ import {partIcon} from './workshopIcons.js';
 import {ENGINE_PARTS,engineMultiplier} from './engineUpgrades.js';
 // Preserve the existing fitting controls and event handlers. Move their cells
 // into category panels and make each select a visual, horizontally scrollable row.
-export function createWorkshop(doc,{focus=()=>{},renderRim=()=>null,renderPart=()=>null}={}){
+export function createWorkshop(doc,{focus=()=>{},renderRim=()=>null,renderPart=()=>null,onCategory=()=>{}}={}){
  const $=id=>doc.getElementById(id),editor=$('customization'),tabs=$('workshop-tabs'),host=$('workshop-panels');
  const groups=[
   ['wheels','Wheels',['rim-style','wheels-btn','mod-height'],'side'],
@@ -28,7 +28,7 @@ export function createWorkshop(doc,{focus=()=>{},renderRim=()=>null,renderPart=(
  }
  for(const node of [...editor.querySelectorAll(':scope > .custom-grid,:scope > .modular-editor,:scope > .local-note')])node.hidden=true;
  function sync(){for(const {el,row} of rows)for(const card of row.children){card.disabled=el.disabled;card.setAttribute('aria-pressed',String(card.dataset.part===el.value));}}
- function select(id){active=id;for(const [k,p] of panels){p.hidden=k!==id;buttons.get(k).setAttribute('aria-pressed',String(k===id));}sync();}
+ function select(id){active=id;for(const [k,p] of panels){p.hidden=k!==id;buttons.get(k).setAttribute('aria-pressed',String(k===id));}sync();onCategory(id);}
  function thumbnails(){const run=++thumbnailRun,category=active;const queue=rows.filter(r=>r.row.closest('.workshop-category')?.dataset.category===category&&(r.el.id==='rim-style'||r.el.id.startsWith('engine-'))).flatMap(r=>[...r.row.children].filter(c=>!c.dataset.rendered&&c.dataset.part!=='original').map(card=>({card,field:r.el.id})));const next=()=>{if(run!==thumbnailRun||!queue.length||!doc.body.classList.contains('editor-open')||active!==category)return;const {card,field}=queue.shift();try{const src=field==='rim-style'?renderRim(card.dataset.part):renderPart(field,card.dataset.part);if(src){card.querySelector('img').src=src;card.dataset.rendered='1';}}catch{}if(queue.length)globalThis.requestAnimationFrame(next);};if(queue.length)globalThis.requestAnimationFrame(next);}
  select('wheels');return {sync,select,thumbnails};
 }
