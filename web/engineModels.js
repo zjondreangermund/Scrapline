@@ -1,3 +1,4 @@
+import {addEngineInternals,INTERNAL_COMPONENTS} from './engineInternals3D.js';
 import {buildEngineStand} from './workshopEquipment.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -16,12 +17,10 @@ export function createEngineAssembly(mods,swap){
  box('EngineBlock',six?1.04:.72,.24,.36,0,-.04,0,metal);box('Sump',six?.94:.62,.09,.30,0,-.205,0,steel);box('CylinderHead',six?1.07:.75,.10,.37,0,.13,0,metal);
  const cover=box('ValveCover',six?1.08:.76,.10,vr6?.39:.32,0,.235,0,['k20','b16'].includes(swap?.layout)?red:black);cover.userData.part='internals';
  for(let i=0;i<cylinders;i++){const x=(i-(cylinders-1)/2)*(vr6?.115:.17),z=vr6?(i%2?.045:-.045):0;
-  add('Piston_'+(i+1),new T.CylinderGeometry(s.internals==='race'?.065:.06,s.internals==='race'?.065:.06,.07,16),s.internals==='race'?steel:metal,x,.065,z);add('ConnectingRod_'+(i+1),new T.CylinderGeometry(s.internals==='race'?.020:.014,.014,.13,10),steel,x,-.035,z);
   box('CoverRib_'+i,.025,.018,.28,x,.294,0,metal);
   tube('ExhaustHeader_'+i,[[x,.10,-.18],[x,.08,-.30],[x*.45,-.08,-.35],[.23,-.13,-.31]],.021,s.exhaust==='race'?metal:steel);
  }
- for(const z of [-.09,.09]){add('Camshaft',new T.CylinderGeometry(.018,.018,.63,10),steel,0,.165,z,0,0,Math.PI/2);for(let i=0;i<4;i++)add('CamLobe',new T.CylinderGeometry(s.internals==='stock'?.031:.042,.025,.027,12),metal,-.25+i*.17,.166,z,0,0,Math.PI/2);}
- add('Crankshaft',new T.CylinderGeometry(.025,.025,.69,10),steel,0,-.11,0,0,0,Math.PI/2);
+ addEngineInternals(root,s,root.userData.layout,{metal,steel,black,red});
  tube('IntakePipe',[[-.40,.17,.06],[-.43,.18,.23],[-.23,.17,.29],[0,.17,.24]],.043,black);
  if(s.intake==='stock')box('FactoryAirbox',.23,.15,.22,-.45,.12,.12,black);
  else{const filter=add('ConeAirFilter',new T.CylinderGeometry(.055,.087,.19,16),s.intake==='race'?red:metal,-.44,.17,.1,0,0,Math.PI/2);filter.userData.part='intake';for(let i=0;i<7;i++)add('FilterPleat',new T.TorusGeometry(.065,.005,4,16),steel,-.52+i*.023,.17,.1,0,Math.PI/2);}
@@ -43,7 +42,7 @@ export function createEngineAssembly(mods,swap){
  root.userData.components=root.children.map(o=>o.name);
  const bins=new Map();for(const o of [...root.children]){const key=o.name.replace(/_\d+$/,'')+'|'+o.material.uuid;if(!bins.has(key))bins.set(key,[]);bins.get(key).push(o);}
  for(const objects of bins.values()){if(objects.length<2)continue;const parts=objects.map(o=>{o.updateMatrix();const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();return g.applyMatrix4(o.matrix);});const mesh=new T.Mesh(mergeGeometries(parts),objects[0].material);mesh.name=objects[0].name.replace(/_\d+$/,'');root.add(mesh);parts.forEach(g=>g.dispose());for(const o of objects){o.geometry.dispose();o.removeFromParent();}}
- if(six){for(const o of root.children){if(/Camshaft|Crankshaft|IntakePlenum|FuelRail/.test(o.name))o.scale.x=1.4;}}
+ if(six){for(const o of root.children){if(/IntakePlenum|FuelRail/.test(o.name))o.scale.x=1.4;}}
  return root;
 }
 // A bay owns precisely one installed assembly. The original authored meshes are
@@ -138,7 +137,7 @@ function animateMotor(socket,rpm,time){
  const base=socket.userData.vibrationBase??=socket.position.toArray();
  socket.position.x=base[0]+Math.sin(time*72)*amplitude;socket.position.z=base[2]+Math.cos(time*83)*amplitude;
  const last=socket.userData.lastMotorTime??0,dt=Math.max(0,Math.min(.1,time-last));socket.userData.lastMotorTime=rpm>0?time:0;
- for(const name of ['Flywheel','CrankPulley','AccessoryPulley']){
+ for(const name of ['Flywheel','CrankPulley','AccessoryPulley','TimingSprocket']){
   const mesh=socket.getObjectByName(name);
   if(mesh&&rpm>0)mesh.rotateY(dt*rpm/60*Math.PI*2);
  }
@@ -148,5 +147,13 @@ export function animateInstalledEngine(car,rpm,time){const state=states.get(car)
 export function setEngineCutaway(car,enabled){
  const motor=engineStandMotor(car);if(!motor||motor.userData.layout==='authored-stock')return false;
  for(const object of motor.children){if(/^(EngineBlock|Sump|CylinderHead|ValveCover|CoverRib)/.test(object.name))object.visible=!enabled;}
- motor.userData.cutaway=!!enabled;return true;
+ motor.userData.cutaway=!!enabled;if(!enabled)inspectEnginePart(car,null);return true;
+}
+
+// Isolate the actual fitted component meshes, never add a second motor.
+export function inspectEnginePart(car,key){
+ const motor=engineStandMotor(car);if(!motor||motor.userData.layout==='authored-stock')return false;
+ const pattern=INTERNAL_COMPONENTS[key];
+ for(const o of motor.children){const shell=/^(EngineBlock|Sump|CylinderHead|ValveCover|CoverRib)/.test(o.name);o.visible=pattern?pattern.test(o.name):!(motor.userData.cutaway&&shell);}
+ motor.userData.inspectedPart=pattern?key:null;return true;
 }
