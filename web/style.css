@@ -505,3 +505,5 @@ body.spectating .race-bottom,body.spectating .warmup-controls,body.spectating .t
 .workshop-touch-card small{font-size:10px;color:#a6b4bf}
 @media(orientation:landscape),(min-width:850px){.editor-open:not(.airbrush-open) .editor{left:auto;right:0;width:clamp(260px,36vw,440px)}.editor-open:not(.airbrush-open) #viewport,.editor-open:not(.airbrush-open) .top{right:clamp(260px,36vw,440px)}}
 @media(orientation:portrait) and (max-width:849px){.editor-open:not(.airbrush-open) .editor{top:52%;bottom:0}.editor-open:not(.airbrush-open) #viewport{bottom:48%}}
+
+.engine-subfilters{display:flex;gap:4px;flex-wrap:wrap;position:sticky;top:0;z-index:1;background:#111821;padding:4px 0}.engine-subfilters button{min-height:34px;background:#202b36;border:1px solid #54616d;color:white;border-radius:5px;padding:5px;font-size:10px;font-weight:750}.engine-subfilters button[aria-pressed=true]{background:#eab15f;color:#101820}.workshop-category>[hidden]{display:none!important}
