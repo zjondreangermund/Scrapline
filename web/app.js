@@ -235,7 +235,7 @@ function makeGarage() {
 }
 const key = "scrapline-garage-preferences";
 let presenceSharePending=false,presenceShareAfter=0;
-function refreshPresenceLivery(){if(!currentCar||race?.phase!=='garage'||studio.car!==currentCar||studio.processing||!studio.design.layers.length||presenceSharePending||Date.now()<presenceShareAfter)return;if(currentCar.userData.liveryId&&studio.shared&&Date.now()-studio.shared.at<55000)return;presenceSharePending=true;presenceShareAfter=Date.now()+5000;studio.shareForRace().catch(()=>{}).finally(()=>{presenceSharePending=false;});}
+function refreshPresenceLivery(){if(!currentCar||race?.phase!=='garage'||friends?.session?.room||friends?.connecting||studio.car!==currentCar||studio.processing||!studio.design.layers.length||presenceSharePending||Date.now()<presenceShareAfter)return;if(currentCar.userData.liveryId&&studio.shared&&Date.now()-studio.shared.at<55000)return;presenceSharePending=true;presenceShareAfter=Date.now()+5000;studio.shareForRace().catch(()=>{}).finally(()=>{presenceSharePending=false;});}
 function savePrefs() {try{localStorage.setItem(key+'-'+(currentCar?.userData.vehicleId||'golf-mk1'),JSON.stringify({paintColor,wheelDark,fourLights,rimStyle,bonnetStyle:hoodChoice,interiorStyle:trimChoice,modular,engineMods,tuning,garageService}));}catch(e){}}
 function loadPrefs() {
   tuningLock.cancel();
