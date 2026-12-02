@@ -1,0 +1,7 @@
+// Original procedural components exported as editable GLBs, with named parts.
+import {mkdirSync,writeFileSync} from 'node:fs';import {gzipSync} from 'node:zlib';import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';import {createEngineAssembly} from '../web/engineModels.js';import {ENGINE_SWAPS} from '../web/engineUpgrades.js';
+globalThis.FileReader=class{readAsArrayBuffer(blob){blob.arrayBuffer().then(r=>{this.result=r;this.onloadend?.();});}readAsDataURL(blob){blob.arrayBuffer().then(r=>{this.result='data:'+blob.type+';base64,'+Buffer.from(r).toString('base64');this.onloadend?.();});}};
+mkdirSync('game/assets/parts',{recursive:true});const exporter=new GLTFExporter();
+for(const [id,swap] of Object.entries(ENGINE_SWAPS)){const assembly=createEngineAssembly({intake:'race',fuel:'race',cooling:'race',flywheel:'race'},swap),bytes=await exporter.parseAsync(assembly,{binary:true});writeFileSync('game/assets/parts/engine-'+id+'.glb.gz',gzipSync(Buffer.from(bytes),{level:9,mtime:0}));}
+const full=createEngineAssembly({intake:'race',cooling:'race',fuel:'race'},ENGINE_SWAPS['vw-20t']);for(const name of ['ConeAirFilter','TurboCompressor','FuelRail','RadiatorCore','Flywheel','Camshaft','Piston','ExhaustHeader']){const part=full.getObjectByName(name).clone();part.position.set(0,0,0);const bytes=await exporter.parseAsync(part,{binary:true});writeFileSync('game/assets/parts/'+name+'.glb.gz',gzipSync(Buffer.from(bytes),{level:9,mtime:0}));}
+console.log('EXPORTED_ENGINE_PARTS three original assemblies and eight component models');

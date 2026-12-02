@@ -10,7 +10,7 @@ export function createWorkshop(doc,{focus=()=>{},renderRim=()=>null}={}){
   ['cabin','Interior',['interior-style','mod-tint'],'side'],
   ['lights','Lights',['lights-btn','mod-lamps','mod-tails'],'front'],
   ['paint','Paint & livery',['paint-swatches','airbrush-open'],null],
-  ['engine','Engine',Object.keys(ENGINE_PARTS).map(k=>'engine-'+k), 'front'],
+  ['engine','Engine',[...Object.keys(ENGINE_PARTS).map(k=>'engine-'+k),'engine-swap'], 'front'],
   ['settings','Settings',['render-quality'],null]
  ];
  const rows=[],panels=new Map(),buttons=new Map();let active='wheels';

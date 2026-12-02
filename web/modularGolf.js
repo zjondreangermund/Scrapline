@@ -1,3 +1,4 @@
+import {applyReplacementBumpers} from './bumperSlots.js';
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {groundVehicle} from './carDetails.js';
@@ -67,12 +68,12 @@ function build(s,setup,car,paint){
  const colour=()=>material('ModularBody',paint,.37,.16);
  const add=(name,geo,mat,x,y,z)=>{const mesh=new THREE.Mesh(geo,mat);mesh.name=name;mesh.position.set(x,y,z);root.add(mesh);return mesh;};
  const box=(name,x,y,z,a,b,c,mat)=>add(name,new RoundedBoxGeometry(a,b,c,2,Math.min(.025,b*.3,c*.25)),mat,x,y,z);
- if(setup.front!=='original'){
+ if(['sport','track'].includes(setup.front)){
   const track=setup.front==='track';
   box('FrontBumperLip',0,.28,front,w*.84,.075,track?.30:.17,black());
   if(track)for(const x of [-1,1])box('SplitterEndPlate',x*w*.40,.35,front,.065,.12,.26,black());
  }
- if(setup.rear!=='original'){
+ if(['sport','track'].includes(setup.rear)){
   box('RearValance',0,.30,rear,w*.80,.10,.15,setup.rear==='sport'?colour():black());
   if(setup.rear==='track')for(const x of [-.45,-.2,.2,.45])box('DiffuserFin',x,.24,rear,.035,.13,.20,black());
  }
@@ -128,5 +129,6 @@ export function applyModular(car,value,paint='#dfded8'){
  }
  toggleAuthored(s,setup);
  const key=JSON.stringify({...setup,height:0,paint});if(key!==s.previous){build(s,setup,car,paint);s.previous=key;}
+ applyReplacementBumpers(car,setup,paint);
  car.userData.modular=setup;return true;
 }

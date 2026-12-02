@@ -2,8 +2,8 @@
 export const MODULAR_OPTIONS=Object.freeze({
  roof:[['original','Solid roof'],['single','Single glass sunroof'],['double','Double glass sunroof']],
  tint:[['original','Factory glass'],['light','Light smoke'],['medium','Medium smoke'],['dark','Dark privacy']],
- front:[['original','Original front bumper'],['sport','Sport front lip'],['track','Track splitter']],
- rear:[['original','Original rear bumper'],['sport','Sport rear valance'],['track','Rear diffuser']],
+ front:[['original','Original front bumper'],['street','Street bumper · replaces factory'],['sport','Sport front lip'],['track','Track splitter']],
+ rear:[['original','Original rear bumper'],['street','Street bumper · replaces factory'],['sport','Sport rear valance'],['track','Rear diffuser']],
  skirts:[['original','Original sills'],['sport','Sport skirts'],['track','Track side extensions']],
  exhaust:[['original','Original exhaust'],['single','Single polished tip'],['twin','Twin polished tips'],['burnt','Burnt titanium tip']],
  lamps:[['original','Original lights'],['clear','Clear headlight lenses'],['smoke','Smoked headlight lenses']],

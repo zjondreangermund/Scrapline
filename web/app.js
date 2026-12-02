@@ -1,3 +1,5 @@
+import {applyEngineModel} from './engineModels.js';
+import {installRacer} from './racer.js';
 import {manufacturerGroups} from './manufacturers.js';
 import {TUNING_PARTS,tuningSetup} from './raceTuning.js';
 import {disposeCar} from './carResources.js';
@@ -5,7 +7,7 @@ import {workshopZoom,fitZoom} from './workshopCamera.js';
 import {requestLandscape} from './landscape.js';
 import {safeSurfaceScale,syncRenderSurface,toggleFullscreen,fullscreenActive} from './fullscreen.js';
 import {createWorkshop} from './workshop.js';
-import {ENGINE_PARTS,engineSetup,engineMultiplier} from './engineUpgrades.js';
+import {ENGINE_PARTS,ENGINE_SWAPS,engineSetup,engineMultiplier,enginePower} from './engineUpgrades.js';
 import {buildRim} from './customRims.js';
 import {AirbrushStudio} from './airbrushStudio.js';
 import {applyLivery} from './liveryProjection.js';
@@ -210,7 +212,7 @@ const key = "scrapline-garage-preferences";
 function savePrefs() {try{localStorage.setItem(key+'-'+(currentCar?.userData.vehicleId||'golf-mk1'),JSON.stringify({paintColor,wheelDark,fourLights,rimStyle,bonnetStyle:hoodChoice,interiorStyle:trimChoice,modular,engineMods,tuning}));}catch(e){}}
 function loadPrefs() {
   paintColor='#dfded8';wheelDark=false;fourLights=true;rimStyle='original';hoodChoice='original';trimChoice='original';modular=modularSetup({});engineMods=engineSetup({});tuning=tuningSetup({});
-  try {const id=currentCar?.userData.vehicleId||'golf-mk1';const raw=localStorage.getItem(key+'-'+id)||(id==='golf-mk1'?localStorage.getItem(key):null);const p=JSON.parse(raw||"{}");if(!raw&&id==='golf-mk1'){p.rimStyle="stock-steel";p.modular=stockSetup();}modular=modularSetup(p.modular);engineMods=engineSetup(p.engineMods);tuning=tuningSetup(p.tuning);paintColor=p.paintColor||paintColor;wheelDark=!!p.wheelDark;rimStyle=wheelStyle(p.rimStyle);hoodChoice=bonnetStyle(p.bonnetStyle);trimChoice=interiorStyle(p.interiorStyle);fourLights=p.fourLights!==false;}catch(e){}
+  try {const id=currentCar?.userData.vehicleId||'golf-mk1';const raw=localStorage.getItem(key+'-'+id)||(id==='golf-mk1'?localStorage.getItem(key):null);const p=JSON.parse(raw||"{}");if(!raw&&id==='golf-mk1'){p.rimStyle="stock-steel";p.modular=stockSetup();}modular=modularSetup(p.modular);engineMods=engineSetup(p.engineMods,id);tuning=tuningSetup(p.tuning);paintColor=p.paintColor||paintColor;wheelDark=!!p.wheelDark;rimStyle=wheelStyle(p.rimStyle);hoodChoice=bonnetStyle(p.bonnetStyle);trimChoice=interiorStyle(p.interiorStyle);fourLights=p.fourLights!==false;}catch(e){}
   paints.forEach(el=>el.classList.toggle("active",el.dataset.paint===paintColor));
 }
 function hasCabin(model){let found=false;model.traverse(o=>{if(/seat|interior|dashboard/i.test(o.name))found=true;});return found;}
@@ -237,7 +239,7 @@ async function setModel(model,title,custom) {
   const center = bounds.getCenter(new THREE.Vector3());
   currentCar.position.set(-center.x,-bounds.min.y,-center.z);
   if(custom&&!hasCabin(currentCar))installInterior(currentCar);
-  if(!currentCar.userData.preparedAsset)installWindowSeals(currentCar);rigWheels(currentCar);groundVehicle(currentCar,.006);
+  if(!currentCar.userData.preparedAsset)installWindowSeals(currentCar);installRacer(currentCar);rigWheels(currentCar);groundVehicle(currentCar,.006);
   importedUserFile = custom;
   if(race && race.phase!=="garage") race.exit();
   modelTag.textContent=title;
@@ -303,6 +305,7 @@ function applyCustomization() {
   tintRims(currentCar,wheelDark);
   applyGolfParts(currentCar,hoodChoice,trimChoice,paintColor);
   applyModular(currentCar,modular,paintColor);
+  applyEngineModel(currentCar,engineMods);
   wheelsBtn.innerHTML=(wheelDark?"DARK ALLOY":"SILVER ALLOY")+" <span>↻</span>";
   lightPairs.forEach(o=>o.visible=o.name.toLowerCase().startsWith("headlights4_")?fourLights:!fourLights);
   if(lightPairs.length)lightsBtn.innerHTML=(fourLights?"4-LIGHT LOOK":"2-LIGHT LOOK")+" <span>↻</span>";
@@ -396,8 +399,8 @@ async function loadFriendCar(config){
   const {scene:model}=await loader.loadAsync(entry.path);
   const prepared=model.getObjectByName('ScraplinePreparedVehicle')||model.getObjectByName('GolfMk1BlackSnow');if(prepared)Object.assign(model.userData,prepared.userData);model.userData.vehicleId=config.car;model.userData.engineMods=engineSetup(config.engineMods);model.userData.tuning=tuningSetup(config.tuning);
   enhanceMaterials(model);const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());model.scale.multiplyScalar(entry.length/Math.max(.01,size.x,size.z));const fitted=new THREE.Box3().setFromObject(model),center=fitted.getCenter(new THREE.Vector3());model.position.set(-center.x,-fitted.min.y,-center.z);
-  if(!model.userData.preparedAsset)installWindowSeals(model);rigWheels(model);groundVehicle(model,.006);
-  model.traverse(o=>{if(o.isMesh){const mats=(Array.isArray(o.material)?o.material:[o.material]).map(m=>{const copy=m.clone(),name=(m.name||'').toLowerCase();if(/bodypaint|body.paint|carpaint/.test(name))copy.color?.set(config.paint);if(/alloy|wheelhub|wheelout/.test(name+' '+o.name.toLowerCase()))copy.color?.set(config.wheelDark?'#252c35':'#aebbc7');return copy;});o.material=Array.isArray(o.material)?mats:mats[0];}const name=o.name.toLowerCase();if(name.startsWith('headlights2_')||name.startsWith('headlights4_'))o.visible=name.startsWith('headlights4_')?config.fourLights:!config.fourLights;});applyRims(model,config.rimStyle,config.wheelDark);applyGolfParts(model,config.bonnetStyle,config.interiorStyle,config.paint);applyModular(model,config.modular,config.paint);model.userData.liveryId=config.liveryId||null;if(config.liveryId){const r=await fetch('/api/liveries/'+config.liveryId);if(!r.ok)throw Error('Opponent livery expired. Rejoin the room.');await applyLivery(model,validateLivery(await r.json()));}return model;
+  if(!model.userData.preparedAsset)installWindowSeals(model);installRacer(model);rigWheels(model);groundVehicle(model,.006);
+  model.traverse(o=>{if(o.isMesh){const mats=(Array.isArray(o.material)?o.material:[o.material]).map(m=>{const copy=m.clone(),name=(m.name||'').toLowerCase();if(/bodypaint|body.paint|carpaint/.test(name))copy.color?.set(config.paint);if(/alloy|wheelhub|wheelout/.test(name+' '+o.name.toLowerCase()))copy.color?.set(config.wheelDark?'#252c35':'#aebbc7');return copy;});o.material=Array.isArray(o.material)?mats:mats[0];}const name=o.name.toLowerCase();if(name.startsWith('headlights2_')||name.startsWith('headlights4_'))o.visible=name.startsWith('headlights4_')?config.fourLights:!config.fourLights;});applyRims(model,config.rimStyle,config.wheelDark);applyGolfParts(model,config.bonnetStyle,config.interiorStyle,config.paint);applyModular(model,config.modular,config.paint);applyEngineModel(model,config.engineMods);if(model.getObjectByName('EngineAssembly'))model.getObjectByName('EngineAssembly').visible=false;model.userData.liveryId=config.liveryId||null;if(config.liveryId){const r=await fetch('/api/liveries/'+config.liveryId);if(!r.ok)throw Error('Opponent livery expired. Rejoin the room.');await applyLivery(model,validateLivery(await r.json()));}return model;
 }
 async function selectVehicle(id){
   const entry=catalogVehicle(id);if(!entry)throw new Error('Unknown car');
@@ -437,7 +440,7 @@ async function run() {
   $("unsupported").querySelector("span").textContent="Try refreshing while connected to the internet.";
 }
 function updateGearbox(){
-  const profile=vehicleProfile(currentCar?.userData.vehicleId||'golf-mk1');
+  const profile=vehicleProfile(currentCar?.userData.vehicleId||'golf-mk1',engineMods);
   const equipped=readGearbox(profile,localStorage);
   $("gearbox-upgrade").hidden=["automatic","dsg"].includes(profile.factoryGearbox);
   $("audio-status").textContent=profile.audio?.label||"Synthesized engine fallback";
@@ -462,7 +465,7 @@ function updateGearbox(){
   $("gearbox-upgrade").textContent=equipped==='automatic-conversion'?'RESTORE MANUAL GEARBOX':'FIT AUTO CONVERSION';
 }
 $("gearbox-upgrade").addEventListener("click",()=>{
-  const profile=vehicleProfile(currentCar?.userData.vehicleId||'golf-mk1');
+  const profile=vehicleProfile(currentCar?.userData.vehicleId||'golf-mk1',engineMods);
   const next=readGearbox(profile,localStorage)==='automatic-conversion'?'manual':'automatic-conversion';
   try{localStorage.setItem('scrapline-gearbox-'+profile.id,next);updateGearbox();message(next==='manual'?'Manual gearbox fitted.':'Automatic conversion fitted.');}
   catch{message('Unable to save gearbox fitment on this device.');}
@@ -472,9 +475,12 @@ for(const [key,part] of Object.entries(TUNING_PARTS)){const label=document.creat
 $('tuning-copy').onclick=async()=>{const text=(currentCar?.userData.vehicleId||'golf-mk1')+' · '+Object.entries(tuningSetup(tuning)).map(([k,v])=>TUNING_PARTS[k].name+': '+(v/100).toFixed(2)).join(' / ');try{await navigator.clipboard.writeText(text);message('Exact tuning positions copied.');}catch{message(text);}};
 $('tuning-reset').onclick=()=>{tuning=tuningSetup({});applyCustomization();};
 const studioToggle=$("studio-toggle");
-function syncEngine(){for(const [key,el] of Object.entries(tuningControls)){el.value=tuning[key];$('tuning-value-'+key).textContent=(tuning[key]/100).toFixed(2)+' / 100';}for(const [k,el] of Object.entries(engineControls))el.value=engineMods[k];const pct=Math.round(engineMultiplier(engineMods)*100);$("engine-power").textContent=(pct===100?"Stock · ":"Tuned · ")+pct+"%";}
+function syncEngine(){for(const [key,el] of Object.entries(tuningControls)){el.value=tuning[key];$('tuning-value-'+key).textContent=(tuning[key]/100).toFixed(2)+' / 100';}for(const [k,el] of Object.entries(engineControls))el.value=engineMods[k];const carId=currentCar?.userData.vehicleId||'golf-mk1',base=vehicleProfile(carId),pct=Math.round(enginePower(base,engineMods)/base.engine.power*100);$('engine-power').textContent=(engineMods.swap?ENGINE_SWAPS[engineMods.swap].name+' · ':pct===100?'Stock · ':'Tuned · ')+pct+'%';$('engine-swap').value=engineMods.swap||'stock';$('engine-swap').disabled=carId!=='golf-mk1';$('engine-inspect').disabled=carId!=='golf-mk1';}
+$('engine-swap').addEventListener('change',()=>{engineMods=engineSetup({...engineMods,swap:$('engine-swap').value},currentCar?.userData.vehicleId);applyCustomization();updateGearbox();});
+$('engine-inspect').addEventListener('click',()=>{if(currentCar?.userData.vehicleId!=='golf-mk1')return;if(!bonnetOpen&&bonnet)bonnetBtn.click();if(camera)focusView('front');message('Golf Mk1 engine bay · installed components preview.');});
+
 for(const [k,el] of Object.entries(engineControls))el.addEventListener("change",()=>{engineMods=engineSetup({...engineMods,[k]:el.value});applyCustomization();});
-$("engine-reset").addEventListener("click",()=>{engineMods=engineSetup({});applyCustomization();});
+$("engine-reset").addEventListener("click",()=>{engineMods=engineSetup({});applyCustomization();updateGearbox();});
 function rimThumbnail(id){
  if(!renderer)return null;const model=buildRim(id),scene=new THREE.Scene();scene.background=new THREE.Color('#101820');scene.add(model,new THREE.HemisphereLight(0xffffff,0x667789,2));const light=new THREE.DirectionalLight(0xffffff,3);light.position.set(-2,3,4);scene.add(light);
  const cam=new THREE.PerspectiveCamera(38,1.25,.1,20);cam.position.set(.45,.28,3.7);cam.lookAt(0,0,-.10);

@@ -18,6 +18,10 @@ export function partIcon(group,id){
  if(group==='mod-tint')return svg(line('M27 15H71L87 51H13Z',({original:'#b7cbd8',light:'#8399ab',medium:'#556574',dark:'#212c38'})[id]||trim));
  if(group==='mod-spoiler')return svg(stock?line('M13 40L86 35V44L13 49Z','#65717a'):line('M13 18L88 15V24L13 30Z',trim)+line('M28 29L36 26V49H28ZM69 25L77 23V49H69Z',trim));
  if(group==='mod-mirrors')return svg(line('M16 40L29 18Q68 8 81 28L77 43L36 48Z',trim)+line('M29 45L15 55L36 55L47 45Z','#39454e'));
+ if(group==='engine-swap')return svg(line('M17 24L28 14H72L83 24V51H17Z',metal)+'<path d="M25 26H75M25 33H75M25 40H75" stroke="#b63543" stroke-width="5"/>');
+ if(group==='engine-cooling')return svg(line('M18 14H82V54H18Z',metal)+'<path d="M26 20V49M34 20V49M42 20V49M50 20V49M58 20V49M66 20V49M74 20V49" stroke="#263039" stroke-width="3"/>');
+ if(group==='engine-fuel')return svg(line('M15 24H85V32H15Z',metal)+'<path d="M25 32V51M42 32V51M59 32V51M76 32V51" stroke="#b63543" stroke-width="8"/>');
+ if(group==='engine-flywheel')return svg('<circle cx="50" cy="34" r="25" fill="url(#m)"/><circle cx="50" cy="34" r="12" fill="#263039"/>');
  if(group==='engine-intake')return svg(line('M17 20H58L83 33V49H17Z',stock?'#39454e':metal)+'<path d="M24 24V45M31 24V45M38 24V45M45 24V45M52 24V45" stroke="#d49c54" stroke-width="3"/>');
  if(group==='engine-ecu')return svg(line('M18 18H82V50H18Z',metal)+'<path d="M30 24H70V43H30Z" fill="#263d36"/><path d="M34 29H64M34 35H64M34 40H55" stroke="#c7aa6c" stroke-width="2"/>');
  if(group==='engine-internals')return svg('<path d="M15 34H85" stroke="url(#m)" stroke-width="9"/>'+[23,40,57,74].map(x=>'<ellipse cx="'+x+'" cy="34" rx="6" ry="15" fill="url(#m)" transform="rotate(30 '+x+' 34)"/>').join(''));

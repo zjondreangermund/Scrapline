@@ -43,7 +43,7 @@ export class FriendRaces{
  }
  renderLobby(){const s=this.latest,hasRoom=!!this.session.room;$('friend-setup').hidden=hasRoom;$('friend-room').hidden=!hasRoom;$('friend-code').textContent=this.session.room?.roomId||'------';$('friend-ready').disabled=!this.active||this.preparing||!s||s.players.length!==2||this.session.dropped||s.players.some(p=>!p.connected);
   $('friend-distance').textContent=raceDistance(s?.distance)===LONG_RACE?'800 M':'¼ MILE · 402 M';
-  $('friend-players').replaceChildren();for(const p of s?.players||[]){const line=document.createElement('li');line.textContent=p.config.name+' · '+vehicleProfile(p.config.car).name+' · '+(!p.connected?(p.dnf?'left':'reconnecting'):p.ready?'ready':'not ready');$('friend-players').appendChild(line);}
+  $('friend-players').replaceChildren();for(const p of s?.players||[]){const line=document.createElement('li');line.textContent=p.config.name+' · '+vehicleProfile(p.config.car,p.config.engineMods).name+' · '+(!p.connected?(p.dnf?'left':'reconnecting'):p.ready?'ready':'not ready');$('friend-players').appendChild(line);}
   $('friend-ready').textContent=s?.phase==='complete'?'READY FOR REMATCH':'READY TO RACE';
  }
  receive(s){if(s.phase==='waiting'&&this.latest?.phase==='complete'){this.clearPedal();this.ended=false;this.replaying=false;this.race.ui.result.hidden=true;$('friend-panel').hidden=true;}this.previous=this.latest;this.latest=s;this.receivedAt=performance.now();
@@ -57,11 +57,11 @@ export class FriendRaces{
   try{const load=async config=>{const car=await this.loadCar(config);if(version!==this.generation){this.disposeCar(car);throw Error('Room closed');}this.assets.push(car);return car;};const ownSource=this.race.getCar(),local=(ownSource?.userData.vehicleId||'golf-mk1')===own.config.car&&(ownSource?.userData.liveryId||null)===(own.config.liveryId||null)&&engineBuildKey(ownSource?.userData.engineMods)===engineBuildKey(own.config.engineMods)&&tuningKey(ownSource?.userData.tuning)===tuningKey(own.config.tuning)?ownSource:await load(own.config);const remote=await load(other.config);if(version!==this.generation)return;
    // Enter through the existing scene/HUD setup, retaining graphics and controls.
    this.race.networkDistance=raceDistance(s.distance);
-   this.race.networkOpponentProfile=drivingAudioProfile(vehicleProfile(other.config.car));
+   this.race.networkOpponentProfile=drivingAudioProfile(vehicleProfile(other.config.car,other.config.engineMods));
    const getCar=this.race.getCar;try{this.race.getCar=()=>local;this.original.enter();}finally{this.race.getCar=getCar;}
    const discarded=this.race.aiCar;this.race.track.remove(discarded);const unused=new Set();discarded.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])unused.add(m)});unused.forEach(m=>m.dispose());
    this.race.aiCar=this.race.cloneCar(remote,2.85);trimOpponentInterior(this.race.aiCar);this.race.aiWheels=this.race.findWheels(this.race.aiCar);
-   const profile=this.race.profile;this.race.profile=vehicleProfile(other.config.car);this.race.aiDrivenWheels=this.race.drivenWheels(this.race.aiWheels);this.race.profile=profile;
+   const profile=this.race.profile;this.race.profile=vehicleProfile(other.config.car,other.config.engineMods);this.race.aiDrivenWheels=this.race.drivenWheels(this.race.aiWheels);this.race.profile=profile;
 
    this.race.manual=!canAutoShift(profile,own.config.gearbox);this.race.ui.auto.checked=!this.race.manual;this.race.ui.auto.disabled=true;
    this.active=true;this.lastRace=-1;this.ended=false;this.prediction=null;this.updateMotion(this.latest);clearInterval(this.inputTimer);this.inputTimer=setInterval(()=>this.sendControl(),50);$('friend-network').hidden=false;$('reset-race').textContent='REMATCH';
@@ -70,7 +70,7 @@ export class FriendRaces{
   }catch(error){if(version===this.generation){this.prepareFailed=true;this.status('Could not prepare cars: '+error.message+'. Leave and try again.');}}finally{if(version===this.generation){this.preparing=false;this.renderLobby();}}
  }
  updateMotion(s){const id=this.session.room?.sessionId,own=s.players.find(p=>p.id===id),other=s.players.find(p=>p.id!==id);if(!own||!other)return;
-  if(!this.prediction||this.motionRace!==s.race){this.motionRace=s.race;this.prediction=new PredictedCar(own.config,s.distance);this.opponent=new OpponentBuffer(s.distance);this.ownMotion=new OpponentBuffer(s.distance);this.opponent.synchronized=this.ownMotion.synchronized=true;this.playbackClock=new RacePlaybackClock(s.distance);this.opponent.playbackClock=this.ownMotion.playbackClock=this.playbackClock;this.ownPose={};this.serverReplay=new FinishReplay(raceDistance(s.distance));this.replayServerTime=null;const p=vehicleProfile(other.config.car);this.remoteVehicle=newVehicle(enginePower(p,other.config.engineMods),p.drivetrain,other.config.tuning,s.distance);this.playedShifts=new Set();}
+  if(!this.prediction||this.motionRace!==s.race){this.motionRace=s.race;this.prediction=new PredictedCar(own.config,s.distance);this.opponent=new OpponentBuffer(s.distance);this.ownMotion=new OpponentBuffer(s.distance);this.opponent.synchronized=this.ownMotion.synchronized=true;this.playbackClock=new RacePlaybackClock(s.distance);this.opponent.playbackClock=this.ownMotion.playbackClock=this.playbackClock;this.ownPose={};this.serverReplay=new FinishReplay(raceDistance(s.distance));this.replayServerTime=null;const p=vehicleProfile(other.config.car,other.config.engineMods);this.remoteVehicle=newVehicle(enginePower(p,other.config.engineMods),p.drivetrain,other.config.tuning,s.distance);this.playedShifts=new Set();}
   this.prediction.timestamped=this.session.serverNow()!=null;this.prediction.reconcile(own,s);
   const now=performance.now()/1000;
   this.playbackClock.push(s,now);this.opponent.push(other,s,now);this.ownMotion.push(own,s,now);

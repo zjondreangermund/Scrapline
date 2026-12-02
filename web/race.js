@@ -270,7 +270,7 @@ export class DragRace {
     const source=this.getCar();
     if(!source){this.notice("Choose a car first.");return;}
     this.selectDistance(this.networkDistance??document.getElementById('race-distance-choice')?.value);
-    this.profile=vehicleProfile(source.userData.vehicleId||'golf-mk1');this.engineMods=engineSetup(source.userData.engineMods);this.tuning=tuningSetup(source.userData.tuning);
+    this.profile=vehicleProfile(source.userData.vehicleId||'golf-mk1',source.userData.engineMods);this.engineMods=engineSetup(source.userData.engineMods);this.tuning=tuningSetup(source.userData.tuning);
     document.querySelectorAll('[data-player-car]').forEach(el=>el.textContent=this.profile.name.toUpperCase());
     this.best=this.getBest();this.renderBest();
     const allowed=canAutoShift(this.profile,readGearbox(this.profile,localStorage));
@@ -348,6 +348,7 @@ export class DragRace {
     const car=new THREE.Group();
     const pivot=new THREE.Group();
     const clone=source.clone(true);
+    const engine=clone.getObjectByName('EngineAssembly');if(engine)engine.visible=false;
     clone.visible=true;
     // Preserve GLB's normalized transform; rotate the enclosing pivot only.
     pivot.rotation.y=Math.PI;

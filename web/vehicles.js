@@ -1,3 +1,5 @@
+import {tuneVehicle} from './racePhysics.js';
+import {engineSwap} from './engineUpgrades.js';
 import {R8_RECORDED_BANK} from './r8RecordedBank.js';
 import {LSD_CARS} from './differentialGrip.js';
 import {PREVIEW_VOICES,FLEET_SOUND_IDS} from './engineSoundVoices.js';
@@ -97,7 +99,17 @@ for(const [id,voiceId] of Object.entries(FLEET_SOUND_IDS)){
 }
 for(const [id,p] of Object.entries(VEHICLES))if(p.traction)p.traction.differential=p.traction.drivenAxle==='all'?'locked':LSD_CARS.has(id)?'lsd':'open';
 Object.assign(VEHICLES['audi-r8-gt-2011'].audio,{recordedBank:R8_RECORDED_BANK,recordedProcessor:'scrapline-r8-recorded',steady:null,layers:R8_RECORDED_BANK.filter((_,i)=>[0,3,4,6].includes(i)),url:R8_RECORDED_BANK[0].url,baseRpm:850,cylinders:10,creditVehicle:'audi-r8-gt-2011',label:'Audi R8 recording · Jonas Jocys · CC BY 4.0 (exact trim unverified)'});
-export function vehicleProfile(id='golf-mk1'){return VEHICLES[id]||VEHICLES.generic;}
+const swapProfiles=new Map();
+export function vehicleProfile(id='golf-mk1',mods){
+ const base=VEHICLES[id]||VEHICLES.generic,swap=engineSwap(id,mods);if(!swap)return base;
+ const key=id+'/'+mods.swap;if(swapProfiles.has(key))return swapProfiles.get(key);
+ const donor=VEHICLES[swap.donor],baseTune=tuneVehicle(base.drivetrain),limit=donor.drivetrain.limiter,ratio=limit/baseTune.limiter;
+ const profile={...base,engineName:swap.name,engine:{...base.engine,power:swap.power,swap:mods.swap},
+  tach:{...donor.tach,label:swap.name},launch:{...donor.launch},shift:{...donor.shift},
+  drivetrain:{...baseTune,idle:donor.drivetrain.idle,limiter:limit,rpmAtTop:limit,shiftAt:donor.drivetrain.shiftAt,earlyRpm:donor.drivetrain.earlyRpm,lateRpm:donor.drivetrain.lateRpm,gears:baseTune.gears.map(v=>v*ratio),maxSpeed:baseTune.maxSpeed*ratio},
+  audio:{...donor.audio,label:swap.name+' swap · '+donor.audio.label},speedometer:{maxKmh:Math.ceil(baseTune.maxSpeed*ratio/20)*20+20}};
+ swapProfiles.set(key,profile);return profile;
+}
 export function canAutoShift(profile,equippedGearbox){
   return ['dsg','automatic'].includes(profile.factoryGearbox)||equippedGearbox==='automatic-conversion';
 }
