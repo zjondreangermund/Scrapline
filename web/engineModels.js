@@ -159,7 +159,7 @@ export function setEngineCutaway(car,enabled){
 // Isolate the actual fitted component meshes, never add a second motor.
 export function inspectEnginePart(car,key){
  const motor=engineStandMotor(car);if(!motor||motor.userData.layout==='authored-stock')return false;
- const pattern=INTERNAL_COMPONENTS[key];
+ const pattern=Object.hasOwn(INTERNAL_COMPONENTS,key)?INTERNAL_COMPONENTS[key]:null;
  for(const o of motor.children){const shell=/^(EngineBlock|Sump|CylinderHead|ValveCover|CoverRib)/.test(o.name);o.visible=pattern?pattern.test(o.name):!(motor.userData.cutaway&&shell);}
  motor.userData.inspectedPart=pattern?key:null;return true;
 }
