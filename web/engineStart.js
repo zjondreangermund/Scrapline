@@ -1,10 +1,10 @@
 import {EngineSoundPreview} from './engineSoundVoices.js';
 // A geared electric starter under compression, ignition catch and normal idle.
 // No broadband air burst, turbo release, or sub-idle exhaust pulses.
-export function engineStartPcm(sr,config,idle=900){
+export function engineStartPcm(sr,config,idle=900,recordedEngine=null){
  const voice=config?.previewVoice;if(!voice)return null;
  const diesel=/diesel|hilux/.test(voice),duration=diesel?1.34:1.14,catchAt=diesel?.44:.32;
- const engine=new EngineSoundPreview(sr,voice,config.limiter);
+ const engine=recordedEngine||new EngineSoundPreview(sr,voice,config.limiter);
  const pcm=new Float32Array(Math.ceil(sr*duration)),block=new Float32Array(128);
  let shaft=0,compression=0,filtered=0;
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));

@@ -1,0 +1,109 @@
+{
+  "title": "Audi R8 Idling Reving Backfire.wav",
+  "author": "Jonas_Jocys (Jonas Jocys)",
+  "source": "https://freesound.org/people/Jonas_Jocys/sounds/457733/",
+  "download": "https://cdn.freesound.org/previews/457/457733_1900571-hq.mp3",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "sourceSha256": "725985a6aece34d177a23d8bb18cefac797a3510b4451502a4bf27fcbd37afe2",
+  "engineTrimVerified": false,
+  "changes": "Mono, bandpass, stable source excerpts, offline formant-preserved derived RPM ranges, phase-matched crossfade seams, gain normalization; RPM calibration estimated, high ranges are derived rather than native recordings.",
+  "regions": [
+    {
+      "path": "game/assets/audio/r8-recorded/r8-0.wav",
+      "sourceStart": 9,
+      "sourceEnd": 9.65,
+      "sourceBaseRpmEstimate": 850,
+      "baseRpmEstimate": 850,
+      "offlinePitchRatio": 1.0,
+      "processing": "Rubber Band formant-preserved pitch bank; phase-matched seam and endpoint correction",
+      "seamCorrelation": 0.8581608340842583,
+      "gain": 33.35968191667768,
+      "sha256": "0916374080d92475e5a2256d1fb0b14989ef6cf12a9c33d877af48809aaa10f3"
+    },
+    {
+      "path": "game/assets/audio/r8-recorded/r8-1.wav",
+      "sourceStart": 20,
+      "sourceEnd": 20.65,
+      "sourceBaseRpmEstimate": 984,
+      "baseRpmEstimate": 1300,
+      "offlinePitchRatio": 1.3211382113821137,
+      "processing": "Rubber Band formant-preserved pitch bank; phase-matched seam and endpoint correction",
+      "seamCorrelation": 0.7471235397537358,
+      "gain": 30.598065424388185,
+      "sha256": "739b6e3a235200551b3c91e39272e147911f6bdd7715196688bc56cbb8a72001"
+    },
+    {
+      "path": "game/assets/audio/r8-recorded/r8-2.wav",
+      "sourceStart": 34,
+      "sourceEnd": 34.65,
+      "sourceBaseRpmEstimate": 1392,
+      "baseRpmEstimate": 1900,
+      "offlinePitchRatio": 1.3649425287356323,
+      "processing": "Rubber Band formant-preserved pitch bank; phase-matched seam and endpoint correction",
+      "seamCorrelation": 0.7351292303787236,
+      "gain": 13.43410123689046,
+      "sha256": "1c3c28729001ae7dcc1e28d13712155f48d2ee881afe55b7c6021c2fd443eb83"
+    },
+    {
+      "path": "game/assets/audio/r8-recorded/r8-3.wav",
+      "sourceStart": 45,
+      "sourceEnd": 45.65,
+      "sourceBaseRpmEstimate": 1644,
+      "baseRpmEstimate": 2800,
+      "offlinePitchRatio": 1.70316301703163,
+      "processing": "Rubber Band formant-preserved pitch bank; phase-matched seam and endpoint correction",
+      "seamCorrelation": 0.9663094290520283,
+      "gain": 7.725114208402269,
+      "sha256": "302d26609edd10e24bdcd5f9927225d227c6948796b1619a6636181f37702145"
+    },
+    {
+      "path": "game/assets/audio/r8-recorded/r8-4.wav",
+      "sourceStart": 50,
+      "sourceEnd": 50.65,
+      "sourceBaseRpmEstimate": 2052,
+      "baseRpmEstimate": 4100,
+      "offlinePitchRatio": 1.9980506822612085,
+      "processing": "Rubber Band formant-preserved pitch bank; phase-matched seam and endpoint correction",
+      "seamCorrelation": 0.9871461019660944,
+      "gain": 4.234955708911724,
+      "sha256": "aeccd059643041a24a97e3347a3a33ff046e856a8dcf7b56247834651006392b"
+    },
+    {
+      "path": "game/assets/audio/r8-recorded/r8-5.wav",
+      "sourceStart": 50,
+      "sourceEnd": 50.65,
+      "sourceBaseRpmEstimate": 2052,
+      "baseRpmEstimate": 5800,
+      "offlinePitchRatio": 2.8265107212475633,
+      "processing": "Rubber Band formant-preserved pitch bank; phase-matched seam and endpoint correction",
+      "seamCorrelation": 0.9683269755195776,
+      "gain": 4.3367993404202725,
+      "sha256": "b25df28b5f8a2901155217e2e995c0ec2ad74f4854ddef91b1234edff1ac2d24"
+    },
+    {
+      "path": "game/assets/audio/r8-recorded/r8-6.wav",
+      "sourceStart": 50,
+      "sourceEnd": 50.65,
+      "sourceBaseRpmEstimate": 2052,
+      "baseRpmEstimate": 7600,
+      "offlinePitchRatio": 3.7037037037037037,
+      "processing": "Rubber Band formant-preserved pitch bank; phase-matched seam and endpoint correction",
+      "seamCorrelation": 0.9793752605602957,
+      "gain": 6.054973928635286,
+      "sha256": "b2b8c3d1e4c6e42c772be273279bf157275365dbf04e7698bf517b6472688576"
+    },
+    {
+      "path": "game/assets/audio/r8-recorded/r8-7.wav",
+      "sourceStart": 50,
+      "sourceEnd": 50.65,
+      "sourceBaseRpmEstimate": 2052,
+      "baseRpmEstimate": 8700,
+      "offlinePitchRatio": 4.239766081871345,
+      "processing": "Rubber Band formant-preserved pitch bank; phase-matched seam and endpoint correction",
+      "seamCorrelation": 0.9284467781687387,
+      "gain": 7.832485022362921,
+      "sha256": "bd21a530d0ebba48ee1c67c5a96c29c283aba283c7797d35f386f477446f2b37"
+    }
+  ]
+}

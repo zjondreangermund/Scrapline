@@ -71,10 +71,10 @@ for cfg in specs:
     if label:
      if m not in copies:copies[m]=m.copy();copies[m].name=label
      slot.material=copies[m]
- total=sum(sum(len(p.vertices)-2 for p in o.data.polygons) for o in meshes);ratio=min(1,70000/max(1,total));groups={}
+ total=sum(sum(len(p.vertices)-2 for p in o.data.polygons) for o in meshes);ratio=min(1,100000/max(1,total));groups={}
  for o in meshes:
   parent=pivots[assignments[o]] if assignments[o] is not None else root;m=o.matrix_world.copy();o.parent=parent;o.matrix_world=m
-  if len(o.data.polygons)>150:
+  if len(o.data.polygons)>150 and not any(m and m.name.startswith('BodyPaint') for m in o.data.materials):
    bpy.context.view_layer.objects.active=o;mod=o.modifiers.new('Mobile reduction','DECIMATE');mod.ratio=ratio;bpy.ops.object.modifier_apply(modifier=mod.name)
   material=o.data.materials[0] if o.data.materials else None;groups.setdefault((parent,material),[]).append(o)
  # Merge identical simple materials to keep Camaro draw calls bounded.
@@ -95,8 +95,8 @@ for cfg in specs:
   if len(objs)>1:bpy.ops.object.join()
   bpy.context.view_layer.objects.active.name=parent.name+'_'+(m.name if m else 'Detail')
  for img in bpy.data.images:
-  if img.size[0] and max(img.size)>256:
-   f=256/max(img.size);img.scale(max(1,round(img.size[0]*f)),max(1,round(img.size[1]*f)))
+  if img.size[0] and max(img.size)>512:
+   f=512/max(img.size);img.scale(max(1,round(img.size[0]*f)),max(1,round(img.size[1]*f)))
  output=pathlib.Path('game/assets')/(vid.replace('-','_')+'.glb');bpy.ops.export_scene.gltf(filepath=str(output.resolve()),export_format='GLB',export_extras=True,export_image_format='AUTO',export_animations=False)
  with open(str(output)+'.gz','wb') as sink:
   with gzip.GzipFile(fileobj=sink,mode='wb',compresslevel=9,mtime=0,filename='') as z:z.write(output.read_bytes())

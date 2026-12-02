@@ -22,7 +22,8 @@ for(const entry of manifest){
 }
 const param=()=>({value:0,setTargetAtTime(v){this.value=v}});
 for(const {id} of VEHICLE_CATALOG){
- const p=vehicleProfile(id),audio=new RaceAudio();audio.profile=p.audio;audio.ctx={currentTime:1};audio.osc={frequency:param()};audio.gain={gain:param()};audio.engineBus={gain:param()};audio.engineFilter={frequency:param()};
+ const p=vehicleProfile(id);if(!p.audio.steady)continue;
+ const audio=new RaceAudio();audio.profile=p.audio;audio.ctx={currentTime:1};audio.osc={frequency:param()};audio.gain={gain:param()};audio.engineBus={gain:param()};audio.engineFilter={frequency:param()};
  audio.engineVoices=[{...p.audio.steady,source:{playbackRate:param()},gain:{gain:param()}}];
  let last=0;
  for(let rpm=p.drivetrain?.idle||850;rpm<=p.tach.redline;rpm+=17){

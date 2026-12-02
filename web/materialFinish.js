@@ -1,8 +1,9 @@
 import * as THREE from "three";
+import {toCreasedNormals} from "three/addons/utils/BufferGeometryUtils.js";
 // Keep authored maps, colour, alpha, normals and UVs. Avoid making every surface
 // read as chrome under a shared showroom environment.
 export function tunePreparedFinish(model){
-  const replacements=new Map();
+  const replacements=new Map(), smoothed=new Map();
   model.traverse(o=>{
     if(!o.isMesh)return;
     const convert=mat=>{
@@ -13,6 +14,14 @@ export function tunePreparedFinish(model){
       return replacements.get(mat);
     };
     o.material=Array.isArray(o.material)?o.material.map(convert):convert(o.material);
+    const mats=Array.isArray(o.material)?o.material:[o.material];
+    // Repair faceted body lighting once at load, preserving panel creases and UVs.
+    if(mats.some(m=>/bodypaint|carpaint/i.test(m?.name||''))&&o.geometry?.attributes.position&&!o.geometry.userData.preparedBodySmoothed){
+      const original=o.geometry;
+      if(!smoothed.has(original))smoothed.set(original,toCreasedNormals(original,Math.PI/4));
+      o.geometry=smoothed.get(original);o.geometry.userData.preparedBodySmoothed=true;
+      for(const m of mats)if(m)m.flatShading=false;
+    }
   });
   replacements.forEach((replacement,original)=>original.dispose());
   const materials=new Set();

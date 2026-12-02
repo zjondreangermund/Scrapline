@@ -1,3 +1,4 @@
+import {R8_RECORDED_BANK} from './r8RecordedBank.js';
 import {LSD_CARS} from './differentialGrip.js';
 import {PREVIEW_VOICES,FLEET_SOUND_IDS} from './engineSoundVoices.js';
 import {UPLOADED_FLEET} from './uploadedFleet.js';
@@ -95,6 +96,7 @@ for(const [id,voiceId] of Object.entries(FLEET_SOUND_IDS)){
   synthesis:{...voice.config,previewVoice:voiceId,limiter},label:voice.label+' · generated sound'};
 }
 for(const [id,p] of Object.entries(VEHICLES))if(p.traction)p.traction.differential=p.traction.drivenAxle==='all'?'locked':LSD_CARS.has(id)?'lsd':'open';
+Object.assign(VEHICLES['audi-r8-gt-2011'].audio,{recordedBank:R8_RECORDED_BANK,recordedProcessor:'scrapline-r8-recorded',steady:null,layers:R8_RECORDED_BANK.filter((_,i)=>[0,3,4,6].includes(i)),url:R8_RECORDED_BANK[0].url,baseRpm:850,cylinders:10,creditVehicle:'audi-r8-gt-2011',label:'Audi R8 recording · Jonas Jocys · CC BY 4.0 (exact trim unverified)'});
 export function vehicleProfile(id='golf-mk1'){return VEHICLES[id]||VEHICLES.generic;}
 export function canAutoShift(profile,equippedGearbox){
   return ['dsg','automatic'].includes(profile.factoryGearbox)||equippedGearbox==='automatic-conversion';

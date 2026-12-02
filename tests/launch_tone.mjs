@@ -6,7 +6,8 @@ import {DragRace} from '../web/race.js';
 import {newVehicle} from '../web/racePhysics.js';
 const param=()=>({value:0,setTargetAtTime(v){this.value=v}});
 for(const {id} of VEHICLE_CATALOG){
- const p=vehicleProfile(id),audio=new RaceAudio();audio.profile=p.audio;audio.ctx={currentTime:2};
+ const p=vehicleProfile(id);if(!p.audio.steady)continue; // Recorded banks have independent single-bank tests in r8_recorded.mjs.
+ const audio=new RaceAudio();audio.profile=p.audio;audio.ctx={currentTime:2};
  audio.osc={frequency:param()};audio.gain={gain:param()};audio.engineBus={gain:param()};audio.engineFilter={frequency:param()};
  const layers=[p.audio.steady];
  audio.engineVoices=layers.map(layer=>({...layer,source:{playbackRate:param()},gain:{gain:param()}}));

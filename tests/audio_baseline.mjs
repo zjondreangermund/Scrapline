@@ -18,12 +18,14 @@ gt3Edits['web/vehicles.js']=[
  ["","import {LSD_CARS} from './differentialGrip.js';\n"],
  ["","for(const [id,p] of Object.entries(VEHICLES))if(p.traction)p.traction.differential=p.traction.drivenAxle==='all'?'locked':LSD_CARS.has(id)?'lsd':'open';\n"]
 ];
+// Requested R8-only recording integration; retain every other preset byte.
+gt3Edits['web/vehicles.js'].push(['',"import {R8_RECORDED_BANK} from './r8RecordedBank.js';\n"],['',"Object.assign(VEHICLES['audi-r8-gt-2011'].audio,{recordedBank:R8_RECORDED_BANK,recordedProcessor:'scrapline-r8-recorded',steady:null,layers:R8_RECORDED_BANK.filter((_,i)=>[0,3,4,6].includes(i)),url:R8_RECORDED_BANK[0].url,baseRpm:850,cylinders:10,creditVehicle:'audi-r8-gt-2011',label:'Audi R8 recording · Jonas Jocys · CC BY 4.0 (exact trim unverified)'});\n"]);
 for(const [path,expected] of Object.entries(baseline.files)){
  let source=readFileSync(path,'utf8');
  for(const [original,updated] of gt3Edits[path]||[]){assert.ok(source.includes(updated),'Missing GT3 tuning');source=source.replace(updated,original);}
  assert.equal(createHash('sha256').update(source).digest('hex'),expected,'Unexpected engine source change: '+path);
 }
-for(const entry of VEHICLE_CATALOG){const p=vehicleProfile(entry.id);const {gearClick,...engine}=drivingAudioProfile(p);assert.equal(gearClick,true,'gearbox clack is not enabled in real races');assert.deepEqual(engine,p.audio,'race still overrides the previous engine path');assert.equal(drivingAudioProfile(p).recordedBank,undefined);assert.equal(drivingAudioProfile(p).shiftStyle,undefined);}
+for(const entry of VEHICLE_CATALOG){const p=vehicleProfile(entry.id);const {gearClick,...engine}=drivingAudioProfile(p);assert.equal(gearClick,true,'gearbox clack is not enabled in real races');assert.deepEqual(engine,p.audio,'race still overrides the previous engine path');if(p.id==='audi-r8-gt-2011')assert.equal(drivingAudioProfile(p).recordedBank,p.audio.recordedBank);else assert.equal(drivingAudioProfile(p).recordedBank,undefined);assert.equal(drivingAudioProfile(p).shiftStyle,undefined);}
 // Without an unlocked context, never allocate a challenger voice.
 const race=Object.create(DragRace.prototype);race.audio=new RaceAudio();race.prepareRivalAudio(vehicleProfile().audio);assert.equal(race.rivalAudio,null);
 // Verify both previously switched cars select their historical worklet/config.

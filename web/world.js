@@ -16,14 +16,17 @@ function decalTexture(kind) {
   canvas.width=256;canvas.height=256;
   const ctx=canvas.getContext("2d");
   if(kind==="tarmac"){
-    ctx.fillStyle="#4a4f52";ctx.fillRect(0,0,256,256);
+    ctx.fillStyle="#303439";ctx.fillRect(0,0,256,256);
     let seed=7713;
     const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
     for(let i=0;i<6200;i++){
-      const v=Math.floor(30+random()*88);
+      const v=Math.floor(24+random()*62);
       ctx.fillStyle=`rgba(${v},${v},${v},${.02+random()*.22})`;
       ctx.fillRect(random()*256,random()*256,random()*2.4+.3,random()*2.4+.3);
     }
+    // Fine aggregate and faint tar repairs remain stable under mipmapping.
+    ctx.strokeStyle='rgba(13,17,20,.18)';ctx.lineWidth=1.5;
+    for(let i=0;i<8;i++){ctx.beginPath();const x=random()*256,y=random()*256;ctx.moveTo(x,y);ctx.lineTo(x+10+random()*18,y+random()*6);ctx.stroke();}
   } else {
     ctx.fillStyle="#21323d";ctx.fillRect(0,0,256,256);
     ctx.strokeStyle="#536b7e";ctx.lineWidth=2;
@@ -143,7 +146,7 @@ export function decorateGarage3D(scene) {
 
 export function decorateTrack3D(track) {
   const world=new THREE.Group();world.name="DragStrip3DWorld";track.add(world);
-  const tarmac=decalTexture("tarmac");tarmac.repeat.set(4,130);
+  const tarmac=decalTexture("tarmac");tarmac.repeat.set(3,240);
   const asphalt=new THREE.MeshStandardMaterial({map:tarmac,roughness:.92,metalness:.02,polygonOffset:false});
   const surface=new THREE.Mesh(new THREE.PlaneGeometry(11.25,1260),asphalt);
   surface.rotation.x=-Math.PI/2;surface.position.set(0,.053,-600);world.add(surface);
@@ -165,6 +168,7 @@ export function decorateTrack3D(track) {
       side.position.set(Math.sign(x)*7.42,1.8,z);world.add(side);
     }
   }
+  buildStripDetails(world);
   // Roadside cones near the staging lanes.
   const coneMaterial=m("#dd6e27",.7), coneWhite=m("#fff8e7",.8);
   const coneGeo=new THREE.ConeGeometry(.21,.7,9);
@@ -330,4 +334,29 @@ export function buildStripBuildings(track) {
     }
   }
   return buildings;
+}
+
+// Static, batched detail; no extra real-time lights or per-frame scene work.
+export function buildStripDetails(root){
+ const details=new THREE.Group();details.name='StripSurfaceDetails';root.add(details);
+ const concrete=m('#777b7b',.96),dark=m('#12171b',.96),steel=m('#65717b',.65,.3),accent=m('#d9aa56',.8);
+ const apron=new THREE.Mesh(new THREE.PlaneGeometry(11.1,24),concrete);apron.rotation.x=-Math.PI/2;apron.position.set(0,.057,16);apron.name='StagingConcrete';details.add(apron);
+ // Seams and drainage stay outside the wheel paths.
+ for(const x of [-5.4,5.4]){box(details,[.14,.025,64],[x,.067,-4],dark);for(let z=24;z>-25;z-=4)box(details,[.22,.025,.07],[x,.08,z],steel);}
+ const canvas=document.createElement('canvas');canvas.width=128;canvas.height=512;const ctx=canvas.getContext('2d');
+ let seed=593;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ for(let i=0;i<58;i++){ctx.fillStyle=`rgba(4,7,9,${.018+rand()*.035})`;ctx.fillRect(12+rand()*104,rand()*120,1+rand()*6,180+rand()*330);}
+ const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
+ const rubber=new THREE.MeshStandardMaterial({map,transparent:true,depthWrite:false,roughness:.94,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+ for(const lane of [-2.8,2.8])for(const wheel of [-.77,.77]){const groove=new THREE.Mesh(new THREE.PlaneGeometry(.58,90),rubber);groove.name='RubberedLaunchLane';groove.rotation.x=-Math.PI/2;groove.position.set(lane+wheel,.061,-41);details.add(groove);}
+ const reflectors=new THREE.InstancedMesh(new THREE.BoxGeometry(.08,.11,.2),new THREE.MeshBasicMaterial({color:'#e8bf79'}),124),dummy=new THREE.Object3D();let n=0;
+ for(let z=8;z>-1220;z-=20)for(const side of [-1,1]){dummy.position.set(side*6.1,.67,z);dummy.updateMatrix();reflectors.setMatrixAt(n++,dummy.matrix);}reflectors.count=n;reflectors.name='BarrierReflectors';details.add(reflectors);
+ for(const [metres,label] of [[60.96,'60 FT'],[201.168,'1/8 MILE'],[402.336,'1/4 MILE'],[800,'800 M']])for(const side of [-1,1]){
+  const z=4-metres;box(details,[.09,2.2,.09],[side*8.8,1.1,z],steel);
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.2,.65),new THREE.MeshBasicMaterial({map:textSprite(label),side:THREE.DoubleSide}));sign.position.set(side*8.8,2.15,z);sign.name='DistanceBoard';details.add(sign);
+ }
+ // Timing hut and pit awnings give the staging area a recognizable silhouette.
+ for(const side of [-1,1]){box(details,[4,.18,7],[side*12,3.2,14],dark);for(const z of [11,17])for(const dx of [-1.8,1.8])box(details,[.09,3.2,.09],[side*12+dx,1.6,z],steel);box(details,[4,.08,.12],[side*12,3.07,10.5],accent);}
+ box(details,[4,2.7,3],[12,1.35,-38],concrete);box(details,[4.4,.2,3.4],[12,2.8,-38],dark);box(details,[3.4,.95,.05],[12,1.85,-36.47],new THREE.MeshStandardMaterial({color:'#385264',roughness:.25,metalness:.1}));
+ return details;
 }

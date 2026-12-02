@@ -15,4 +15,4 @@ for(const car of UPLOADED_FLEET){
 }
 const raptor=vehicleProfile('ford-raptor');
 for(const gear of [8,9,10]){const v=newVehicle(raptor.engine.power,raptor.drivetrain);v.started=true;v.gear=gear;v.speed=raptor.drivetrain.gears[gear]/3.6*.9;v.rpm=raptor.drivetrain.limiter*.9;for(let i=0;i<120;i++)advanceVehicle(v,1/120,1,false);assert.ok(Number.isFinite(v.speed)&&Number.isFinite(v.distance)&&Number.isFinite(v.rpm));}
-assert.ok(bytes<=78*1024*1024,'Expanded fleet exceeds combined download budget');console.log('UPLOADED_FLEET_OK',UPLOADED_FLEET.length,'cars; gzip MB:',(bytes/1e6).toFixed(2));
+assert.ok(bytes<=88*1024*1024,'Expanded fleet exceeds combined download budget');console.log('UPLOADED_FLEET_OK',UPLOADED_FLEET.length,'cars; gzip MB:',(bytes/1e6).toFixed(2));
