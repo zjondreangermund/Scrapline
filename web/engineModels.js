@@ -1,3 +1,4 @@
+import {loftCover,addFamilyDetails,FAMILY_SHAPES} from './engineFamilyMeshes.js';
 import {separateGolfMotor} from './golfEngineSeparation.js';
 import {cylinderCasting,coverCasting,sumpCasting,machinedDisc} from './engineCastingMeshes.js';
 import {addEngineInternals,INTERNAL_COMPONENTS} from './engineInternals3D.js';
@@ -11,29 +12,29 @@ const states=new WeakMap();
 // geometry is claimed to be an exact factory CAD engine.
 export function createEngineAssembly(mods,swap){
  const s=engineSetup(mods),root=new T.Group();root.name='EngineAssembly';root.userData.layout=swap?.layout||'inline-four';root.userData.engineName=swap?.name||'Original inline-four';
- const metal=new T.MeshStandardMaterial({name:'EngineAluminium',color:'#a8aeb4',roughness:.42,metalness:.65}),black=new T.MeshStandardMaterial({name:'EngineRubber',color:'#1c2329',roughness:.85}),red=new T.MeshStandardMaterial({name:'EngineAnodized',color:'#a83035',roughness:.4,metalness:.35}),steel=new T.MeshStandardMaterial({name:'EngineSteel',color:'#626f7a',roughness:.4,metalness:.7});
+ const metal=new T.MeshStandardMaterial({name:'EngineAluminium',color:'#a6a8a6',roughness:.48,metalness:.43}),black=new T.MeshStandardMaterial({name:'EngineRubber',color:'#1c2329',roughness:.85}),red=new T.MeshStandardMaterial({name:'EngineAnodized',color:'#a83035',roughness:.4,metalness:.35}),steel=new T.MeshStandardMaterial({name:'EngineSteel',color:'#65696d',roughness:.46,metalness:.49});
  const add=(name,g,m,x,y,z,rx=0,ry=0,rz=0)=>{const o=new T.Mesh(g,m);o.name=name;o.position.set(x,y,z);o.rotation.set(rx,ry,rz);root.add(o);return o;};
  const box=(name,w,h,d,x,y,z,m)=>add(name,new RoundedBoxGeometry(w,h,d,2,Math.min(.025,h*.2,d*.2)),m,x,y,z);
  const tube=(name,points,r,m)=>add(name,new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),12,r,8,false),m,0,0,0);
  const vr6=swap?.layout==='vr6',six=swap?.layout==='turbo-six',cylinders=vr6||six?6:4;
  add('EngineBlock',cylinderCasting(six?1.04:.72,.36,.24,root.userData.layout),metal,0,-.04,0);add('Sump',sumpCasting(six?.94:.62,.30,.09),steel,0,-.205,0);add('CylinderHead',cylinderCasting(six?1.07:.75,.37,.10,root.userData.layout,true),metal,0,.13,0);
- const cover=add('ValveCover',coverCasting(six?1.08:.76,vr6?.39:.32,.10,root.userData.layout),['k20','b16'].includes(swap?.layout)?red:black,0,.235,0);cover.userData.part='internals';
+ const cover=add('ValveCover',loftCover(root.userData.layout),['k20','b16'].includes(swap?.layout)?red:black,0,.235,0);cover.userData.part='internals';
  for(let i=0;i<cylinders;i++){const x=(i-(cylinders-1)/2)*(vr6?.115:.17),z=vr6?(i%2?.045:-.045):0;
-  box('CoverRib_'+i,.025,.018,.28,x,.294,0,metal);
+  if(root.userData.layout==='inline-four')box('CoverRib_'+i,.019,.012,.17,x,.265,0,steel);
   tube('ExhaustHeader_'+i,[[x,.10,-.18],[x,.08,-.30],[x*.45,-.08,-.35],[.23,-.13,-.31]],.021,s.exhaust==='race'?metal:steel);
  }
  addEngineInternals(root,s,root.userData.layout,{metal,steel,black,red});
  tube('IntakePipe',[[-.40,.17,.06],[-.43,.18,.23],[-.23,.17,.29],[0,.17,.24]],.043,black);
  if(s.intake==='stock')box('FactoryAirbox',.23,.15,.22,-.45,.12,.12,black);
  else{const filter=add('ConeAirFilter',new T.CylinderGeometry(.055,.087,.19,16),s.intake==='race'?red:metal,-.44,.17,.1,0,0,Math.PI/2);filter.userData.part='intake';for(let i=0;i<7;i++)add('FilterPleat',new T.TorusGeometry(.065,.005,4,16),steel,-.52+i*.023,.17,.1,0,Math.PI/2);}
- box('IntakePlenum',.57,.12,.13,0,.13,.23,metal);box('FuelRail',.60,s.fuel==='race'?.043:.025,.028,0,.19,.19,s.fuel==='stock'?steel:red);
+ box('FuelRail',.60,s.fuel==='race'?.043:.025,.028,0,.19,.19,s.fuel==='stock'?steel:red);
  for(let i=0;i<cylinders;i++)add('Injector',new T.CylinderGeometry(.014,.014,.07,8),black,(i-(cylinders-1)/2)*(vr6?.11:.17),.13,.18);
  box('ECU',.16,.035,.115,.45,.12,-.13,s.ecu==='stock'?black:metal);for(let i=0;i<4;i++)box('ECUConnector',.018,.02,.025,.40+i*.028,.11,-.055,black);
  box('RadiatorCore',.87,s.cooling==='race'?.28:.23,.055,0,-.02,.36,metal);for(let i=0;i<14;i++)box('RadiatorFin',.84,.005,.012,0,-.12+i*.015,.393,steel);
  tube('CoolantHose',[[.38,.08,.32],[.43,.08,.18],[.31,.10,.13]],.021,black);
  if(s.cooling==='race'){box('OilCooler',.30,.11,.04,-.25,-.20,.38,steel);tube('OilHose',[[-.38,-.17,.37],[-.45,-.13,.21],[-.31,-.10,.11]],.013,black);}
  add('ClutchHousing',new T.CylinderGeometry(.15,.15,.11,16),steel,.43,-.07,0,0,0,Math.PI/2);add('Flywheel',machinedDisc(.12,s.flywheel==='race'?.018:.025,s.flywheel==='stock'?6:s.flywheel==='sport'?8:10),s.flywheel==='race'?metal:steel,.50,-.07,0,0,Math.PI/2,0);
- if(['turbo-four','turbo-six'].includes(swap?.layout)){add('TurboCompressor',new T.TorusGeometry(.068,.033,8,18,Math.PI*1.8),metal,.36,.07,-.29);add('TurboInlet',new T.CylinderGeometry(.037,.037,.075,12),black,.36,.07,-.255,Math.PI/2);tube('ChargePipe',[[.42,.10,-.28],[.51,.10,-.13],[.50,.05,.32],[.20,.06,.34]],.032,metal);}
+ addFamilyDetails(root,root.userData.layout,add,tube,{metal,steel,black,red},s);
  // Accessory drive: distinct pulley meshes rotate around their own shafts.
  const driveX=six?-.56:-.40;
  for(const [id,y,z,r] of [['CrankPulley',-.10,-.04,.072],['AccessoryPulley',.12,.08,.05]]){
@@ -44,7 +45,7 @@ export function createEngineAssembly(mods,swap){
  root.userData.components=root.children.map(o=>o.name);
  const bins=new Map();for(const o of [...root.children]){const key=o.name.replace(/_\d+$/,'')+'|'+o.material.uuid;if(!bins.has(key))bins.set(key,[]);bins.get(key).push(o);}
  for(const objects of bins.values()){if(objects.length<2)continue;const parts=objects.map(o=>{o.updateMatrix();const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();return g.applyMatrix4(o.matrix);});const mesh=new T.Mesh(mergeGeometries(parts),objects[0].material);mesh.name=objects[0].name.replace(/_\d+$/,'');root.add(mesh);parts.forEach(g=>g.dispose());for(const o of objects){o.geometry.dispose();o.removeFromParent();}}
- if(six){for(const o of root.children){if(/IntakePlenum|FuelRail/.test(o.name))o.scale.x=1.4;}}
+ if(six){for(const o of root.children){if(/FuelRail/.test(o.name))o.scale.x=1.4;}}
  return root;
 }
 // A bay owns precisely one installed assembly. The original authored meshes are
@@ -94,7 +95,7 @@ function mountBuild(car,state,mods,target=state.mount){
  if(key!=='stock'){
   next=createEngineAssembly(mods,engineSwap(car.userData.vehicleId,mods));
   for(const o of next.children)if(/^(RadiatorCore|RadiatorFin|OilCooler)/.test(o.name)){o.visible=false;o.userData.chassisCooling=true;}
-  next.updateMatrixWorld(true);const b=new T.Box3().setFromObject(next),size=b.getSize(new T.Vector3()),center=b.getCenter(new T.Vector3());
+  next.updateMatrixWorld(true);const b=new T.Box3();for(const o of next.children)if(o.visible)b.union(new T.Box3().setFromObject(o));const size=b.getSize(new T.Vector3()),center=b.getCenter(new T.Vector3());
   const fit=Math.min(1,state.size.x*1.12/Math.max(.01,size.x),state.size.y*1.12/Math.max(.01,size.y),state.size.z*1.12/Math.max(.01,size.z));
   next.scale.setScalar(fit);next.position.copy(center.multiplyScalar(-fit));next.userData.buildKey=key;
  }
