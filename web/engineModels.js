@@ -1,3 +1,4 @@
+import {cloneEngineReplica,replicaReady} from './engineReplicas.js';
 import {loftCover,addFamilyDetails,FAMILY_SHAPES} from './engineFamilyMeshes.js';
 import {separateGolfMotor} from './golfEngineSeparation.js';
 import {cylinderCasting,coverCasting,sumpCasting,machinedDisc} from './engineCastingMeshes.js';
@@ -114,7 +115,7 @@ function park(state){
  state.storage.add(state.active);state.active.visible=false;
 }
 function mountBuild(car,state,mods,target=state.mount){
- const key=engineBuildKey(mods);
+ const buildKey=engineBuildKey(mods),replica=replicaReady(mods.swap),key=buildKey+(replica?'|replica':'');
  if(state.active&&state.key===key){
   state.active.name='EngineAssembly';state.active.visible=true;target.add(state.active);return;
  }
@@ -122,10 +123,11 @@ function mountBuild(car,state,mods,target=state.mount){
  let next=state.stock;
  if(key!=='stock'){
   next=createEngineAssembly(mods,engineSwap(car.userData.vehicleId,mods));
+  if(replica){const exterior=cloneEngineReplica(mods.swap);if(exterior){next.userData.replica=true;for(const o of next.children){o.visible=false;o.userData.replicaInternal=Object.values(INTERNAL_COMPONENTS).some(p=>p.test(o.name));}next.add(exterior);}}
   for(const o of next.children)if(/^(RadiatorCore|RadiatorFin|OilCooler)/.test(o.name)){o.visible=false;o.userData.chassisCooling=true;}
   next.updateMatrixWorld(true);const b=new T.Box3();for(const o of next.children)if(o.visible)b.union(new T.Box3().setFromObject(o));const size=b.getSize(new T.Vector3()),center=b.getCenter(new T.Vector3());
   const fit=Math.min(1,state.size.x*1.12/Math.max(.01,size.x),state.size.y*1.12/Math.max(.01,size.y),state.size.z*1.12/Math.max(.01,size.z));
-  next.scale.setScalar(fit);next.position.copy(center.multiplyScalar(-fit));next.userData.buildKey=key;
+  next.scale.setScalar(fit);next.position.copy(center.multiplyScalar(-fit));next.userData.buildKey=buildKey;
  }
  const previous=state.active;park(state);if(previous&&previous!==state.stock)destroyAssembly(previous);
  next.name='EngineAssembly';next.visible=true;target.add(next);
@@ -187,7 +189,7 @@ export function animateEngineStand(car,rpm,time){animateMotor(states.get(car)?.s
 export function animateInstalledEngine(car,rpm,time){const state=states.get(car);if(state?.installed)animateMotor(state.mount,rpm,time);}
 export function setEngineCutaway(car,enabled){
  const motor=engineStandMotor(car);if(!motor||motor.userData.layout==='authored-stock')return false;
- for(const object of motor.children){if(/^(EngineBlock|Sump|CylinderHead|ValveCover|CoverRib)/.test(object.name))object.visible=!enabled;}
+ for(const object of motor.children){if(motor.userData.replica){object.visible=object.name==='ReplicaExterior'?!enabled:!!(enabled&&object.userData.replicaInternal);}else if(/^(EngineBlock|Sump|CylinderHead|ValveCover|CoverRib)/.test(object.name))object.visible=!enabled;}
  motor.userData.cutaway=!!enabled;if(!enabled)inspectEnginePart(car,null);return true;
 }
 
@@ -195,7 +197,7 @@ export function setEngineCutaway(car,enabled){
 export function inspectEnginePart(car,key){
  const motor=engineStandMotor(car);if(!motor||motor.userData.layout==='authored-stock')return false;
  const pattern=Object.hasOwn(INTERNAL_COMPONENTS,key)?INTERNAL_COMPONENTS[key]:null;
- for(const o of motor.children){const shell=/^(EngineBlock|Sump|CylinderHead|ValveCover|CoverRib)/.test(o.name);o.visible=pattern?pattern.test(o.name):!o.userData.chassisCooling&&!(motor.userData.cutaway&&shell);}
+ for(const o of motor.children){const shell=/^(EngineBlock|Sump|CylinderHead|ValveCover|CoverRib)/.test(o.name);o.visible=motor.userData.replica?(pattern?!!o.userData.replicaInternal&&pattern.test(o.name):motor.userData.cutaway?!!o.userData.replicaInternal:o.name==='ReplicaExterior'):pattern?pattern.test(o.name):!o.userData.chassisCooling&&!(motor.userData.cutaway&&shell);}
  motor.userData.inspectedPart=pattern?key:null;return true;
 }
 

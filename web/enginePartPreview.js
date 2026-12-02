@@ -1,3 +1,4 @@
+import {cloneEngineReplica} from './engineReplicas.js';
 import {INTERNAL_COMPONENTS} from './engineInternals3D.js';
 import {createEngineAssembly} from './engineModels.js';
 import {ENGINE_PARTS,ENGINE_SWAPS,engineSetup} from './engineUpgrades.js';
@@ -30,7 +31,7 @@ const componentNames={
 };
 export function enginePartPreview(field,id,carId='golf-mk1',mods={}){
  const key=field.replace(/^engine-/,'');
- if(key==='swap'){const spec=id==='stock'?ENGINE_FAMILIES[familyForCar(carId)]:Object.hasOwn(ENGINE_SWAPS,id)?ENGINE_SWAPS[id]:null;return spec?createEngineAssembly(engineSetup({}),spec):null;}
+ if(key==='swap'){const replica=cloneEngineReplica(id);if(replica)return replica;const spec=id==='stock'?ENGINE_FAMILIES[familyForCar(carId)]:Object.hasOwn(ENGINE_SWAPS,id)?ENGINE_SWAPS[id]:null;return spec?createEngineAssembly(engineSetup({}),spec):null;}
  if(!Object.hasOwn(ENGINE_PARTS,key))return null;
  const family=Object.hasOwn(ENGINE_SWAPS,mods.swap)?ENGINE_SWAPS[mods.swap]:ENGINE_FAMILIES[familyForCar(carId)]||ENGINE_FAMILIES['vw-8v'];
  const root=createEngineAssembly(engineSetup({[key]:id}),family),pattern=Object.hasOwn(INTERNAL_COMPONENTS,key)?INTERNAL_COMPONENTS[key]:componentNames[key];
