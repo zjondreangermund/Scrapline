@@ -5,7 +5,7 @@ const key=mods=>typeof mods?.swap==='string'?mods.swap:'stock';
 export const SERVICE_PARTS={engine:{label:'Engine rebuild',rate:12},clutch:{label:'Clutch service',rate:6},gearbox:{label:'Gearbox service',rate:9},tyres:{label:'Tyre replacement',rate:4}};
 export function serviceSetup(raw){
  const motors={};for(const [id,c] of Object.entries(raw?.motors||{}))if(['stock','vw-20t','vw-32vr6','honda-k20'].includes(id))motors[id]=clamp(c,25,100);
- return {credits:Math.floor(clamp(raw?.credits??500,0,10000000)),motors,clutch:clamp(raw?.clutch,40,100),gearbox:clamp(raw?.gearbox,40,100),tyres:clamp(raw?.tyres,40,100)};
+ return {credits:Math.floor(clamp(raw?.credits??500,0,10000000)),motors,clutch:clamp(raw?.clutch??100,40,100),gearbox:clamp(raw?.gearbox??100,40,100),tyres:clamp(raw?.tyres??100,40,100)};
 }
 export function serviceHealth(raw,mods){const s=serviceSetup(raw);return s.motors[key(mods)]??100;}
 export function serviceCondition(raw,mods){
@@ -28,5 +28,5 @@ export function repairService(raw,mods,part){
  s.credits-=cost;if(part==='engine')s.motors[key(mods)]=100;else s[part]=100;return s;
 }
 export function serviceDriveFactor(v){
- return 1-(100-clamp(v.serviceClutch,40,100))*.0015-(100-clamp(v.serviceGearbox,40,100))*.0015-(100-clamp(v.serviceTyres,40,100))*.001;
+ return 1-(100-clamp(v.serviceClutch??100,40,100))*.0015-(100-clamp(v.serviceGearbox??100,40,100))*.0015-(100-clamp(v.serviceTyres??100,40,100))*.001;
 }
