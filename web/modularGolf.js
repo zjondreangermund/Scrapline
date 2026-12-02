@@ -1,3 +1,4 @@
+import {aerofoilGeometry} from './bodyPanelMeshes.js';
 import {isRacerResource} from './racerResources.js';
 import {applyReplacementBumpers} from './bumperSlots.js';
 import * as THREE from 'three';
@@ -98,7 +99,7 @@ function build(s,setup,car,paint){
  }
  if(['lip','wing'].includes(setup.spoiler)){
   const wing=setup.spoiler==='wing',height=wing?1.37:1.23,z=-1.48*scale;
-  box('HatchSpoiler',0,height,z,w*.70,.065,wing?.28:.18,black());
+  add('HatchSpoiler',aerofoilGeometry(w*.70,wing?.28:.18,.065),black(),0,height,z);
   if(wing)for(const x of [-.43,.43])box('WingMount',x,height-.10,z,.055,.20,.10,black());
  }
  // Closed sunroof styling follows the sampled actual roof; no floating planes,
