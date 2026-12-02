@@ -4,7 +4,7 @@ import {gunzipSync} from 'node:zlib';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {JSDOM} from 'jsdom';
-import {applyEngineModel,setEngineInstalled,openEngineStand,closeEngineStand,engineStandMotor,animateEngineStand} from '../web/engineModels.js';
+import {applyEngineModel,setEngineInstalled,openEngineStand,closeEngineStand,engineStandMotor,animateEngineStand,setEngineCutaway} from '../web/engineModels.js';
 import {buildDyno} from '../web/workshopEquipment.js';
 import {dynoSweep} from '../web/workshopDyno.js';
 import {serviceSetup,serviceHealth,serviceCondition,recordService,repairService,serviceCost,serviceDriveFactor} from '../web/workshopService.js';
@@ -21,7 +21,7 @@ assert.equal(openEngineStand(car),null,'installed motor cannot also appear on st
 setEngineInstalled(car,false);const stand=openEngineStand(car);
 assert.ok(stand.getObjectByName('HoistColumn'));assert.equal(engineStandMotor(car),stock);assert.equal(mount.children.length,0);
 applyEngineModel(car,{swap:'vw-32vr6',intake:'race'});const swap=engineStandMotor(car);
-assert.equal(swap.userData.layout,'vr6');assert.equal(stock.parent,storage);assert.equal(mount.children.length,0);assert.ok(swap.getObjectByName('ConeAirFilter'));
+assert.equal(swap.userData.layout,'vr6');assert.equal(stock.parent,storage);assert.equal(mount.children.length,0);assert.ok(swap.getObjectByName('ConeAirFilter'));assert.ok(swap.getObjectByName('DriveBelt'));assert.ok(setEngineCutaway(car,true));assert.equal(swap.getObjectByName('EngineBlock').visible,false);assert.ok(setEngineCutaway(car,false));assert.equal(swap.getObjectByName('EngineBlock').visible,true);
 animateEngineStand(car,5000,1);assert.notEqual(stand.getObjectByName('EngineStandSocket').position.z,0);
 animateEngineStand(car,0,0);assert.equal(stand.getObjectByName('EngineStandSocket').position.z,0);
 setEngineInstalled(car,true);assert.equal(mount.children[0],swap);assert.equal(car.getObjectByName('EngineStand'),undefined);
@@ -32,7 +32,7 @@ assert.ok(factory.samples.length>=25);for(const sample of factory.samples)for(co
 assert.ok(tuned.peak.hp>factory.peak.hp);assert.ok(worn.peak.hp<factory.peak.hp);assert.ok(factory.quarter>0&&tuned.quarter<factory.quarter);
 assert.ok(factory.zero100>0);assert.deepEqual(dynoSweep(p,{},{}),factory);
 const dom=new JSDOM(readFileSync('web/index.html','utf8'));const d=dom.window.document;drawDynoGraph(d.getElementById('dyno-graph'),tuned,factory);assert.equal(d.querySelectorAll('#dyno-graph polyline').length,3);
-for(const id of ['engine-stand-view','dyno-view','workshop-test-start','workshop-test-stop','workshop-rev','service-engine','service-clutch','service-gearbox','service-tyres'])assert.ok(d.getElementById(id),id);
+for(const id of ['engine-stand-view','dyno-view','installed-engine-test','engine-cutaway','workshop-test-start','workshop-test-stop','workshop-rev','service-engine','service-clutch','service-gearbox','service-tyres'])assert.ok(d.getElementById(id),id);
 let s=serviceSetup({});assert.equal(s.credits,500);assert.equal(serviceHealth(s,{}),100);assert.equal(serviceDriveFactor({}),1);assert.equal(serviceDriveFactor(serviceCondition(s,{})),1);
 s=recordService(s,{},{engineHealth:95,launchKind:'spin',stats:{shifts:[{quality:'late'}]},tyreHeat:60},{completed:true,driven:true});assert.equal(s.credits,575);assert.equal(serviceHealth(s,{}),95);assert.equal(serviceHealth(s,{swap:'vw-32vr6'}),100);assert.ok(s.clutch<100&&s.gearbox<100&&s.tyres<100);assert.ok(serviceDriveFactor(serviceCondition(s,{}))<1);
 const cost=serviceCost(s,{},'engine');const fixed=repairService(s,{},'engine');assert.equal(fixed.credits,s.credits-cost);assert.equal(serviceHealth(fixed,{}),100);assert.equal(repairService({...s,credits:0},{},'engine'),null);
