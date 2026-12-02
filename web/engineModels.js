@@ -38,12 +38,71 @@ export function createEngineAssembly(mods,swap){
  if(six){for(const o of root.children){if(/Camshaft|Crankshaft|IntakePlenum|FuelRail/.test(o.name))o.scale.x=1.4;}}
  return root;
 }
+// A bay owns precisely one installed assembly. The original authored meshes are
+// physically reparented out of the bay when removed, never covered by a new model.
+// The hidden storage is owned by the car so normal asset cleanup releases it.
+const originalNames=['GolfMk1BlackSnow_Golf1dviglo','GolfMk1BlackSnow_etk800001'];
+export function supportsEngineBay(car){
+ return car?.userData?.vehicleId==='golf-mk1'&&!!car.getObjectByName('Bonnet')&&!!car.getObjectByName(originalNames[0])?.isMesh;
+}
+function initBay(car){
+ if(states.has(car))return states.get(car);
+ if(!supportsEngineBay(car))return null;
+ car.updateWorldMatrix(true,true);
+ const original=car.getObjectByName(originalNames[0]),bounds=new T.Box3().setFromObject(original);
+ if(bounds.isEmpty())return null;
+ const point=car.worldToLocal(bounds.getCenter(new T.Vector3())),size=bounds.getSize(new T.Vector3()),scale=car.getWorldScale(new T.Vector3());
+ if(![size.x,size.y,size.z,scale.x,scale.y,scale.z].every(n=>Number.isFinite(n)&&n>0))return null;
+ const mount=new T.Group(),storage=new T.Group(),stock=new T.Group();
+ mount.name='EngineBayMount';storage.name='EngineStorage';storage.visible=false;stock.name='EngineAssembly';
+ stock.userData={layout:'authored-stock',engineName:'Original Golf Mk1 engine',buildKey:'stock'};
+ for(const node of [mount,storage]){node.position.copy(point);node.scale.set(1/scale.x,1/scale.y,1/scale.z);car.add(node);}
+ mount.add(stock);car.updateWorldMatrix(true,true);
+ for(const name of originalNames){const mesh=car.getObjectByName(name);if(mesh?.isMesh)stock.attach(mesh);}
+ const state={mount,storage,stock,size,active:stock,key:'stock',installed:true,pending:engineSetup({})};
+ states.set(car,state);car.userData.engineRemoved=false;return state;
+}
+function destroyAssembly(group){
+ const geometries=new Set(),materials=new Set();
+ group.traverse(o=>{if(o.isMesh){geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m)materials.add(m);}});
+ group.removeFromParent();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
+}
+function park(state){
+ if(!state.active)return;
+ state.active.name=state.active===state.stock?'StoredStockEngine':'RemovedEngineAssembly';
+ state.storage.add(state.active);state.active.visible=false;
+}
+function mountBuild(car,state,mods){
+ const key=engineBuildKey(mods);
+ if(state.active&&state.key===key){
+  state.active.name='EngineAssembly';state.active.visible=true;state.mount.add(state.active);return;
+ }
+ // Construct and fit first: an error must not delete the previously fitted motor.
+ let next=state.stock;
+ if(key!=='stock'){
+  next=createEngineAssembly(mods,engineSwap(car.userData.vehicleId,mods));
+  next.updateMatrixWorld(true);const b=new T.Box3().setFromObject(next),size=b.getSize(new T.Vector3()),center=b.getCenter(new T.Vector3());
+  const fit=Math.min(1,state.size.x*1.12/Math.max(.01,size.x),state.size.y*1.12/Math.max(.01,size.y),state.size.z*1.12/Math.max(.01,size.z));
+  next.scale.setScalar(fit);next.position.copy(center.multiplyScalar(-fit));next.userData.buildKey=key;
+ }
+ const previous=state.active;park(state);if(previous&&previous!==state.stock)destroyAssembly(previous);
+ next.name='EngineAssembly';next.visible=true;state.mount.add(next);
+ state.active=next;state.key=key;
+}
 export function applyEngineModel(car,mods){
- if(car.userData.vehicleId!=='golf-mk1')return false;
- const s=engineSetup(mods,car.userData.vehicleId),key=engineBuildKey(s);let state=states.get(car);
- if(!state){const original=car.getObjectByName('GolfMk1BlackSnow_Golf1dviglo');if(!original?.isMesh)return false;car.updateWorldMatrix(true,true);const b=new T.Box3().setFromObject(original),point=b.getCenter(new T.Vector3());state={original,auxiliary:car.getObjectByName('GolfMk1BlackSnow_etk800001'),point:car.worldToLocal(point),group:null,key:null};states.set(car,state);}
- if(state.key===key)return true;state.key=key;
- if(state.group){const geometries=new Set(),materials=new Set();state.group.traverse(o=>{if(o.isMesh){geometries.add(o.geometry);materials.add(o.material);}});state.group.removeFromParent();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());state.group=null;}
- const changed=key!=='stock';state.original.visible=!changed;if(state.auxiliary)state.auxiliary.visible=!changed;if(!changed)return true;
- const root=createEngineAssembly(s,engineSwap(car.userData.vehicleId,s));root.position.copy(state.point);const scale=car.getWorldScale(new T.Vector3());root.scale.set(1/scale.x,1/scale.y,1/scale.z);car.add(root);state.group=root;return true;
+ const state=initBay(car);if(!state)return false;
+ const next=engineSetup(mods,car.userData.vehicleId);state.pending=next;
+ if(state.installed)mountBuild(car,state,next);
+ return true;
+}
+export function setEngineInstalled(car,installed,mods){
+ const state=initBay(car);if(!state)return false;
+ if(mods!==undefined)state.pending=engineSetup(mods,car.userData.vehicleId);
+ if(installed){mountBuild(car,state,state.pending);state.installed=true;}
+ else{park(state);state.installed=false;}
+ car.userData.engineRemoved=!state.installed;return true;
+}
+export function engineBayStatus(car){
+ const state=states.get(car);
+ return {supported:supportsEngineBay(car),installed:state?.installed??true,selected:state?.pending??null};
 }
