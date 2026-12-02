@@ -2,7 +2,7 @@ import {partIcon} from './workshopIcons.js';
 import {ENGINE_PARTS,engineMultiplier} from './engineUpgrades.js';
 // Preserve the existing fitting controls and event handlers. Move their cells
 // into category panels and make each select a visual, horizontally scrollable row.
-export function createWorkshop(doc,{focus=()=>{},renderRim=()=>null}={}){
+export function createWorkshop(doc,{focus=()=>{},renderRim=()=>null,renderPart=()=>null}={}){
  const $=id=>doc.getElementById(id),editor=$('customization'),tabs=$('workshop-tabs'),host=$('workshop-panels');
  const groups=[
   ['wheels','Wheels',['rim-style','wheels-btn','mod-height'],'side'],
@@ -13,7 +13,7 @@ export function createWorkshop(doc,{focus=()=>{},renderRim=()=>null}={}){
   ['engine','Engine',[...Object.keys(ENGINE_PARTS).map(k=>'engine-'+k),'engine-swap'], 'front'],
   ['settings','Settings',['render-quality'],null]
  ];
- const rows=[],panels=new Map(),buttons=new Map();let active='wheels';
+ const rows=[],panels=new Map(),buttons=new Map();let active='wheels',thumbnailRun=0;
  function wrapSelect(el){
   const row=doc.createElement('div');row.className='part-row';row.setAttribute('role','group');row.setAttribute('aria-label',el.getAttribute('aria-label')||el.closest('.custom-cell')?.querySelector('label')?.textContent||el.id);
   for(const option of el.options){const card=doc.createElement('button');card.type='button';card.className='part-card';card.dataset.part=option.value;const img=doc.createElement('img');img.alt='';img.src=partIcon(el.id,option.value);const title=doc.createElement('span');title.textContent=option.textContent;card.append(img,title);card.onclick=()=>{if(el.disabled)return;el.value=option.value;el.dispatchEvent(new doc.defaultView.Event('change',{bubbles:true}));sync();};row.append(card);}
@@ -29,6 +29,6 @@ export function createWorkshop(doc,{focus=()=>{},renderRim=()=>null}={}){
  for(const node of [...editor.querySelectorAll(':scope > .custom-grid,:scope > .modular-editor,:scope > .local-note')])node.hidden=true;
  function sync(){for(const {el,row} of rows)for(const card of row.children){card.disabled=el.disabled;card.setAttribute('aria-pressed',String(card.dataset.part===el.value));}}
  function select(id){active=id;for(const [k,p] of panels){p.hidden=k!==id;buttons.get(k).setAttribute('aria-pressed',String(k===id));}sync();}
- function thumbnails(){const rim=rows.find(r=>r.el.id==='rim-style');if(!rim)return;const queue=[...rim.row.children].filter(c=>!c.dataset.rendered&&c.dataset.part!=='original');const next=()=>{if(!queue.length||!doc.body.classList.contains('editor-open')||active!=='wheels')return;const card=queue.shift();try{const src=renderRim(card.dataset.part);if(src){card.querySelector('img').src=src;card.dataset.rendered='1';}}catch{}if(queue.length)globalThis.requestAnimationFrame(next);};globalThis.requestAnimationFrame(next);}
+ function thumbnails(){const run=++thumbnailRun,category=active;const queue=rows.filter(r=>r.row.closest('.workshop-category')?.dataset.category===category&&(r.el.id==='rim-style'||r.el.id.startsWith('engine-'))).flatMap(r=>[...r.row.children].filter(c=>!c.dataset.rendered&&c.dataset.part!=='original').map(card=>({card,field:r.el.id})));const next=()=>{if(run!==thumbnailRun||!queue.length||!doc.body.classList.contains('editor-open')||active!==category)return;const {card,field}=queue.shift();try{const src=field==='rim-style'?renderRim(card.dataset.part):renderPart(field,card.dataset.part);if(src){card.querySelector('img').src=src;card.dataset.rendered='1';}}catch{}if(queue.length)globalThis.requestAnimationFrame(next);};if(queue.length)globalThis.requestAnimationFrame(next);}
  select('wheels');return {sync,select,thumbnails};
 }
