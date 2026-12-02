@@ -31,37 +31,5 @@ export const BATCH_TWO_FLEET=[
       255
     ],
     "soundVoice": "fiesta-turbo4"
-  },
-  {
-    "id": "jeep-wrangler-rubicon",
-    "title": "Jeep Wrangler Rubicon",
-    "badge": "RUBICON",
-    "heading": "JEEP",
-    "manufacturer": "Jeep",
-    "length": 4.62,
-    "path": "/game/assets/jeep_wrangler_rubicon.glb",
-    "author": "vecarz (https://sketchfab.com/heynic)",
-    "license": "CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)",
-    "source": "https://sketchfab.com/3d-models/jeep-wrangler-adventure-rubicon-wwwvecarzcom-aae5b65c544d40a4b8eaf95d907e67cd",
-    "nonCommercial": true,
-    "shareAlike": true,
-    "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
-    "bonnet": false,
-    "uploaded": true,
-    "soundBase": "golf-mk1",
-    "gearbox": "manual",
-    "axle": "all",
-    "power": 0.91,
-    "limiter": 6600,
-    "gears": [
-      0,
-      48,
-      83,
-      126,
-      169,
-      210,
-      240
-    ],
-    "soundVoice": "rubicon-v6"
   }
 ];

@@ -6,7 +6,7 @@ import {VEHICLE_CATALOG} from '../web/vehicleCatalog.js';import {vehicleProfile}
 import {rigWheels,spinWheel,groundVehicle} from '../web/carDetails.js';import {selection,RaceSimulation} from '../multiplayer/RaceSimulation.js';import {PredictedCar} from '../web/networkMotion.js';
 import {EngineSoundPreview,PREVIEW_VOICES} from '../web/engineSoundVoices.js';
 globalThis.self=globalThis;globalThis.createImageBitmap=async()=>({width:1,height:1,close(){}});
-assert.equal(SEVEN_CAR_FLEET.length,7);assert.equal(VEHICLE_CATALOG.length,44);const voices=new Set();let bytes=0;
+assert.equal(SEVEN_CAR_FLEET.length,7);assert.equal(VEHICLE_CATALOG.length,43);const voices=new Set();let bytes=0;
 for(const spec of SEVEN_CAR_FLEET){
  const p=vehicleProfile(spec.id);assert.equal(p.id,spec.id);assert.equal(p.audio.synthesis.previewVoice,spec.soundVoice);voices.add(spec.soundVoice);assert.ok(SEVEN_CAR_VOICES[spec.soundVoice]);
  const expectedCyl=spec.id==='camaro-ss-1967'?8:spec.id==='golf-r32-mk4'?6:4;assert.equal(p.audio.synthesis.cylinders,expectedCyl);assert.equal(p.audio.forcedInduction,['golf-r-2025','golf-clubsport-mk7','golf-gti-mk5'].includes(spec.id));assert.equal(p.audio.limiter,p.drivetrain.limiter);
