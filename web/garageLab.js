@@ -31,7 +31,7 @@ export function drawDynoGraph(svg,current,previous){
 export function createGarageLab({doc,scene,getCar,getBuild,getRace,canWork,getService,setService,onDirty,focus,notice,onTransfer=()=>{}}){
  const $=id=>doc.getElementById(id);let mode=null,stand=null,dyno=null,test=null,viewCar=null;
  const history=new Map();
- const profile=()=>{const car=getCar(),build=getBuild();return vehicleProfile(car.userData.vehicleId||'golf-mk1',build.mods);};
+ const profile=()=>{const car=getCar(),build=getBuild();return vehicleProfile(car.userData.vehicleId||'golf-mk1',build.mods,car.userData.gearbox);};
  function sync(){
   const car=getCar(),bay=engineBayStatus(car),s=serviceSetup(getService()),build=getBuild(),busy=bay.transferring;
   $('engine-stand-view').disabled=!car||!bay.supported||bay.installed||busy;
