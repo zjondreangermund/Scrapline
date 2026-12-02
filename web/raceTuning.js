@@ -10,11 +10,17 @@ export const TUNING_PARTS=Object.freeze({
  clutch:{name:'Clutch engagement',options:[['gentle','Gentle · shift recovery ↑ / engagement slower'],['balanced','Balanced · factory clutch'],['quick','Quick · engagement faster / bad-shift penalty ↑']]}
 });
 export function tuningSetup(raw){const value={};for(const [key,part] of Object.entries(TUNING_PARTS)){const n=raw?.[key],legacy=part.options.findIndex(o=>o[0]===n);value[key]=typeof n==='number'&&Number.isFinite(n)?Math.round(Math.max(0,Math.min(10000,n))):legacy>=0?legacy*5000:5000;}value.gearRatios=Array.from({length:10},(_,i)=>{const n=raw?.gearRatios?.[i];return typeof n==='number'&&Number.isFinite(n)?Math.round(Math.max(0,Math.min(10000,n))):5000;});return value;}
+// Production multiplayer accepts only the eight original controls. Ratios
+// are a solo/dyno feature; never trust a peer's ratio values.
+export function onlineTuning(raw){const {gearRatios,...legacy}=tuningSetup(raw);return legacy;}
 export function tuningAxis(raw,key){const n=raw?.[key];return ((typeof n==='number'&&Number.isFinite(n)?Math.max(0,Math.min(10000,n)):tuningSetup(raw)[key]??5000)-5000)/5000;}
-export function tuningKey(raw){return Object.values(tuningSetup(raw)).flat().join('-');}
+export function tuningKey(raw){const normalized=tuningSetup(raw),legacy=Object.values(onlineTuning(normalized)).join('-');return normalized.gearRatios.every(n=>n===5000)?legacy:legacy+'-ratios-'+normalized.gearRatios.join('-');}
 // Gear speed is the speed at the reference RPM, not a manufacturer tooth count.
 export function tunedDrivetrain(config,raw){
  const ratio=1+.1*tuningAxis(raw,'finalDrive'),setup=tuningSetup(raw),gears=config.gears.map(g=>g*ratio),driveRatios=gears.map(()=>1);
+ // Preserve the exact old drivetrain shape and arithmetic for all legacy
+ // setups, especially multiplayer snapshots/prediction and old best times.
+ if(setup.gearRatios.every(n=>n===5000))return {...config,gears,maxSpeed:config.maxSpeed*ratio,shiftSeconds:config.shiftSeconds*(1-.25*tuningAxis(raw,'clutch'))};
  for(let i=1;i<gears.length;i++){
   const stock=config.gears[i]*ratio,requested=stock/(1+.15*(setup.gearRatios[i-1]-5000)/5000);
   // Preserve ordered shifts; close ratios must never reverse the gear order.

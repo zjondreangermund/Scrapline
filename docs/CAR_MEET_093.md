@@ -10,3 +10,6 @@
 - Meet walls clone the currently loaded garage mural maps (local photo imports included); default art stays consistent when photos are absent.
 - Emoji-only chat messages pop up in small sender-labelled balloons without opening chat; five animations, bounded at three on-screen and reduced-motion support. Text chat and history remain private.
 - Side navigation opens existing solo race (Career entry, not a new progression system), online meet, settings, customization and garage. Manufacturer-only bottom strip opens paged live 3D turntables with real catalog GLBs. Three cars per page, one shared preview renderer, 20 fps cap; close releases preview resources. Mobile visuals and memory still require testing.
+
+## Production compatibility gate
+Per user instruction, individual gear ratios are SOLO/DYNO ONLY. Multiplayer selection strips ratio inputs server-side; clients use the same legacy eight controls. Default tuning retains the original drivetrain object and best-time key. Existing authoritative race rooms, rewards, engine failures and timing logic must remain unchanged. Production runs a single process with in-memory race rooms; a restart may interrupt active players. Do not release without CI and a safe rollout window.

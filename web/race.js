@@ -2,7 +2,7 @@ import {engineBlown,engineFailureMessage} from './engineFailure.js';
 import {EngineFailureFx} from './engineFailureFx.js';
 import {isRacerResource} from './racerResources.js';
 import {advanceWarmup,warmupShift} from './staging.js';
-import {tuningSetup,tuningKey} from './raceTuning.js';
+import {tuningSetup,tuningKey,onlineTuning} from './raceTuning.js';
 import {renderTimeSlip} from './raceStats.js';
 import {enginePower,engineSetup,engineBuildKey} from './engineUpgrades.js';
 import {dronePose} from './droneCamera.js';
@@ -277,7 +277,7 @@ export class DragRace {
     const savedCondition=this.getCondition?.(source,source.userData.engineMods);if(!this.networkDistance&&engineBlown(savedCondition)){this.notice(engineFailureMessage(savedCondition));return;}
     this.recordWorkshopCondition(false);this.beforeEnter();
     this.selectDistance(this.networkDistance??document.getElementById('race-distance-choice')?.value);
-    this.gearbox=source.userData.gearbox??readGearbox(vehicleProfile(source.userData.vehicleId||'golf-mk1'),localStorage);this.profile=vehicleProfile(source.userData.vehicleId||'golf-mk1',source.userData.engineMods,this.gearbox);this.engineMods=engineSetup(source.userData.engineMods);this.tuning=tuningSetup(source.userData.tuning);
+    this.gearbox=source.userData.gearbox??readGearbox(vehicleProfile(source.userData.vehicleId||'golf-mk1'),localStorage);this.profile=vehicleProfile(source.userData.vehicleId||'golf-mk1',source.userData.engineMods,this.gearbox);this.engineMods=engineSetup(source.userData.engineMods);this.tuning=this.networkDistance?onlineTuning(source.userData.tuning):tuningSetup(source.userData.tuning);
     document.querySelectorAll('[data-player-car]').forEach(el=>el.textContent=this.profile.name.toUpperCase());
     this.best=this.getBest();this.renderBest();
     const allowed=canAutoShift(this.profile,this.gearbox??readGearbox(this.profile,localStorage));

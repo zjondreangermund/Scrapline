@@ -5,7 +5,7 @@ import {SpectatorRaces} from './spectatorRaces.js';
 import {localRacePhase} from './serverClock.js';
 import {RacePlaybackClock} from './racePlaybackClock.js';
 import {OnlineRacers} from './onlineRacers.js';
-import {tuningKey} from './raceTuning.js';
+import {tuningKey,onlineTuning} from './raceTuning.js';
 import {renderTimeSlip} from './raceStats.js';
 import {enginePower,engineSetup,engineBuildKey} from './engineUpgrades.js';
 import {FinishReplay} from './finishReplay.js';
@@ -58,7 +58,7 @@ export class FriendRaces{
   if(!$('friend-panel').hidden)this.renderLobby();
  }
  async prepare(s){this.preparing=true;const version=this.generation;this.status('Preparing both cars…');const id=this.session.room.sessionId,own=s.players.find(p=>p.id===id),other=s.players.find(p=>p.id!==id);if(!own||!other){this.preparing=false;return;}
-  try{const load=async config=>{const car=await this.loadCar(config);if(version!==this.generation){this.disposeCar(car);throw Error('Room closed');}this.assets.push(car);return car;};const ownSource=this.race.getCar(),local=!ownSource?.userData.engineRemoved&&(ownSource?.userData.vehicleId||'golf-mk1')===own.config.car&&(ownSource?.userData.liveryId||null)===(own.config.liveryId||null)&&engineBuildKey(ownSource?.userData.engineMods)===engineBuildKey(own.config.engineMods)&&tuningKey(ownSource?.userData.tuning)===tuningKey(own.config.tuning)?ownSource:await load(own.config);const remote=await load(other.config);if(version!==this.generation)return;
+  try{const load=async config=>{const car=await this.loadCar(config);if(version!==this.generation){this.disposeCar(car);throw Error('Room closed');}this.assets.push(car);return car;};const ownSource=this.race.getCar(),local=!ownSource?.userData.engineRemoved&&(ownSource?.userData.vehicleId||'golf-mk1')===own.config.car&&(ownSource?.userData.liveryId||null)===(own.config.liveryId||null)&&engineBuildKey(ownSource?.userData.engineMods)===engineBuildKey(own.config.engineMods)&&tuningKey(onlineTuning(ownSource?.userData.tuning))===tuningKey(onlineTuning(own.config.tuning))?ownSource:await load(own.config);const remote=await load(other.config);if(version!==this.generation)return;
    // Enter through the existing scene/HUD setup, retaining graphics and controls.
    this.race.networkDistance=raceDistance(s.distance);
    this.race.networkOpponentProfile=drivingAudioProfile(vehicleProfile(other.config.car,other.config.engineMods,other.config.gearbox));
@@ -74,7 +74,7 @@ export class FriendRaces{
   }catch(error){if(version===this.generation){this.prepareFailed=true;this.status('Could not prepare cars: '+error.message+'. Leave and try again.');}}finally{if(version===this.generation){this.preparing=false;this.renderLobby();}}
  }
  updateMotion(s){const id=this.session.room?.sessionId,own=s.players.find(p=>p.id===id),other=s.players.find(p=>p.id!==id);if(!own||!other)return;
-  if(!this.prediction||this.motionRace!==s.race){this.motionRace=s.race;this.pendingReconcile=null;this.prediction=new PredictedCar(own.config,s.distance);this.opponent=new OpponentBuffer(s.distance);this.ownMotion=new OpponentBuffer(s.distance);this.opponent.synchronized=this.ownMotion.synchronized=true;this.playbackClock=new RacePlaybackClock(s.distance);this.opponent.playbackClock=this.ownMotion.playbackClock=this.playbackClock;this.ownPose={};this.presentationOffset=0;this.serverReplay=new FinishReplay(raceDistance(s.distance));this.replayServerTime=null;const p=vehicleProfile(other.config.car,other.config.engineMods,other.config.gearbox);this.remoteVehicle=newVehicle(enginePower(p,other.config.engineMods),p.drivetrain,other.config.tuning,s.distance);this.playedShifts=new Set();}
+  if(!this.prediction||this.motionRace!==s.race){this.motionRace=s.race;this.pendingReconcile=null;this.prediction=new PredictedCar(own.config,s.distance);this.opponent=new OpponentBuffer(s.distance);this.ownMotion=new OpponentBuffer(s.distance);this.opponent.synchronized=this.ownMotion.synchronized=true;this.playbackClock=new RacePlaybackClock(s.distance);this.opponent.playbackClock=this.ownMotion.playbackClock=this.playbackClock;this.ownPose={};this.presentationOffset=0;this.serverReplay=new FinishReplay(raceDistance(s.distance));this.replayServerTime=null;const p=vehicleProfile(other.config.car,other.config.engineMods,other.config.gearbox);this.remoteVehicle=newVehicle(enginePower(p,other.config.engineMods),p.drivetrain,onlineTuning(other.config.tuning),s.distance);this.playedShifts=new Set();}
   this.prediction.timestamped=this.session.serverNow()!=null;
   // Packet bursts may arrive together. Reconcile once per rendered frame, while
   // retaining every authoritative snapshot for the shared playback clock.
