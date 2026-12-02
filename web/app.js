@@ -492,7 +492,7 @@ function renderPartThumbnail(model,fit=true){
  try{renderer.setRenderTarget(target);renderer.render(scene,cam);const pixels=new Uint8Array(100*80*4);renderer.readRenderTargetPixels(target,0,0,100,80,pixels);const canvas=document.createElement('canvas');canvas.width=100;canvas.height=80;const ctx=canvas.getContext('2d'),image=ctx.createImageData(100,80);for(let y=0;y<80;y++)image.data.set(pixels.subarray((79-y)*400,(80-y)*400),y*400);ctx.putImageData(image,0,0);return canvas.toDataURL('image/png');}
  finally{renderer.setRenderTarget(previous);target.dispose();model.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});garageDirty=true;}
 }
-workshop=createWorkshop(document,{focus:view=>{if(camera)focusView(view);},renderRim:rimThumbnail,renderPart:(field,id)=>renderPartThumbnail(enginePartPreview(field,id))});
+workshop=createWorkshop(document,{focus:view=>{if(camera)focusView(view);},renderRim:rimThumbnail,renderPart:(field,id)=>renderPartThumbnail(enginePartPreview(field,id,currentCar?.userData.vehicleId))});
 document.querySelector('.workshop-tools').append($('stock-reset'));
 document.getElementById('workshop-tabs').addEventListener('click',()=>workshop.thumbnails());
 function closeEditor(){document.body.classList.remove("editor-open");studioToggle.setAttribute("aria-expanded","false");if(workshopFrame&&camera){camera.zoom=workshopFrame.zoom;camera.updateProjectionMatrix();}workshopFrame=null;resizeViewport();garageDirty=true;}
