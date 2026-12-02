@@ -2,7 +2,7 @@ import * as T from 'three';
 import {openEngineStand,closeEngineStand,animateEngineStand,animateInstalledEngine,setEngineCutaway,engineStandMotor,engineBayStatus} from './engineModels.js';
 import {buildDyno} from './workshopEquipment.js';
 import {dynoSweep} from './workshopDyno.js';
-import {SERVICE_PARTS,serviceSetup,serviceCondition,serviceHealth,serviceCost,repairService,recordService} from './workshopService.js';
+import {SERVICE_PARTS,serviceSetup,serviceCondition,partHealth,serviceCost,repairService,recordService} from './workshopService.js';
 import {vehicleProfile} from './vehicles.js';
 import {enginePower} from './engineUpgrades.js';
 import {newVehicle,advanceFreeRev} from './racePhysics.js';
@@ -43,7 +43,7 @@ export function createGarageLab({doc,scene,getCar,getBuild,getRace,canWork,getSe
   $('workshop-lab-label').textContent=mode==='stand'?'ENGINE STAND · TEST BENCH':mode==='installed'?'INSTALLED ENGINE · IGNITION TEST':'CHASSIS DYNO · REFERENCE SIMULATION';
   $('workshop-service-credits').textContent=s.credits.toLocaleString()+' service credits';
   for(const [id,p] of Object.entries(SERVICE_PARTS)){
-   const health=id==='engine'?serviceHealth(s,build.mods):s[id],cost=serviceCost(s,build.mods,id),button=$('service-'+id);
+   const health=partHealth(s,build.mods,id),cost=serviceCost(s,build.mods,id),button=$('service-'+id);
    button.textContent=p.label+' · '+Math.round(health)+'% · '+cost+' cr';
    button.disabled=!car||!!test||cost===0||cost>s.credits;
   }
@@ -85,7 +85,7 @@ export function createGarageLab({doc,scene,getCar,getBuild,getRace,canWork,getSe
  }
  function start(){
   if(!mode||test||!permitted()||viewCar!==getCar())return;
-  const car=getCar(),build=getBuild(),p=profile(),condition=serviceCondition(getService(),build.mods);
+  const car=getCar(),build=getBuild(),p=profile(),condition=serviceCondition(getService(),build.mods,car.userData.vehicleId);
   const vehicle=newVehicle(enginePower(p,build.mods),p.drivetrain,build.tuning);Object.assign(vehicle,condition);
   if(mode==='stand')setEngineCutaway(car,false);
   const audio=getRace()?.audio;if(!audio)return;
@@ -121,7 +121,7 @@ export function createGarageLab({doc,scene,getCar,getBuild,getRace,canWork,getSe
    if(dyno){dyno.blades.rotation.z-=dt*15;for(const r of dyno.rollers)r.rotateY(speed*dt/0.1);for(const w of dyno.wheels)spinWheel(w,speed*dt);}
   }
   getRace().audio.tick(v.rpm,throttle,true,0);
-  $('workshop-live').textContent=Math.round(v.rpm)+' RPM · '+Math.round(v.engineHeat)+'°C · '+Math.round(v.engineHealth)+'% condition';
+  $('workshop-live').textContent=Math.round(v.rpm)+' RPM · '+Math.round(v.engineHeat)+'°C · '+Math.round(v.engineHealth)+'% condition'+(v.engineHeat>108?' · OVERHEATING':v.engineHealth<60?' · ENGINE DAMAGE':'');
   if(test.mode==='dyno'&&test.elapsed>=6){const {result,car}=test;stopTest();showResult(result,car);}
   onDirty();return true;
  }
