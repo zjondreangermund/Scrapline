@@ -627,7 +627,7 @@ body.car-meet-open #meet-view button{width:auto;min-width:0;margin:0;padding:9px
 .meet-bottom .meet-actions{flex-wrap:nowrap}.meet-bottom .meet-actions button{flex:1 1 0}
 body.car-meet-open #community-chat{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 120px);width:min(330px,calc(100% - 20px));margin:0;max-height:calc(100% - 185px);overflow:auto}
 .meet-chat-header{display:flex;align-items:center;justify-content:space-between;gap:8px}.meet-chat-header h3{margin:0!important}
-#community-chat.meet-chat-collapsed{width:auto;padding:6px}#community-chat.meet-chat-collapsed>:not(.meet-chat-header):not(#community-mention){display:none}
+body.car-meet-open #community-chat.meet-chat-collapsed{width:auto;max-width:calc(100% - 20px);padding:6px}#community-chat.meet-chat-collapsed>:not(.meet-chat-header):not(#community-mention){display:none}
 #community-chat.meet-chat-collapsed h3{display:none}#community-chat input{user-select:text;-webkit-user-select:text}
 body.car-meet-open #online-invite:not([hidden]){position:fixed;z-index:45;top:50%;left:50%;transform:translate(-50%,-50%);width:min(340px,90vw);background:#152b3df5;border:1px solid #edb66b;padding:16px;border-radius:10px;box-shadow:0 0 0 100vmax #0008}
 @media(orientation:landscape) and (max-height:540px){.meet-bottom{left:auto;right:max(10px,env(safe-area-inset-right));max-width:350px;width:48%}.meet-camera-hint{top:14%}body.car-meet-open #community-chat{left:max(10px,env(safe-area-inset-left));right:auto;bottom:max(10px,env(safe-area-inset-bottom));max-width:44%;max-height:76%}.meet-top #meet-status{max-width:45vw}}
