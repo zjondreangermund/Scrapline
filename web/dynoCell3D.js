@@ -20,11 +20,13 @@ export function addDynoCell(root,car,doc=globalThis.document){
  const controls=box(monitor,'OperatorConsole',[.56,.12,.32],[.70,-.72,-.03],steel);controls.rotation.x=-.20;
  for(let i=0;i<3;i++){const m=material(i===0?'#c92f40':i===1?'#e8bc44':'#41a878');const knob=new T.Mesh(new T.CylinderGeometry(.035,.035,.026,16),m);knob.position.set(.53+i*.13,-.64,-.04);monitor.add(knob);}
  // Tensioned 3D belts from chassis attachment zones to floor anchors.
+ const tieDowns=[];car.updateWorldMatrix(true,true);
  for(const side of [-1,1])for(const end of [-1,1]){
   const a=new T.Vector3(cx+side*size.x*.39,.30,cz+end*size.z*.42),b=new T.Vector3(cx+side*(size.x*.5+.58),.075,cz+end*(size.z*.5+.75));
   const anchor=new T.Mesh(new T.TorusGeometry(.055,.014,8,20),steel);anchor.name='FloorTieDownAnchor';anchor.rotation.x=-Math.PI/2;anchor.position.copy(b);cell.add(anchor);
   const strap=between(cell,'TensionedTieDownBelt',a,b,.075,.009,strapMat);strap.userData.mountA=a.toArray();strap.userData.mountB=b.toArray();
   const ratchet=box(cell,'RatchetTensioner',[.125,.20,.045],a.clone().lerp(b,.65).toArray(),steel);ratchet.quaternion.copy(strap.quaternion);
+  tieDowns.push({strap,ratchet,local:car.worldToLocal(a.clone()),anchor:b.clone(),length:a.distanceTo(b)});
  }
  // Acoustic wall lining and glazing are inside the room; leave the camera's
  // near walls backface-culled so orbiting does not hide the vehicle.
@@ -42,5 +44,14 @@ export function addDynoCell(root,car,doc=globalThis.document){
   const samples=state.samples||[],x0=28,y0=396,w=708,h=156; c.strokeStyle='#344657';c.lineWidth=1;for(let i=0;i<=4;i++){c.beginPath();c.moveTo(x0,y0-i*h/4);c.lineTo(x0+w,y0-i*h/4);c.stroke();}
   if(samples.length>1){const maxRpm=state.maxRpm||samples.at(-1).rpm,maxKw=Math.max(1,state.maxKw||0,...samples.map(p=>p.kw));c.strokeStyle='#e9ad50';c.lineWidth=4;c.beginPath();samples.forEach((p,i)=>{const x=x0+p.rpm/maxRpm*w,y=y0-p.kw/maxKw*h;i?c.lineTo(x,y):c.moveTo(x,y);});c.stroke();}texture.needsUpdate=true;
  }
- display();return {cell,display,texture};
+ function updateTieDowns(){
+  car.updateWorldMatrix(true,false);
+  for(const {strap,ratchet,local,anchor,length} of tieDowns){
+   const a=car.localToWorld(local.clone()),delta=anchor.clone().sub(a),span=delta.length();
+   strap.position.copy(a).lerp(anchor,.5);strap.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize());strap.scale.y=span/length;
+   strap.userData.mountA=a.toArray();strap.userData.mountB=anchor.toArray();
+   ratchet.position.copy(a).lerp(anchor,.65);ratchet.quaternion.copy(strap.quaternion);
+  }
+ }
+ display();return {cell,display,texture,tieDowns,updateTieDowns};
 }

@@ -6,9 +6,10 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {JSDOM} from 'jsdom';
 import {applyEngineModel,setEngineInstalled,openEngineStand,closeEngineStand,engineStandMotor,animateEngineStand,setEngineCutaway} from '../web/engineModels.js';
 import {buildDyno} from '../web/workshopEquipment.js';
-import {dynoSweep} from '../web/workshopDyno.js';
+import {dynoSweep,dynoRunFrame,dynoMotion} from '../web/workshopDyno.js';
 import {serviceSetup,serviceHealth,partHealth,serviceCondition,recordService,repairService,serviceCost,serviceDriveFactor} from '../web/workshopService.js';
 import {drawDynoGraph} from '../web/garageLab.js';
+import {newVehicle} from '../web/racePhysics.js';
 import {vehicleProfile} from '../web/vehicles.js';
 import {rigWheels,groundVehicle} from '../web/carDetails.js';
 globalThis.self=globalThis;globalThis.createImageBitmap=async()=>({width:1,height:1,close(){}});
@@ -39,3 +40,22 @@ const cost=serviceCost(s,{},'engine');const fixed=repairService(s,{},'engine');a
 assert.deepEqual(serviceSetup(JSON.parse(JSON.stringify(s))),s);
 let hot=recordService(serviceSetup({}),{swap:'vw-20t'},{engineHealth:80,enginePeakHeat:120,engineAbuseTime:0,serviceTurbocharged:true});assert.equal(partHealth(hot,{swap:'vw-20t'},'cooling'),80);assert.equal(partHealth(hot,{swap:'vw-20t'},'gasket'),80);assert.equal(partHealth(hot,{swap:'vw-20t'},'induction'),80);assert.equal(partHealth(hot,{swap:'vw-20t'},'internals'),100);hot=repairService(hot,{swap:'vw-20t'},'cooling');assert.equal(partHealth(hot,{swap:'vw-20t'},'cooling'),100);assert.equal(serviceHealth(hot,{swap:'vw-20t'}),80);dom.window.close();
 console.log('WORKSHOP_LAB_OK original engine on stand, exclusive reinstall, wheel-aligned dyno, actual physics comparison, saved solo wear and repair costs');
+
+const tune=newVehicle(1,p.drivetrain,{}).tune;
+assert.equal(factory.samples.at(-1).rpm,tune.limiter);
+const phases=new Set(),gears=new Set();let maxRpm=0,prior=null,state={},peakOffset=0,shiftRelease=false;
+for(let time=0;time<60;time+=.02){
+ const frame=dynoRunFrame(factory,tune,time);phases.add(frame.phase);gears.add(frame.gear);maxRpm=Math.max(maxRpm,frame.rpm);
+ if(prior&&prior.gear!==frame.gear){assert.ok(Math.abs(prior.speed-frame.speed)<.2,'roller speed jumps at shift');assert.ok(frame.rpm<prior.rpm,'RPM must fall on shift');}
+ const motion=dynoMotion(state,frame,.02,1.5,true);assert.ok(motion.offset>=-.045&&motion.offset<=.085);peakOffset=Math.max(peakOffset,motion.offset);
+ if(prior&&prior.gear!==frame.gear)shiftRelease=true;
+ prior=frame;if(frame.done){assert.equal(frame.speed,0);assert.equal(frame.throttle,0);break;}
+}
+assert.ok(shiftRelease&&peakOffset>.03&&maxRpm>=tune.limiter-1);
+for(const phase of ['RUN-UP','SHIFT','POWER PULL','REV LIMITER','COAST DOWN'])assert.ok(phases.has(phase),phase);
+assert.equal(gears.size,factory.gear);
+let na={},turbo={};for(let i=0;i<150;i++){dynoMotion(na,{gear:3,rpm:5500,load:1},.02,1.5,false);dynoMotion(turbo,{gear:3,rpm:5500,load:1},.02,1.5,true);}assert.ok(turbo.offset>na.offset);
+const oldAnchors=rig.tieDowns.map(t=>t.anchor.clone()),oldMounts=rig.tieDowns.map(t=>t.strap.userData.mountA.slice());
+car.position.z+=.06;rig.updateTieDowns();for(let i=0;i<4;i++){assert.deepEqual(rig.tieDowns[i].anchor.toArray(),oldAnchors[i].toArray());assert.notDeepEqual(rig.tieDowns[i].strap.userData.mountA,oldMounts[i]);}
+for(const id of ['golf-mk1','supra-mk4','porsche-gt3-rs']){const profile=vehicleProfile(id,{},'automatic-8'),t=newVehicle(1,profile.drivetrain,{}).tune,result=dynoSweep(profile,{}, {},{},8);assert.equal(result.samples.at(-1).rpm,t.limiter);assert.equal(result.gear,8);}
+console.log('DYNO_CUTOUT_OK full limiter, continuous shifts, restrained turbo motion, fixed anchors, coast-down and 8-speed fitment');

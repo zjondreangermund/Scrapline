@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {openEngineStand,closeEngineStand,animateEngineStand,animateInstalledEngine,setEngineCutaway,engineStandMotor,engineBayStatus,beginEngineTransfer,stepEngineTransfer,finishEngineTransfer,inspectEnginePart} from './engineModels.js';
 import {buildDyno} from './workshopEquipment.js';
-import {dynoSweep,dynoRunFrame,dynoGear} from './workshopDyno.js';
+import {dynoSweep,dynoRunFrame,dynoGear,dynoMotion} from './workshopDyno.js';
 import {SERVICE_PARTS,serviceSetup,serviceCondition,partHealth,serviceCost,repairService,recordService} from './workshopService.js';
 import {vehicleProfile} from './vehicles.js';
 import {enginePower} from './engineUpgrades.js';
@@ -31,7 +31,7 @@ export function drawDynoGraph(svg,current,previous){
 export function createGarageLab({doc,scene,getCar,getBuild,getRace,canWork,getService,setService,onDirty,focus,notice,onTransfer=()=>{}}){
  const $=id=>doc.getElementById(id);let mode=null,stand=null,dyno=null,test=null,viewCar=null;
  const history=new Map();
- const profile=()=>{const car=getCar(),build=getBuild();return vehicleProfile(car.userData.vehicleId||'golf-mk1',build.mods);};
+ const profile=()=>{const car=getCar(),build=getBuild();return vehicleProfile(car.userData.vehicleId||'golf-mk1',build.mods,car.userData.gearbox);};
  function sync(){
   const car=getCar(),bay=engineBayStatus(car),s=serviceSetup(getService()),build=getBuild(),busy=bay.transferring;
   $('engine-stand-view').disabled=!car||!bay.supported||bay.installed||busy;
@@ -53,7 +53,7 @@ export function createGarageLab({doc,scene,getCar,getBuild,getRace,canWork,getSe
   const old=test;test=null;getRace()?.audio.stop();$('workshop-rev').value='0';
   if(old.car===getCar())setService(recordService(getService(),old.mods,old.vehicle));
   if(old.mode==='stand')animateEngineStand(old.car,0,0);else if(old.mode==='installed')animateInstalledEngine(old.car,0,0);
-  if(dyno){for(const [i,w] of dyno.wheels.entries())w.quaternion.copy(dyno.wheelRest[i]);}
+  if(dyno){for(const [i,w] of dyno.wheels.entries())w.quaternion.copy(dyno.wheelRest[i]);dyno.car.position.copy(dyno.loadedPosition);dyno.car.quaternion.copy(dyno.restQuaternion);dyno.updateTieDowns();}
   $('workshop-live').textContent='Engine stopped · condition saved';onDirty();sync();
  }
  function close(resetCamera=true){
@@ -87,7 +87,7 @@ export function createGarageLab({doc,scene,getCar,getBuild,getRace,canWork,getSe
   if(!permitted())return false;const car=getCar();
   if(car.userData.engineRemoved){notice('Install an engine before using the dyno.');return false;}
   close(false);viewCar=car;mode='dyno';dyno=buildDyno(car,doc);dyno.car=car;dyno.restPosition=car.position.clone();dyno.wheelRest=dyno.wheels.map(w=>w.quaternion.clone());
-  car.position.y+=.15;dyno.root.visible=true;scene.add(dyno.root);const selector=$('dyno-gear');selector.replaceChildren();const tune=newVehicle(1,profile().drivetrain,getBuild().tuning).tune;for(const [value,label] of [['auto','Auto · gear '+dynoGear(tune,'auto')],...tune.gears.slice(1).map((_,i)=>[String(i+1),'Gear '+(i+1)])]){const o=doc.createElement('option');o.value=value;o.textContent=label;selector.append(o);}
+  car.position.y+=.15;dyno.loadedPosition=car.position.clone();dyno.restQuaternion=car.quaternion.clone();dyno.forward=new T.Vector3(0,0,-1).applyQuaternion(car.quaternion).normalize();dyno.updateTieDowns();dyno.root.visible=true;scene.add(dyno.root);const selector=$('dyno-gear');selector.replaceChildren();const tune=newVehicle(1,profile().drivetrain,getBuild().tuning).tune;for(const [value,label] of [['auto','Auto · gear '+dynoGear(tune,'auto')],...tune.gears.slice(1).map((_,i)=>[String(i+1),'Gear '+(i+1)])]){const o=doc.createElement('option');o.value=value;o.textContent=label;selector.append(o);}
   $('dyno-results').hidden=true;$('workshop-live').textContent='Ready · run a full simulated sweep';focus(car);sync();onDirty();return true;
  }
  function start(){
@@ -99,7 +99,7 @@ export function createGarageLab({doc,scene,getCar,getBuild,getRace,canWork,getSe
   audio.setProfile(drivingAudioProfile(p));audio.unlock();audio.startEngine?.(vehicle.tune.idle);
   test={car,mods:{...build.mods},mode,vehicle,elapsed:0};
   if(mode==='dyno'){
-   const result=dynoSweep(p,build.mods,build.tuning,condition,$('dyno-gear').value);test.result=result;
+   const result=dynoSweep(p,build.mods,build.tuning,condition,$('dyno-gear').value);test.result=result;test.motion={};test.turbo=!!(p.audio?.forcedInduction||p.audio?.synthesis?.turbo||/turbo/i.test(p.audio?.character||''));
    $('dyno-results').hidden=true;
   }
   sync();onDirty();
@@ -123,13 +123,12 @@ export function createGarageLab({doc,scene,getCar,getBuild,getRace,canWork,getSe
   if(test.mode!=='dyno'){
    advanceFreeRev(v,dt,throttle);if(test.mode==='stand')animateEngineStand(test.car,v.rpm,test.elapsed);else animateInstalledEngine(test.car,v.rpm,test.elapsed);
   }else{
-   throttle=1;
-   const p=dynoRunFrame(test.result,v.tune,test.elapsed);v.rpm=p.rpm;v.gear=p.gear;speed=p.speed;advanceEngineCondition(v,dt,1);test.frame=p;
-   if(dyno&&Math.floor(test.elapsed*8)!==test.displayFrame){test.displayFrame=Math.floor(test.elapsed*8);dyno.display({rpm:v.rpm,gear:v.gear,speed,heat:v.engineHeat,hp:p.hp,torque:p.torque,label:p.measuring?'MEASURING · FIXED GEAR':'RUN-UP · SHIFTING THROUGH GEARS',samples:p.measuring?test.result.samples.slice(0,p.index+1):[],maxRpm:test.result.samples.at(-1).rpm,maxKw:test.result.peak.kw});}
-   if(dyno){dyno.blades.rotation.z-=dt*15;for(const r of dyno.rollers)r.rotateY(speed*dt/0.1);for(const w of dyno.wheels)spinWheel(w,speed*dt);}
+   const p=dynoRunFrame(test.result,v.tune,test.elapsed),priorGear=v.gear,priorRpm=v.rpm;throttle=p.throttle;v.rpm=p.rpm;v.gear=p.gear;speed=p.speed;if(priorGear!==v.gear)getRace().audio.gearChange?.(priorRpm,v.rpm,profile().factoryGearbox==='dsg');advanceEngineCondition(v,dt,throttle);test.frame=p;
+   if(dyno&&Math.floor(test.elapsed*8)!==test.displayFrame){test.displayFrame=Math.floor(test.elapsed*8);dyno.display({rpm:v.rpm,gear:v.gear,speed,heat:v.engineHeat,hp:p.hp,torque:p.torque,label:p.phase,samples:p.measuring?test.result.samples.slice(0,p.index+1):[],maxRpm:test.result.samples.at(-1).rpm,maxKw:test.result.peak.kw});}
+   if(dyno){const motion=dynoMotion(test.motion,p,dt,v.power,test.turbo);dyno.car.position.copy(dyno.loadedPosition).addScaledVector(dyno.forward,motion.offset);dyno.car.quaternion.copy(dyno.restQuaternion).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),motion.pitch));dyno.updateTieDowns();dyno.blades.rotation.z-=dt*15;for(const r of dyno.rollers)r.rotateY(speed*dt/0.1);for(const w of dyno.wheels)spinWheel(w,speed*dt);}
   }
-  getRace().audio.tick(v.rpm,throttle,true,0);
-  $('workshop-live').textContent=(test.mode==='dyno'?'G'+v.gear+' · '+Math.round(speed*3.6)+' km/h · ':'')+Math.round(v.rpm)+' RPM · '+Math.round(v.engineHeat)+'°C · '+Math.round(v.engineHealth)+'% condition'+(v.engineHeat>108?' · OVERHEATING':v.engineHealth<60?' · ENGINE DAMAGE':'');
+  getRace().audio.tick(v.rpm,throttle,true,test.mode==='dyno'?speed:0);
+  $('workshop-live').textContent=(test.mode==='dyno'?test.frame.phase+' · G'+v.gear+' · '+Math.round(speed*3.6)+' km/h · ':'')+Math.round(v.rpm)+' RPM · '+Math.round(v.engineHeat)+'°C · '+Math.round(v.engineHealth)+'% condition'+(v.engineHeat>108?' · OVERHEATING':v.engineHealth<60?' · ENGINE DAMAGE':'');
   if(test.mode==='dyno'&&test.frame?.done){const {result,car}=test;stopTest();showResult(result,car);dyno?.display({rpm:result.peak.rpm,gear:result.gear,hp:result.peak.hp,torque:result.peakTorque.torque,heat:v.engineHeat,label:'RUN COMPLETE · PEAK OUTPUT',samples:result.samples,maxRpm:result.samples.at(-1).rpm,maxKw:result.peak.kw});}
   onDirty();return true;
  }

@@ -7,12 +7,12 @@ export const DYNO_REFERENCE_MASS=1200;
 export function dynoGear(t,requested){const n=t.gears.length-1;return Number.isInteger(Number(requested))&&Number(requested)>=1&&Number(requested)<=n?Number(requested):Math.min(4,n);}
 export function dynoSweep(profile,mods,tuning,condition={},requested='auto'){
  const v=newVehicle(enginePower(profile,mods),profile.drivetrain,tuning,QUARTER_MILE);
- const t=v.tune,gear=dynoGear(t,requested),samples=[];
+ const t=v.tune,gear=dynoGear(t,requested),samples=[];const upper=t.limiter,lower=Math.max(2500,gear>1?Math.round(t.idle+(t.gears[gear-1]/t.gears[gear])*(t.rpmAtTop-t.idle)*.68):2500);
  for(let i=0;i<=40;i++){
-  const upper=Math.min(t.limiter-150,t.idle+t.maxSpeed/t.gears[gear]*(t.rpmAtTop-t.idle));const lower=Math.min(2500,upper-100);const rpm=Math.round(lower+(upper-lower)*i/40);
+  const rpm=Math.round(Math.min(lower,upper-100)+(upper-Math.min(lower,upper-100))*i/40);
   const speed=(rpm-t.idle)/(t.rpmAtTop-t.idle)*t.gears[gear]/3.6;
-  if(speed>t.maxSpeed/3.6+.01)break;
-  const p={...v,...condition,stats:undefined,started:true,gear,rpm,speed,launchAge:10,engineHealth:condition.engineHealth??100,engineHeat:condition.engineHeat??78};
+  // A roller dyno is not restricted by the vehicle's road speed governor.
+  const p={...v,...condition,tune:{...t,maxSpeed:Math.max(t.maxSpeed,speed*3.6+20)},stats:undefined,started:true,gear,rpm,speed,launchAge:10,engineHealth:condition.engineHealth??100,engineHeat:condition.engineHeat??78};
   // Fresh statistics are required by observeRaceStep.
   p.stats=newVehicle(v.power,t,tuning).stats;
   advanceVehicle(p,.01,1,false);
@@ -31,10 +31,46 @@ export function dynoSweep(profile,mods,tuning,condition={},requested='auto'){
  return {samples,peak,peakTorque,zero100,quarter:run.stats?.finished?run.stats.raceET:null,referenceMass:DYNO_REFERENCE_MASS,gear,conditionFactor:engineConditionFactor({...v,...condition})};
 }
 
-// Run-up through gears before the fixed-gear measurement. Gear changes follow
-// the existing speed/RPM coupling; the plotted data starts only in test gear.
+// Continuous roller speed across shifts. The selected gear is held to the
+// actual ECU limiter, then the throttle is released for a controlled run-down.
 export function dynoRunFrame(result,t,seconds){
- const runUp=Math.max(0,(result.gear-1)*1.25),first=result.samples[0];
- if(seconds<runUp){const gear=Math.min(result.gear-1,1+Math.floor(seconds/1.25));const part=(seconds%1.25)/1.25;const previous=gear===1?0:Math.min(t.gears[gear-1]*.45,first.speed*3.6);const end=gear===result.gear-1?first.speed*3.6:Math.min(t.gears[gear]*.45,first.speed*3.6);const speed=(previous+(end-previous)*part)/3.6;const rpm=Math.min(t.limiter,t.idle+speed*3.6/t.gears[gear]*(t.rpmAtTop-t.idle));return {gear,rpm,speed,hp:0,torque:0,index:-1,measuring:false,done:false};}
- const progress=Math.min(1,Math.max(0,(seconds-runUp)/8));const index=Math.min(result.samples.length-1,Math.floor(progress*(result.samples.length-1)));return {...result.samples[index],gear:result.gear,index,measuring:true,done:progress>=1};
+ const first=result.samples[0],last=result.samples.at(-1),shiftTime=Math.max(.12,t.shiftSeconds||.12),pull=3.1,stage=pull+shiftTime;
+ const runUp=(result.gear-1)*stage,sweep=11.5,hold=1.1,coast=4;
+ const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n));
+ const rpmAt=(speed,gear)=>clamp(t.idle+speed*3.6/t.gears[gear]*(t.rpmAtTop-t.idle),t.idle,t.limiter);
+ if(seconds<runUp){
+  const gear=1+Math.floor(seconds/stage),local=seconds-(gear-1)*stage;
+  const target=g=>first.speed*t.gears[g]/t.gears[result.gear-1];
+  const from=gear===1?0:target(gear-1),to=target(gear);
+  const speed=from+(to-from)*clamp(local/pull);
+  const shifting=local>=pull;
+  return {gear,rpm:rpmAt(speed,gear),speed,hp:0,torque:0,index:-1,measuring:false,done:false,phase:shifting?'SHIFT':'RUN-UP',throttle:shifting?.05:.88,load:shifting?0:.8,shiftProgress:shifting?clamp((local-pull)/shiftTime):0};
+ }
+ const elapsed=seconds-runUp;
+ if(elapsed<sweep){
+  const pos=clamp(elapsed/sweep)*(result.samples.length-1),index=Math.floor(pos),a=result.samples[index],b=result.samples[Math.min(index+1,result.samples.length-1)],f=pos-index;
+  const sample=Object.fromEntries(Object.keys(a).map(k=>[k,a[k]+(b[k]-a[k])*f]));
+  return {...sample,gear:result.gear,index,measuring:true,done:false,phase:'POWER PULL',throttle:1,load:1};
+ }
+ if(elapsed<sweep+hold){
+  const x=elapsed-sweep;
+  // Keep RPM in the ignition-cut band; existing engine audio produces the cut.
+  const rpm=t.limiter-10*(.5+.5*Math.sin(x*2*Math.PI*13));
+  return {...last,rpm,speed:last.speed,gear:result.gear,index:result.samples.length-1,measuring:true,done:false,phase:'REV LIMITER',throttle:1,load:.38+.30*Math.sin(x*2*Math.PI*13)};
+ }
+ const p=clamp((elapsed-sweep-hold)/coast),speed=last.speed*Math.pow(1-p,1.4);
+ return {...last,rpm:rpmAt(speed,result.gear),speed,hp:0,torque:0,gear:result.gear,index:result.samples.length-1,measuring:true,done:p>=1,phase:'COAST DOWN',throttle:0,load:0};
+}
+// Bounded fore/aft motion from driveline load, boost buildup and shift unload.
+// Distances are metres and visual only; the car stays on the dyno rollers.
+export function dynoMotion(state,frame,dt,power=1,turbo=false){
+ const h=Math.max(0,Math.min(.05,dt)),load=Math.max(0,Math.min(1,frame.load||0));
+ state.boost=(state.boost||0)+( (turbo?load*Math.max(0,Math.min(1,(frame.rpm-2200)/2000)):0)-(state.boost||0))*(1-Math.exp(-h*3.4));
+ const target=Math.min(.073,load*(.022+.014*Math.min(power,2.5))+.026*state.boost);
+ const shift=state.gear!=null&&state.gear!==frame.gear;
+ state.velocity=(state.velocity||0)+( (target-(state.offset||0))*115-(state.velocity||0)*9)*h;
+ if(shift)state.velocity-=.33;
+ state.offset=Math.max(-.045,Math.min(.085,(state.offset||0)+state.velocity*h));
+ state.gear=frame.gear;
+ return {offset:state.offset,pitch:Math.max(-.012,Math.min(.014,state.offset*.14)),boost:state.boost};
 }

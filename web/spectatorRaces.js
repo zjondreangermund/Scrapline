@@ -53,12 +53,12 @@ export class SpectatorRaces{
   try{
    const cars=await Promise.all(s.players.map(async p=>{const car=await f.loadCar(p.config);if(generation!==this.generation){f.disposeCar(car);throw Error('Watch cancelled');}this.assets.push(car);return car;}));
    if(generation!==this.generation)return;
-   r.networkDistance=s.distance;r.networkOpponentProfile=drivingAudioProfile(vehicleProfile(s.players[1].config.car,s.players[1].config.engineMods));
+   r.networkDistance=s.distance;r.networkOpponentProfile=drivingAudioProfile(vehicleProfile(s.players[1].config.car,s.players[1].config.engineMods,s.players[1].config.gearbox));
    this.garageCar=r.getCar();this.garageCar.visible=false;
    const getCar=r.getCar;try{r.getCar=()=>cars[0];this.hasScene=true;f.original.enter();}finally{r.getCar=getCar;}
    const discarded=r.aiCar;discarded.removeFromParent();this.disposeCloneExtras(discarded);
    r.aiCar=r.cloneCar(cars[1],2.85);trimOpponentInterior(r.aiCar);r.aiWheels=r.findWheels(r.aiCar);
-   const profile=r.profile;r.profile=vehicleProfile(s.players[1].config.car,s.players[1].config.engineMods);r.aiDrivenWheels=r.drivenWheels(r.aiWheels);r.profile=profile;
+   const profile=r.profile;r.profile=vehicleProfile(s.players[1].config.car,s.players[1].config.engineMods,s.players[1].config.gearbox);r.aiDrivenWheels=r.drivenWheels(r.aiWheels);r.profile=profile;
    this.active=true;this.follow=0;r.networkReplay=true;r.throttle=false;r.throttleValue=0;r.ui.auto.disabled=true;
    document.body.classList.add('spectating');$('spectator-hud').hidden=false;$('friend-panel').hidden=true;$('friend-network').hidden=false;
    this.previousBack=$('back-garage').textContent;$('back-garage').textContent='‹ LEAVE RACE';$('reset-race').hidden=true;$('reset-race').disabled=true;

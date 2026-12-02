@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=5">
   <meta name="theme-color" content="#091018"><meta name="description" content="Scrapline - mobile 3D garage study for a customizable Volkswagen-inspired drag racer">
   <title>Scrapline | Mobile Garage</title>
-  <link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./style.css?v=082">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./style.css?v=083">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -14,7 +14,7 @@
     <header class="top">
       <div class="brand"><span class="brand-icon">S<span class="brand-bar">/</span></span><span><b>SCRAPLINE</b><small>BUILT AFTER DARK</small></span></div>
       <button id="fullscreen-garage" class="fullscreen-toggle" type="button" aria-pressed="false">⛶ FULLSCREEN</button><button id="landscape-start" type="button" aria-label="Enter landscape full screen">LANDSCAPE ↔</button>
-      <div class="build-tag"><span class="live-dot"></span>PLAYABLE BUILD <span class="build-version">• ALPHA 0.82</span></div>
+      <div class="build-tag"><span class="live-dot"></span>PLAYABLE BUILD <span class="build-version">• ALPHA 0.83</span></div>
     </header>
     <div id="garage-ui"><div class="car-label"><span class="eyebrow">THE GARAGE / 001</span><h1 id="car-heading">GOLF <em>MK1</em></h1><p id="model-tag">Loading 3D model…</p><div id="vehicle-picker" class="vehicle-picker" role="group" aria-label="Choose your car"></div></div>
 
@@ -49,10 +49,10 @@
 <div class="custom-cell"><label for="mod-mirrors">MIRROR FINISH</label><select id="mod-mirrors" class="rim-style"></select></div>
 <div class="custom-cell height-control"><label for="mod-height">COILOVER HEIGHT <output id="mod-height-value">0 mm</output></label><input id="mod-height" type="range" min="-20" max="65" step="5" value="0"><small>Relative to imported ride height · cosmetic</small></div></div></section>
       <button id="airbrush-open" class="option-btn airbrush-launch" type="button">AIRBRUSH STUDIO <span>↗</span></button><p class="local-note">Upload artwork, wrap painted panels and save your livery.</p>
-      <div class="gearbox-upgrade"><span id="gearbox-status">5-SPEED MANUAL</span><button id="gearbox-upgrade">FIT AUTO CONVERSION</button><small>Prototype fitment · no currency charged</small></div>
+      <div class="gearbox-upgrade"><span id="gearbox-status">5-SPEED MANUAL</span><small id="gearbox-details"></small><div id="gearbox-options" aria-label="Gearbox conversions"></div><small>Simulated conversions · closer gears reduce RPM drop; more shifts may cost time.</small></div>
       <p class="audio-status" id="audio-status">Golf GTI recording · Mk1 generation unverified</p>
       <p class="audio-credit" id="audio-credit"></p>
-      <div class="editor-foot"><label for="model-file" class="upload"><span>＋</span> LOAD MY VOLKSWAGEN .GLB</label><button id="use-default-model" type="button">DETAILED GOLF</button><button id="restore-saved-model" type="button">RESTORE SAVED MODEL</button><input id="model-file" type="file" accept=".glb,model/gltf-binary" hidden><span class="local-note" id="model-note">Use your own uploaded Golf model</span></div>
+      <div class="editor-foot"><label class="upload" for="workshop-asset-upload">IMPORT WORKSHOP ASSETS</label><input id="workshop-asset-upload" type="file" multiple accept=".glb,.jpg,.jpeg,.png" hidden><small>Racer Bike/Car by <a href="https://sketchfab.com/3d-models/racer-bikecar-9a7eae7771f94572aa72ca153153f340" target="_blank" rel="noopener">Subhash5922j</a> · CC BY 4.0 · posed and texture-optimised</small><label for="model-file" class="upload"><span>＋</span> LOAD MY VOLKSWAGEN .GLB</label><button id="use-default-model" type="button">DETAILED GOLF</button><button id="restore-saved-model" type="button">RESTORE SAVED MODEL</button><input id="model-file" type="file" accept=".glb,model/gltf-binary" hidden><span class="local-note" id="model-note">Use your own uploaded Golf model</span></div>
     </section>
     </div>
     <div class="race-launch" id="race-launch"><div class="view-controls" aria-label="Camera angles"><button data-view="front">FRONT</button><button data-view="side">SIDE</button><button data-view="rear">REAR</button><button data-view="top">TOP</button></div><button id="studio-toggle" class="studio-toggle" aria-expanded="false" aria-controls="customization">CUSTOMIZE <span>＋</span></button><button id="race-start" class="primary-race-btn"><span>↗</span> RACE THE STRIP <span>→</span></button><button id="friend-open" class="friend-open" type="button">RACE A FRIEND</button><div class="race-distance-choice" role="group" aria-label="Race distance"><input type="hidden" id="race-distance-choice" value="402.336"><button id="distance-quarter" type="button" aria-pressed="true">¼ MILE · 402 m</button><button id="distance-long" type="button" aria-pressed="false">800 METRES</button></div><small>SOLO OR PRIVATE FRIEND RACE</small></div>
@@ -123,5 +123,5 @@
   <p class="asset-credit"><a id="asset-model-link" href="https://sketchfab.com/3d-models/volkswagen-golf-mk1-tuning-191d4905f1274cee8539a39a0a672fd9" target="_blank" rel="noopener">Golf Mk1 by Black Snow</a> · <a id="asset-license-link" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · optimized for Scrapline</p>
 </main>
   <script src="/vendor/colyseus.js?v=0.18.10"></script>
-  <script type="module" src="./app.js?v=082"></script>
+  <script type="module" src="./app.js?v=083"></script>
 </body></html>
