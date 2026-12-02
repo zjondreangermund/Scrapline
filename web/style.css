@@ -631,3 +631,15 @@ body.car-meet-open #community-chat.meet-chat-collapsed{width:auto;max-width:calc
 #community-chat.meet-chat-collapsed h3{display:none}#community-chat input{user-select:text;-webkit-user-select:text}
 body.car-meet-open #online-invite:not([hidden]){position:fixed;z-index:45;top:50%;left:50%;transform:translate(-50%,-50%);width:min(340px,90vw);background:#152b3df5;border:1px solid #edb66b;padding:16px;border-radius:10px;box-shadow:0 0 0 100vmax #0008}
 @media(orientation:landscape) and (max-height:540px){.meet-bottom{left:auto;right:max(10px,env(safe-area-inset-right));max-width:350px;width:48%}.meet-camera-hint{top:14%}body.car-meet-open #community-chat{left:max(10px,env(safe-area-inset-left));right:auto;bottom:max(10px,env(safe-area-inset-bottom));max-width:44%;max-height:76%}.meet-top #meet-status{max-width:45vw}}
+
+body.car-meet-open #meet-chat-toggle{position:relative;display:flex;align-items:center;gap:7px}
+.community-unread{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 4px;border-radius:12px;background:#d83c47;color:white;font-size:11px;font-weight:900;box-shadow:0 0 8px #d83c4755}
+.community-unread[hidden],.community-popover[hidden]{display:none!important}
+.community-unread.mention-unread{background:#ffbc62;color:#15212e;box-shadow:0 0 8px #ffbc6288}
+.community-popover{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 182px);width:min(300px,calc(100% - 20px));z-index:2;border:1px solid #6a879b;border-radius:10px;background:#102435f5;box-shadow:0 5px 24px #0007;animation:meetMessagePop .2s ease-out}
+body.car-meet-open #community-preview-open{width:100%;display:grid;gap:4px;text-align:left;background:transparent;border:0;padding:10px 12px;overflow:hidden}
+.community-popover strong{color:#efc483;font-size:11px}.community-popover span{font-size:13px;font-weight:500;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.community-popover.mention-preview{border-color:#ffbc62;background:#3b2e21f5}
+@keyframes meetMessagePop{from{opacity:0;transform:translateY(9px) scale(.95)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(orientation:landscape) and (max-height:540px){.community-popover{left:max(10px,env(safe-area-inset-left));right:auto;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 62px);width:min(300px,43%)}}
+@media(prefers-reduced-motion:reduce){.community-popover{animation:none}}
