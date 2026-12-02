@@ -1,5 +1,4 @@
-// Local single-player service ledger. Online racing does not read or trust
-// this device's saved wear, repair costs, or credits.
+// Device-local service ledger. Server race physics never trusts saved wear or credits.
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,Number.isFinite(n)?n:a));
 const MOTOR_IDS=['stock','vw-20t','vw-32vr6','honda-k20'];
 const key=mods=>MOTOR_IDS.includes(mods?.swap)?mods.swap:'stock';
@@ -11,7 +10,8 @@ export function serviceSetup(raw){
  for(const [id,parts] of Object.entries(raw?.motorParts||{}))if(MOTOR_IDS.includes(id)&&parts&&typeof parts==='object'){
   motorParts[id]={};for(const field of motorFields)motorParts[id][field]=clamp(parts[field]??100,25,100);
  }
- return {credits:Math.floor(clamp(raw?.credits??500,0,10000000)),motors,motorParts,clutch:clamp(raw?.clutch??100,40,100),gearbox:clamp(raw?.gearbox??100,40,100),tyres:clamp(raw?.tyres??100,40,100)};
+ const multiplayerReceipts=Array.isArray(raw?.multiplayerReceipts)?[...new Set(raw.multiplayerReceipts.filter(x=>typeof x==='string'&&/^[-a-f0-9]{36}:\d+$/.test(x)))].slice(-1000):[];
+ return {multiplayerReceipts,credits:Math.floor(clamp(raw?.credits??500,0,10000000)),motors,motorParts,clutch:clamp(raw?.clutch??100,40,100),gearbox:clamp(raw?.gearbox??100,40,100),tyres:clamp(raw?.tyres??100,40,100)};
 }
 function motorHealth(s,id,part){return part==='internals'?(s.motors[id]??100):(s.motorParts[id]?.[part]??100);}
 function overall(s,id){return Math.min(...['internals',...motorFields].map(part=>motorHealth(s,id,part)));}
