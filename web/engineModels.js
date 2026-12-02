@@ -1,5 +1,5 @@
 import {addEngineInternals,INTERNAL_COMPONENTS} from './engineInternals3D.js';
-import {buildEngineStand} from './workshopEquipment.js';
+import {buildEngineStand,buildTransferHoist} from './workshopEquipment.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -97,7 +97,7 @@ function mountBuild(car,state,mods,target=state.mount){
  state.active=next;state.key=key;
 }
 export function applyEngineModel(car,mods){
- const state=initBay(car);if(!state)return false;
+ const state=initBay(car);if(!state||state.transfer)return false;
  const next=engineSetup(mods,car.userData.vehicleId);state.pending=next;
  if(state.installed)mountBuild(car,state,next);
  else if(state.stand)mountBuild(car,state,next,state.stand.socket);
@@ -105,6 +105,7 @@ export function applyEngineModel(car,mods){
 }
 export function setEngineInstalled(car,installed,mods){
  const state=initBay(car);if(!state)return false;
+ if(state.transfer)finishEngineTransfer(car);
  if(mods!==undefined)state.pending=engineSetup(mods,car.userData.vehicleId);
  if(installed){setEngineCutaway(car,false);mountBuild(car,state,state.pending);state.installed=true;closeEngineStand(car);}
  else{park(state);state.installed=false;}
@@ -112,20 +113,25 @@ export function setEngineInstalled(car,installed,mods){
 }
 export function engineBayStatus(car){
  const state=states.get(car);
- return {supported:supportsEngineBay(car),installed:state?.installed??true,selected:state?.pending??null};
+ return {supported:supportsEngineBay(car),installed:state?.installed??true,transferring:!!state?.transfer,selected:state?.pending??null};
 }
 
-export function openEngineStand(car){
- const state=initBay(car);if(!state||state.installed)return null;
+function ensureStand(car,state){
  if(!state.stand){
   const stand=buildEngineStand(),scale=car.getWorldScale(new T.Vector3());
   const center=car.getWorldPosition(new T.Vector3());center.x-=2.7;center.y=0;center.z+=.75;
   stand.root.position.copy(car.worldToLocal(center));stand.root.scale.set(1/scale.x,1/scale.y,1/scale.z);car.add(stand.root);state.stand=stand;
  }
- mountBuild(car,state,state.pending,state.stand.socket);return state.stand.root;
+ return state.stand;
+}
+export function openEngineStand(car){
+ const state=initBay(car);if(!state||state.installed||state.transfer)return null;
+ ensureStand(car,state);mountBuild(car,state,state.pending,state.stand.socket);return state.stand.root;
 }
 export function closeEngineStand(car){
- const state=states.get(car);if(!state?.stand)return;
+ const state=states.get(car);if(!state)return;
+ if(state.transfer)finishEngineTransfer(car);
+ if(!state.stand)return;
  setEngineCutaway(car,false);if(!state.installed)park(state);
  destroyAssembly(state.stand.root);state.stand=null;
 }
@@ -156,4 +162,54 @@ export function inspectEnginePart(car,key){
  const pattern=INTERNAL_COMPONENTS[key];
  for(const o of motor.children){const shell=/^(EngineBlock|Sump|CylinderHead|ValveCover|CoverRib)/.test(o.name);o.visible=pattern?pattern.test(o.name):!(motor.userData.cutaway&&shell);}
  motor.userData.inspectedPart=pattern?key:null;return true;
+}
+
+const smooth=t=>t*t*(3-2*t);
+export const ENGINE_TRANSFER_SECONDS=4.2;
+export function transferWaypoint(from,to,height,t){
+ t=Math.max(0,Math.min(1,t));const p=from.clone();
+ if(t<.30){p.y=T.MathUtils.lerp(from.y,height,smooth(t/.30));}
+ else if(t<.72){p.lerp(to,smooth((t-.30)/.42));p.y=height;}
+ else{p.copy(to);p.y=T.MathUtils.lerp(height,to.y,smooth((t-.72)/.28));}
+ return p;
+}
+export function beginEngineTransfer(car,install,mods){
+ const state=initBay(car);if(!state||state.transfer||state.installed===!!install)return null;
+ if(mods!==undefined)state.pending=engineSetup(mods,car.userData.vehicleId);
+ const stand=ensureStand(car,state);
+ if(install){mountBuild(car,state,state.pending,stand.socket);animateEngineStand(car,0,0);setEngineCutaway(car,false);}
+ else animateInstalledEngine(car,0,0);
+ const source=install?stand.socket:state.mount,target=install?state.mount:stand.socket;
+ const from=source.getWorldPosition(new T.Vector3()),to=target.getWorldPosition(new T.Vector3());
+ const motor=state.active,bounds=new T.Box3().setFromObject(motor),motorHeight=bounds.max.y-from.y,lower=from.y-bounds.min.y,width=bounds.getSize(new T.Vector3()).x;
+ const bonnet=car.getObjectByName('Bonnet'),bonnetTop=bonnet?new T.Box3().setFromObject(bonnet).max.y:1.4;
+ const height=Math.max(from.y,to.y,Number.isFinite(bonnetTop)?bonnetTop:1.4)+Math.max(.35,lower+.20);
+ const carrier=new T.Group();carrier.name='EngineHoistCarrier';car.add(carrier);
+ const scale=car.getWorldScale(new T.Vector3());carrier.scale.set(1/scale.x,1/scale.y,1/scale.z);
+ carrier.position.copy(car.worldToLocal(from.clone()));carrier.add(motor);
+ const crane=buildTransferHoist();car.add(crane.root);
+ // World-metre equipment frame follows the car's transform without duplicating the motor.
+ const frameMatrix=new T.Matrix4().copy(car.matrixWorld).invert();frameMatrix.decompose(crane.root.position,crane.root.quaternion,crane.root.scale);
+ for(const o of stand.root.children)if(/^Hoist/.test(o.name))o.visible=false;
+ state.transfer={install:!!install,from,to,height,carrier,crane,target,motorHeight,width,elapsed:0};state.installed=false;
+ car.userData.engineRemoved=true;car.userData.engineTransfer=true;
+ crane.update(from,from.y+motorHeight,width);return stand.root;
+}
+export function stepEngineTransfer(car,dt){
+ const state=states.get(car),a=state?.transfer;if(!a)return null;
+ a.elapsed=Math.min(ENGINE_TRANSFER_SECONDS,a.elapsed+Math.max(0,Math.min(.1,Number.isFinite(dt)?dt:0)));
+ const progress=a.elapsed/ENGINE_TRANSFER_SECONDS,p=transferWaypoint(a.from,a.to,a.height,progress);
+ a.carrier.position.copy(car.worldToLocal(p.clone()));a.crane.update(p,p.y+a.motorHeight,a.width);
+ const stage=progress<.30?'Lifting':progress<.72?'Moving engine':'Lowering';
+ if(progress>=1){finishEngineTransfer(car);return {done:true,installed:state.installed,progress:1,stage:'Complete'};}
+ return {done:false,installed:false,progress,stage};
+}
+export function finishEngineTransfer(car){
+ const state=states.get(car),a=state?.transfer;if(!a)return false;
+ state.transfer=null;a.target.add(state.active);
+ a.carrier.removeFromParent();destroyAssembly(a.crane.root);
+ state.installed=a.install;car.userData.engineRemoved=!a.install;car.userData.engineTransfer=false;
+ if(a.install)closeEngineStand(car);
+ else if(state.stand)for(const o of state.stand.root.children)if(/^Hoist/.test(o.name))o.visible=true;
+ return true;
 }
