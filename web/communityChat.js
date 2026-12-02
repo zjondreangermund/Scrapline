@@ -9,7 +9,7 @@ export class CommunityChat{
  this.root.addEventListener('community-panel-toggle',e=>{if(e.detail===true)this.markRead();});
  for(const type of ['keydown','keyup','pointerdown','pointerup'])this.root.addEventListener(type,e=>e.stopPropagation());
  }
- setActive(active){if(!this.root)return;this.active=!!active;this.$('community-send').disabled=!this.active;this.$('community-input').disabled=!this.active;if(!active){this.$('community-suggestions').replaceChildren();}}}
+ setActive(active){if(!this.root)return;this.active=!!active;this.$('community-send').disabled=!this.active;this.$('community-input').disabled=!this.active;if(!active){this.$('community-suggestions').replaceChildren();}}
  markRead(){this.unread=this.mentionsUnread=0;this.updateBadge();this.hidePreview();}
  updateBadge(){const badge=this.$('community-unread'),button=this.$('meet-chat-toggle');if(!badge||!button)return;badge.hidden=!this.unread;badge.textContent=this.unread>99?'99+':String(this.unread);badge.classList.toggle('mention-unread',!!this.mentionsUnread);button.setAttribute('aria-label',this.unread?'Open chat, '+this.unread+' unread'+(this.mentionsUnread?', including mentions':''):(this.root.classList.contains('meet-chat-collapsed')?'Open community chat':'Close community chat'));}
  hidePreview(){clearTimeout(this.previewTimer);const el=this.$('community-popover');if(el)el.hidden=true;}
