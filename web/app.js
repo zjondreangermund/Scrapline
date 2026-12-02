@@ -200,7 +200,7 @@ function init() {
       if(workshopFrame&&!racing&&document.body.classList.contains('editor-open')&&!document.body.classList.contains('airbrush-open'))updateWorkshopCamera(w,h);
     });
     if(surfaceChanged){garageDirty=true;if(racing&&race.phase!=='replay'&&race.phase!=='complete')race.frameCamera(0,true);}
-    if(!racing&&(showroom?.active||friends?.online?.meet?.active)&&!garageDirty)return;
+    if(!racing&&friends?.online?.meet?.active){garageDirty=true;return;}if(!racing&&showroom?.active&&!garageDirty)return;
     if(!racing&&!garageDirty)return;
     const start=performance.now();
     renderer.render(scene,camera);garageDirty=false;
