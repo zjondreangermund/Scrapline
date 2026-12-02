@@ -51,7 +51,7 @@ export function beginLaunch(v, kind, traction=DEFAULT_TRACTION,reaction=0) {
   v.launchKind=kind;beginGripAttempt(v,traction,'launch');
   const effect=tyreFeedback(kind,v.power,1,traction);applyTyreFeedback(v,effect);
   v.spinLeft=kind==="spin"||kind==="late"?effect.spin:0;
-  v.spinLeft*=(1+.25*tuningAxis(v.setup,'tyres'))*(1-.18*Math.max(0,Math.min(1,(v.tyreHeat||0)/70)));
+  v.spinLeft*=(1+.22*tuningAxis(v.setup,'launchPreload'))*(1-.16*tuningAxis(v.setup,'aero'))*(1+.25*tuningAxis(v.setup,'tyres'))*(1-.18*Math.max(0,Math.min(1,(v.tyreHeat||0)/70)));
   v.launchBoost=kind==="perfect"?1.15:0;
   v.shiftPenalty=kind==="bog"?.5:kind==="late"?.26:0;
 }
@@ -103,7 +103,7 @@ export function advanceVehicle(v, dt, throttle, auto=false) {
   // Retain launch/urban-speed balance, but transition to a realistic
   // high-speed drag coefficient so later gears can reach their shift bands.
   const dragCoefficient=.00035+.00225*Math.exp(-Math.max(0,v.speed-25)/8);
-  const aero=v.dynoRollers?0:dragCoefficient*v.speed*v.speed;
+  const aero=v.dynoRollers?0:dragCoefficient*v.speed*v.speed*(1+.22*tuningAxis(v.setup,'aero'));
   const decel=(v.dynoRollers?(throttle>0?.018:3.2):(throttle>0?0.17:1.65))+(tuningAxis(v.setup,'tyres')*(tuningAxis(v.setup,'tyres')<0?-.15:-.07));
   v.speed=clamp(v.speed+(acceleration-aero-decel)*dt,0,t.maxSpeed/3.6);
   v.distance+=v.speed*dt;

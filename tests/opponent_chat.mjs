@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {setTimeout as delay} from 'node:timers/promises';
+import {JSDOM} from 'jsdom';
+import {Client} from '@colyseus/sdk';
+import {startServer} from '../server.mjs';
+import {OpponentChat} from '../web/opponentChat.js';
+import {CHAT_EMOJIS,chatText,quickEmojis} from '../web/opponentChatProtocol.js';
+assert.equal(chatText(' hi\n there '),'hi there');assert.equal(chatText('a'.repeat(121)),null);assert.equal(chatText({text:'x'}),null);assert.equal(chatText('🔥'),'🔥');assert.deepEqual(quickEmojis({}),['👍','😂','🔥','🏁']);assert.equal(quickEmojis({'🔧':10})[0],'🔧');
+const dom=new JSDOM(readFileSync('web/index.html','utf8')),doc=dom.window.document,store=new Map(),storage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};const sent=[];let released=0;
+const ui=new OpponentChat({doc,storage,send:text=>{sent.push(text);return true;},onOpen:()=>released++});ui.setRoom('123456','a',true);assert.equal(doc.getElementById('opponent-chat').hidden,false);assert.equal(doc.getElementById('opponent-chat-quick').children.length,4);assert.equal(doc.getElementById('opponent-chat-emojis').children.length,CHAT_EMOJIS.length);doc.getElementById('opponent-chat-toggle').click();assert.equal(ui.open,true);assert.equal(released,1);
+const wrench=[...doc.getElementById('opponent-chat-emojis').children].find(b=>b.textContent==='🔧');wrench.click();assert.equal(sent.at(-1),'🔧');assert.equal(doc.getElementById('opponent-chat-quick').children[0].textContent,'🔧');assert.ok(storage.getItem('scrapline-chat-emoji-use'));ui.toggle(false);
+ui.receive({id:'one',sender:'b',name:'Rival',text:'<img src=x onerror=alert(1)>'});assert.equal(ui.unread,1);assert.equal(doc.querySelector('#opponent-chat-messages img'),null);assert.ok(doc.getElementById('opponent-chat-toast').textContent.includes('<img'));ui.receive({id:'one',sender:'b',name:'Rival',text:'duplicate'});assert.equal(ui.entries.length,1);ui.toggle(true);assert.equal(ui.unread,0);
+let reachedWindow=false;dom.window.addEventListener('keydown',()=>reachedWindow=true);doc.getElementById('opponent-chat-input').dispatchEvent(new dom.window.KeyboardEvent('keydown',{key:' ',bubbles:true}));assert.equal(reachedWindow,false,'typing reached race hotkeys');ui.setRoom('123456','a',false);ui.cooldownUntil=0;assert.equal(ui.post('👍'),false);ui.setRoom('654321','a',true);assert.equal(ui.entries.length,0);ui.close();assert.equal(doc.getElementById('opponent-chat').hidden,true);dom.window.close();
+console.log('OPPONENT_CHAT_UI_OK bottom dock, 16 emoji picker, four learned shortcuts, unread/history dedup, escaped text, typing isolation, reconnect/leave cleanup');
+const server=await startServer({listenPort:0,signals:false}),endpoint='http://localhost:'+server.port,rooms=[];const wait=async(fn,label)=>{for(let i=0;i<300;i++){if(fn())return;await delay(10);}throw Error(label);};
+async function open(name,code){const client=new Client(endpoint),room=code?await client.joinById(code,{code,car:'golf-mk1',name}):await client.create('friend',{car:'golf-mk1',name});rooms.push(room);room.messages=[];room.onMessage('chat',m=>room.messages.push(m));room.onMessage('chatHistory',m=>room.history=m);room.onMessage('snapshot',s=>room.snap=s);room.onMessage('event',()=>{});room.onMessage('pong',()=>{});room.send('sync');await wait(()=>room.snap,'snapshot');return room;}
+try{
+ const a=await open('Host'),b=await open('Rival',a.roomId),other=await open('Other room');await wait(()=>a.snap.players.length===2,'paired room');a.send('chat',{text:'🔥'});await wait(()=>b.messages.length===1&&a.messages.length===1,'emoji relay');assert.equal(b.messages[0].sender,a.sessionId);assert.equal(b.messages[0].name,'Host');assert.equal(b.messages[0].text,'🔥');assert.equal(other.messages.length,0);
+ b.send('chatSync');await wait(()=>b.history,'room history');assert.deepEqual(b.history,a.messages);
+ // Malformed/spoofed and oversized messages never relay. Chat floods are bounded.
+ await delay(1050);a.send('chat',{text:'spoof',sender:b.sessionId});a.send('chat',{text:'x'.repeat(121)});a.send('chat',{text:'valid'});await wait(()=>b.messages.some(m=>m.text==='valid'),'valid message');assert.ok(!b.messages.some(m=>m.text==='spoof'||m.text.length>120));const before=b.messages.length;await delay(1050);for(let i=0;i<10;i++)a.send('chat',{text:'burst '+i});await delay(180);assert.ok(b.messages.length-before<=3);assert.ok(b.messages.length-before>0);assert.equal(other.messages.length,0);
+ // Messages are separate from racing input/state and remain available on sync.
+ a.send('ready');b.send('ready');await wait(()=>a.snap.phase==='countdown','countdown');b.send('chat',{text:'Good luck!'});await wait(()=>a.messages.some(m=>m.text==='Good luck!'),'chat during staging');assert.equal(a.snap.players[0].vehicle.distance,0);b.history=null;b.send('chatSync');await wait(()=>b.history,'history after sync');assert.ok(b.history.some(m=>m.text==='Good luck!'));
+ console.log('OPPONENT_CHAT_NETWORK_OK real two-client text/emoji relay, authoritative sender, private rooms, bounded rate, history and independent race inputs');
+}finally{for(const room of rooms)try{await room.leave();}catch{}await server.gameServer.gracefullyShutdown(false);}

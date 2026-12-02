@@ -14,7 +14,7 @@
     <header class="top">
       <div class="brand"><span class="brand-icon">S<span class="brand-bar">/</span></span><span><b>SCRAPLINE</b><small>BUILT AFTER DARK</small></span></div>
       <button id="fullscreen-garage" class="fullscreen-toggle" type="button" aria-pressed="false">⛶ FULLSCREEN</button><button id="landscape-start" type="button" aria-label="Enter landscape full screen">LANDSCAPE ↔</button>
-      <div class="build-tag"><span class="live-dot"></span>PLAYABLE BUILD <span class="build-version">• ALPHA 0.91</span></div>
+      <div class="build-tag"><span class="live-dot"></span>PLAYABLE BUILD <span class="build-version">• ALPHA 0.92</span></div>
     </header>
     <div id="garage-ui"><div class="car-label"><span class="eyebrow">THE GARAGE / 001</span><h1 id="car-heading">GOLF <em>MK1</em></h1><p id="model-tag">Loading 3D model…</p><div id="vehicle-picker" class="vehicle-picker" role="group" aria-label="Choose your car"></div></div>
 
@@ -124,4 +124,15 @@
 </main>
   <script src="/vendor/colyseus.js?v=0.18.10"></script>
   <script type="module" src="./app.js?v=087"></script>
+
+  <aside id="opponent-chat" hidden aria-label="Opponent chat">
+    <p id="opponent-chat-toast" role="status" hidden></p>
+    <section id="opponent-chat-panel" hidden aria-label="Chat with opponent">
+      <header><b>OPPONENT CHAT</b><button id="opponent-chat-close" type="button" aria-label="Close chat">×</button></header>
+      <ol id="opponent-chat-messages" aria-live="polite" aria-label="Race messages"></ol>
+      <div id="opponent-chat-emojis" aria-label="Send an emoji"></div>
+      <form id="opponent-chat-form"><input id="opponent-chat-input" type="text" maxlength="120" autocomplete="off" placeholder="Message opponent…" aria-label="Message opponent"><button id="opponent-chat-send" type="submit">SEND</button></form>
+    </section>
+    <div class="opponent-chat-dock"><button id="opponent-chat-toggle" type="button" aria-label="Open opponent chat" aria-expanded="false">💬<span id="opponent-chat-unread" hidden></span></button><div id="opponent-chat-quick" aria-label="Quick emojis"></div></div>
+  </aside>
 </body></html>
