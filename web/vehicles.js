@@ -100,7 +100,7 @@ for(const [id,voiceId] of Object.entries(FLEET_SOUND_IDS)){
 for(const [id,p] of Object.entries(VEHICLES))if(p.traction)p.traction.differential=p.traction.drivenAxle==='all'?'locked':LSD_CARS.has(id)?'lsd':'open';
 Object.assign(VEHICLES['audi-r8-gt-2011'].audio,{recordedBank:R8_RECORDED_BANK,recordedProcessor:'scrapline-r8-recorded',steady:null,layers:R8_RECORDED_BANK.filter((_,i)=>[0,3,4,6].includes(i)),url:R8_RECORDED_BANK[0].url,baseRpm:850,cylinders:10,creditVehicle:'audi-r8-gt-2011',label:'Audi R8 recording · Jonas Jocys · CC BY 4.0 (exact trim unverified)'});
 const swapProfiles=new Map();
-export function vehicleProfile(id='golf-mk1',mods){
+function baseVehicleProfile(id='golf-mk1',mods){
  const base=VEHICLES[id]||VEHICLES.generic,swap=engineSwap(id,mods);if(!swap)return base;
  const key=id+'/'+mods.swap;if(swapProfiles.has(key))return swapProfiles.get(key);
  const donor=VEHICLES[swap.donor],baseTune=tuneVehicle(base.drivetrain),limit=donor.drivetrain.limiter,ratio=limit/baseTune.limiter;
@@ -110,10 +110,36 @@ export function vehicleProfile(id='golf-mk1',mods){
   audio:{...donor.audio,label:swap.name+' swap · '+donor.audio.label},speedometer:{maxKmh:Math.ceil(baseTune.maxSpeed*ratio/20)*20+20}};
  swapProfiles.set(key,profile);return profile;
 }
+// Simulated transmission fitments. Gear tops are road speeds at rpmAtTop;
+// the engine, fuel/ignition map and peak power remain unchanged.
+export const GEARBOX_OPTIONS=Object.freeze({
+ factory:{label:'Factory gearbox'},
+ 'manual-5':{label:'5-speed manual',count:5,type:'manual',shift:.12},
+ 'manual-6':{label:'6-speed manual',count:6,type:'manual',shift:.12},
+ 'sequential-6':{label:'6-speed sequential',count:6,type:'manual',shift:.075},
+ 'sequential-7':{label:'7-speed sequential',count:7,type:'manual',shift:.075},
+ 'dsg-6':{label:'6-speed dual clutch',count:6,type:'dsg',shift:.065},
+ 'dsg-7':{label:'7-speed dual clutch',count:7,type:'dsg',shift:.065},
+ 'automatic-8':{label:'8-speed automatic',count:8,type:'automatic',shift:.09},
+ 'automatic-conversion':{label:'Legacy automatic conversion',type:'automatic'}
+});
+export function gearboxSelection(value){return typeof value==='string'&&Object.hasOwn(GEARBOX_OPTIONS,value)?value:'factory';}
+export function vehicleProfile(id='golf-mk1',mods,gearbox='factory'){
+ const base=baseVehicleProfile(id,mods),key=gearboxSelection(gearbox);
+ if(key==='factory'||key==='automatic-conversion')return base;
+ const choice=GEARBOX_OPTIONS[key],t=tuneVehicle(base.drivetrain),stock=t.gears.length-1;
+ // Preserve the stock speed ceiling. Extra ratios close the gaps, rather than
+ // providing free horsepower or a fictitious increase in top speed.
+ const first=t.gears[1],last=t.gears.at(-1);
+ const gears=choice.count===stock?t.gears.slice():[0,...Array.from({length:choice.count},(_,i)=>first*Math.pow(last/first,i/(choice.count-1)))];
+ return {...base,factoryGearbox:choice.type,gearboxLabel:choice.label.toUpperCase(),equippedGearbox:key,drivetrain:{...t,gears,shiftSeconds:choice.shift}};
+}
 export function canAutoShift(profile,equippedGearbox){
-  return ['dsg','automatic'].includes(profile.factoryGearbox)||equippedGearbox==='automatic-conversion';
+ const key=gearboxSelection(equippedGearbox??profile.equippedGearbox);
+ if(key!=='factory')return ['dsg','automatic'].includes(GEARBOX_OPTIONS[key].type);
+ return ['dsg','automatic'].includes(profile.factoryGearbox);
 }
 export function readGearbox(profile,storage){
-  try{return storage.getItem('scrapline-gearbox-'+profile.id)==='automatic-conversion'?'automatic-conversion':profile.factoryGearbox;}
-  catch{return profile.factoryGearbox;}
+ try{const selected=gearboxSelection(storage.getItem('scrapline-gearbox-'+profile.id));return selected==='factory'?(profile.equippedGearbox||profile.factoryGearbox):selected;}
+ catch{return profile.equippedGearbox||profile.factoryGearbox;}
 }
