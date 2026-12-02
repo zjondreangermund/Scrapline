@@ -21,7 +21,8 @@ export const ENGINE_PARTS=Object.freeze({
 export const ENGINE_SWAPS=Object.freeze({
  'vw-20t':{name:'2.0 turbo inline-four',donor:'golf-gti-mk5',power:1.28,cars:['golf-mk1'],layout:'turbo-four'},
  'vw-32vr6':{name:'3.2 VR6',donor:'golf-r32-mk4',power:1.40,cars:['golf-mk1'],layout:'vr6'},
- 'honda-k20':{name:'Honda K20 2.0',donor:'honda-dc5',power:1.18,cars:['golf-mk1'],layout:'k20'}
+ 'honda-k20':{name:'Honda K20 2.0',donor:'honda-dc5',power:1.18,cars:['golf-mk1'],layout:'k20'},
+ 'toyota-2jz':{name:'Toyota 2JZ-GTE 3.0',donor:'supra-mk4',power:1.55,cars:['golf-mk1'],layout:'turbo-six'}
 });
 export function engineSwap(carId,raw){const key=raw?.swap,swap=typeof key==='string'&&Object.hasOwn(ENGINE_SWAPS,key)?ENGINE_SWAPS[key]:null;return swap?.cars?.includes(carId)?swap:null;}
 export function engineSetup(raw,carId){
