@@ -62,12 +62,12 @@ export function bindWorkshopTouch({canvas,getCar,getCamera,getBonnet,isOpen,enab
 // Only recognized upgrade components are accented; no whole-car glow.
 // Cache originals and restore when leaving the workshop.
 export function createEngineHighlights(){
- let current=null,records=[];
- function clear(){for(const {mesh,original,highlight} of records){if(mesh.material===highlight)mesh.material=original;highlight.dispose();}records=[];current=null;}
+ let current=null,selected=null,records=[];
+ function clear(){for(const {mesh,original,highlight} of records){if(mesh.material===highlight)mesh.material=original;highlight.dispose();}records=[];current=null;selected=null;}
  function update(motor){
-  if(motor===current)return false;clear();current=motor;if(!motor||motor.userData.layout==='authored-stock')return true;
-  motor.traverse(mesh=>{if(!mesh.isMesh||!classifyEnginePart(mesh,motor)||Array.isArray(mesh.material)||!mesh.material?.emissive)return;
-   const original=mesh.material,highlight=original.clone();highlight.emissive.set('#d1ac64');highlight.emissiveIntensity=.12;mesh.material=highlight;records.push({mesh,original,highlight});
+  const key=motor?.userData.inspectedPart||null;if(motor===current&&key===selected)return false;clear();current=motor;selected=key;if(!motor||motor.userData.layout==='authored-stock')return true;
+  motor.traverse(mesh=>{if(!mesh.isMesh||Array.isArray(mesh.material)||!mesh.material?.emissive)return;const part=classifyEnginePart(mesh,motor);if(!part)return;
+   const original=mesh.material,highlight=original.clone();highlight.emissive.set('#d1ac64');highlight.emissiveIntensity=selected?(part.key===selected?0.65:0.035):.12;mesh.material=highlight;records.push({mesh,original,highlight});
   });return true;
  }
  return {update,clear};
