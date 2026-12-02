@@ -1,3 +1,5 @@
+import {engineBlown,engineFailureMessage} from './engineFailure.js';
+import {EngineFailureFx} from './engineFailureFx.js';
 import * as T from 'three';
 import {openEngineStand,closeEngineStand,animateEngineStand,animateInstalledEngine,setEngineCutaway,engineStandMotor,engineBayStatus,beginEngineTransfer,stepEngineTransfer,finishEngineTransfer,inspectEnginePart,stepEngineExplosion} from './engineModels.js';
 import {buildDyno} from './workshopEquipment.js';
@@ -30,7 +32,7 @@ export function drawDynoGraph(svg,current,previous){
 }
 export function createGarageLab({doc,scene,getCar,getBuild,getRace,canWork,getService,setService,onDirty,focus,notice,onTransfer=()=>{}}){
  const $=id=>doc.getElementById(id);let mode=null,stand=null,dyno=null,test=null,viewCar=null,dynoPedal=0;
- const history=new Map();
+ const history=new Map(),failureFx=new EngineFailureFx(scene);
  const profile=()=>{const car=getCar(),build=getBuild();return vehicleProfile(car.userData.vehicleId||'golf-mk1',build.mods,car.userData.gearbox);};
  function sync(){
   const car=getCar(),bay=engineBayStatus(car),s=serviceSetup(getService()),build=getBuild(),busy=bay.transferring;
@@ -43,22 +45,24 @@ export function createGarageLab({doc,scene,getCar,getBuild,getRace,canWork,getSe
   $('dyno-drive-controls').hidden=mode!=='dyno';doc.body.classList.toggle('dyno-driving',mode==='dyno');
   $('dyno-pedal').disabled=mode!=='dyno';$('dyno-shift').disabled=!test||mode!=='dyno'||test.vehicle.gear>=test.vehicle.tune.gears.length-1;
   $('workshop-lab-label').textContent=mode==='transfer'?'ENGINE HOIST · TRANSFER IN PROGRESS':mode==='stand'?'ENGINE STAND · TEST BENCH':mode==='installed'?'INSTALLED ENGINE · IGNITION TEST':'CHASSIS DYNO · REFERENCE SIMULATION';
-  $('workshop-service-credits').textContent=s.credits.toLocaleString()+' service credits';
+  const failure=$('engine-failure-status'),condition=serviceCondition(s,build.mods,car?.userData.vehicleId);if(failure){failure.hidden=!engineBlown(condition);failure.textContent=failure.hidden?'':engineFailureMessage(condition);}
+  $('workshop-service-credits').textContent=s.credits.toLocaleString()+' service credits'+(s.repairDebt?' · '+s.repairDebt.toLocaleString()+' CR rebuild balance owed':'');
   for(const [id,p] of Object.entries(SERVICE_PARTS)){
    const health=partHealth(s,build.mods,id),cost=serviceCost(s,build.mods,id),button=$('service-'+id);
-   button.textContent=p.label+' · '+Math.round(health)+'% · '+cost+' cr';
-   button.disabled=!car||!!test||busy||cost===0||cost>s.credits;
+   const recovery=id==='engine'&&health<=0&&cost>s.credits;button.textContent=p.label+' · '+Math.round(health)+'% · '+cost+' cr'+(recovery?' · PAY REMAINDER FROM RACE EARNINGS':'');
+   button.disabled=!car||!!test||busy||cost===0||(cost>s.credits&&!recovery);
   }
  }
  function stopTest(){
   if(!test)return;
-  const old=test;test=null;dynoPedal=0;$('dyno-pedal').classList.remove('pressed');getRace()?.audio.stop();$('workshop-rev').value='0';
+  failureFx.clear();const old=test;test=null;dynoPedal=0;$('dyno-pedal').classList.remove('pressed');getRace()?.audio.stop();$('workshop-rev').value='0';
   if(old.car===getCar())setService(recordService(getService(),old.mods,old.vehicle));
   if(old.mode==='stand')animateEngineStand(old.car,0,0);else if(old.mode==='installed')animateInstalledEngine(old.car,0,0);
   if(dyno){for(const [i,w] of dyno.wheels.entries())w.quaternion.copy(dyno.wheelRest[i]);dyno.car.position.copy(dyno.loadedPosition);dyno.car.quaternion.copy(dyno.restQuaternion);dyno.updateTieDowns();}
-  $('workshop-live').textContent='Engine stopped · condition saved';onDirty();sync();
+  $('workshop-live').textContent=engineBlown(old.vehicle)?engineFailureMessage(old.vehicle):'Engine stopped · condition saved';onDirty();sync();
  }
  function close(resetCamera=true){
+  failureFx.clear();
   stopTest();
   if(viewCar){const transferring=engineBayStatus(viewCar).transferring;if(transferring)finishEngineTransfer(viewCar);closeEngineStand(viewCar);if(transferring)onTransfer();}
   if(dyno){dyno.car.position.copy(dyno.restPosition);disposeEquipment(dyno.root);dyno=null;}
@@ -95,7 +99,8 @@ export function createGarageLab({doc,scene,getCar,getBuild,getRace,canWork,getSe
  function start(){
   if(!mode||mode==='transfer'||test||!permitted()||viewCar!==getCar())return;
   const car=getCar(),build=getBuild(),p=profile(),condition=serviceCondition(getService(),build.mods,car.userData.vehicleId);
-  const vehicle=newVehicle(enginePower(p,build.mods),p.drivetrain,build.tuning);Object.assign(vehicle,condition);
+  if(engineBlown(condition)){notice(engineFailureMessage(condition));$('workshop-live').textContent=engineFailureMessage(condition);return;}
+  failureFx.clear();const vehicle=newVehicle(enginePower(p,build.mods),p.drivetrain,build.tuning);Object.assign(vehicle,condition);
   if(mode==='stand')setEngineCutaway(car,false);
   const audio=getRace()?.audio;if(!audio)return;
   audio.setProfile(drivingAudioProfile(p));audio.unlock();audio.startEngine?.(vehicle.tune.idle);
@@ -130,8 +135,10 @@ export function createGarageLab({doc,scene,getCar,getBuild,getRace,canWork,getSe
    if(dyno&&Math.floor(test.elapsed*8)!==test.displayFrame){test.displayFrame=Math.floor(test.elapsed*8);dyno.display({rpm:v.rpm,gear:v.gear,speed,heat:v.engineHeat,hp:p.hp,torque:p.torque,label:p.phase,samples:p.samples,maxRpm:v.tune.limiter,maxKw:test.session.peak?.kw||1});}
    if(dyno){const motion=dynoMotion(test.motion,p,dt,v.power,test.turbo);dyno.car.position.copy(dyno.loadedPosition).addScaledVector(dyno.forward,motion.offset);dyno.car.quaternion.copy(dyno.restQuaternion).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),motion.pitch));dyno.updateTieDowns();dyno.blades.rotation.z-=dt*15;for(const r of dyno.rollers)r.rotateY(speed*dt/0.1);for(const w of dyno.wheels)spinWheel(w,speed*dt);}
   }
-  getRace().audio.tick(v.rpm,throttle,true,test.mode==='dyno'?0:speed);
+  const justFailed=failureFx.tick(dt,test.car,v,getRace().audio,test.mode==='stand'?engineStandMotor(test.car):null,notice);if(justFailed){setService(recordService(getService(),test.mods,v));sync();}
+  getRace().audio.tick(v.rpm,throttle,!engineBlown(v),test.mode==='dyno'?0:speed);
   $('workshop-live').textContent=(test.mode==='dyno'?test.frame.phase+' · G'+v.gear+' · '+Math.round(speed*3.6)+' km/h · ':'')+Math.round(v.rpm)+' RPM · '+Math.round(v.engineHeat)+'°C · '+Math.round(v.engineHealth)+'% condition'+(v.engineHeat>108?' · OVERHEATING':v.engineHealth<60?' · ENGINE DAMAGE':'');
+  if(engineBlown(v))$('workshop-live').textContent=engineFailureMessage(v);
   if(test.mode==='dyno'&&test.frame?.completed){showResult(test.frame.completed,test.car);}
   onDirty();return true;
  }
@@ -143,6 +150,6 @@ export function createGarageLab({doc,scene,getCar,getBuild,getRace,canWork,getSe
  $('engine-stand-view').onclick=showStand;$('dyno-view').onclick=showDyno;$('installed-engine-test').onclick=showInstalled;$('engine-cutaway').onclick=()=>{if(!permitted()||mode!=='stand')return;stopTest();const motor=engineStandMotor(getCar());if(setEngineCutaway(getCar(),!motor?.userData.cutaway)){sync();onDirty();}};
  $('engine-isolate').onchange=()=>{if(mode!=='stand'||!permitted())return;stopTest();inspectEnginePart(getCar(),$('engine-isolate').value);sync();onDirty();};
  $('workshop-lab-close').onclick=()=>close();$('workshop-test-start').onclick=start;$('workshop-test-stop').onclick=stopTest;
- for(const id of Object.keys(SERVICE_PARTS))$('service-'+id).onclick=()=>{if(!permitted()||test||engineBayStatus(getCar()).transferring)return;const next=repairService(getService(),getBuild().mods,id);if(next){setService(next);notice('Service completed.');sync();}};
+ for(const id of Object.keys(SERVICE_PARTS))$('service-'+id).onclick=()=>{if(!permitted()||test||engineBayStatus(getCar()).transferring)return;const next=repairService(getService(),getBuild().mods,id);if(next){setService(next);notice(next.repairDebt?'Engine serviced · '+next.repairDebt+' CR will be repaid from future race earnings.':'Service completed.');sync();}};
  return {sync,transfer,showStand,showDyno,showInstalled,stopTest,close,tick,get focusObject(){return mode==='stand'?stand:mode==='transfer'?viewCar:mode==='dyno'||mode==='installed'?viewCar:null;},get mode(){return mode;}};
 }

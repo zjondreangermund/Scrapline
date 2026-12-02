@@ -1,3 +1,4 @@
+import {engineBlown} from './engineFailure.js';
 import {newVehicle,advanceVehicle,beginLaunch,shift,engineRpm,QUARTER_MILE} from './racePhysics.js';
 import {enginePower} from './engineUpgrades.js';
 import {engineConditionFactor} from './engineCondition.js';
@@ -91,7 +92,7 @@ export function manualDynoStep(session,dt,pedal){
  if(session.resetNext&&throttle>.85){session.bins.clear();session.peak=null;session.peakTorque=null;session.resetNext=false;}
  advanceVehicle(v,h,throttle,false);
  // The unloaded final few RPM on a roller are limited by ignition, not the road.
- const atCut=throttle>.85&&!shifting&&v.rpm>=t.limiter-100;
+ const atCut=!engineBlown(v)&&throttle>.85&&!shifting&&v.rpm>=t.limiter-100;
  if(atCut){v.rpm=t.limiter;v.speed=Math.max(v.speed,t.gears[v.gear]*(t.limiter-t.idle)/(t.rpmAtTop-t.idle)/3.6);}
  const watts=Math.max(0,(v.speed-old)/h)*old*DYNO_REFERENCE_MASS,kw=watts/1000,hp=watts/745.699872,torque=watts/(Math.max(v.rpm,1)*Math.PI/30);
  if(session.gear!==v.gear){session.gear=v.gear;session.bins.clear();session.peak=null;session.peakTorque=null;}

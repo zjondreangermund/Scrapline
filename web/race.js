@@ -1,3 +1,5 @@
+import {engineBlown,engineFailureMessage} from './engineFailure.js';
+import {EngineFailureFx} from './engineFailureFx.js';
 import {isRacerResource} from './racerResources.js';
 import {advanceWarmup,warmupShift} from './staging.js';
 import {tuningSetup,tuningKey} from './raceTuning.js';
@@ -52,6 +54,7 @@ export class DragRace {
     this.cameraYaw=.14;
     this.cameraPitch=0;
     this.contacts=new Map();
+    this.engineFailureFX=[new EngineFailureFx(scene),new EngineFailureFx(scene)];
     this.smoke=[];
     this.clock=new RaceClock();
     this.best=this.getBest();
@@ -252,8 +255,8 @@ export class DragRace {
     this.rivalAudio?.stop();this.rivalAudio?.clearEngine();this.rivalAudio?.ownerChannel?.close();this.rivalAudio=null;
     if(profile?.synthesis&&this.audio?.ctx){this.rivalAudio=new RivalAudio(this.audio,profile);this.rivalAudio.prepare();}
   }
-  setAudioActive(active){if(!active)this.rivalAudio?.stop();this.audio.setPageActive(active);if(this.rivalAudio)this.rivalAudio.pageActive=active;}
-  presentRivalAudio(){const a=this.aiVehicle;if(!a||!this.rivalAudio)return;this.rivalAudio.muted=this.audio.muted;this.rivalAudio.pageActive=this.audio.pageActive;this.rivalAudio.tick(a.rpm,this.aiFinishTime||this.phase==='warmup'?0:a.started?1:this.aiStageThrottle??.55,!this.networkPaused&&(this.phase==='warmup'||this.phase==='countdown'||this.phase==='running')&&(!this.aiFinishTime||a.speed>0),a.speed,a.distance-this.playerVehicle.distance);}
+  setAudioActive(active){if(!active){this.rivalAudio?.stop();this.engineFailureFX?.forEach(fx=>fx.stopSound());}this.audio.setPageActive(active);if(this.rivalAudio)this.rivalAudio.pageActive=active;}
+  presentRivalAudio(){const a=this.aiVehicle;if(!a||!this.rivalAudio)return;this.rivalAudio.muted=this.audio.muted;this.rivalAudio.pageActive=this.audio.pageActive;this.rivalAudio.tick(a.rpm,this.aiFinishTime||this.phase==='warmup'?0:a.started?1:this.aiStageThrottle??.55,!engineBlown(a)&&!this.networkPaused&&(this.phase==='warmup'||this.phase==='countdown'||this.phase==='running')&&(!this.aiFinishTime||a.speed>0),a.speed,a.distance-this.playerVehicle.distance);}
   pinchDistance() {
     const p=[...this.contacts.values()];
     return p.length===2?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):0;
@@ -271,6 +274,7 @@ export class DragRace {
     const source=this.getCar();
     if(!source){this.notice("Choose a car first.");return;}
     if(source.userData.engineRemoved){this.notice("Install the engine before racing.");return;}
+    const savedCondition=this.getCondition?.(source,source.userData.engineMods);if(!this.networkDistance&&engineBlown(savedCondition)){this.notice(engineFailureMessage(savedCondition));return;}
     this.recordWorkshopCondition(false);this.beforeEnter();
     this.selectDistance(this.networkDistance??document.getElementById('race-distance-choice')?.value);
     this.gearbox=source.userData.gearbox??readGearbox(vehicleProfile(source.userData.vehicleId||'golf-mk1'),localStorage);this.profile=vehicleProfile(source.userData.vehicleId||'golf-mk1',source.userData.engineMods,this.gearbox);this.engineMods=engineSetup(source.userData.engineMods);this.tuning=tuningSetup(source.userData.tuning);
@@ -285,6 +289,7 @@ export class DragRace {
     this.audio.beginStaging();this.audio.setProfile(audioProfile);this.audio.unlock();this.audio.startEngine?.(this.profile.drivetrain?.idle||1100);
     this.prepareRivalAudio(this.networkOpponentProfile||audioProfile);
     this.ui.cameraLock.textContent="LOCK CAMERA";this.ui.cameraLock.setAttribute?.("aria-pressed","false");
+    this.engineFailureFX?.forEach(fx=>fx.clear());
     this.clock.reset();this.queuedShiftUntil=0;this.greenShownAt=null;this.cameraLocked=false;this.contacts.clear();
     document.body.classList.remove("camera-locked","driving");
     this.clearReplayPresentation();
@@ -380,6 +385,7 @@ export class DragRace {
     this.conditionRecorded=true;this.onCondition(this.conditionSource,this.conditionBuild,this.playerVehicle,{completed:completed&&!!this.finishTime,driven:!!this.playerVehicle.started});
   }
   exit(){
+    this.engineFailureFX?.forEach(fx=>fx.clear());
     this.recordWorkshopCondition(this.phase==='complete');
     this.clearReplayPresentation();
     this.skidMarks?.clear();this.gripRun=0;
@@ -414,12 +420,13 @@ export class DragRace {
     this.launchMessageUntil=this.elapsed+1.25;
   }
   readyToRace(){
+    if(engineBlown(this.playerVehicle)){this.notice(engineFailureMessage(this.playerVehicle));return;}
     if(this.networkWarmupReady?.())return;
     if(this.phase!=='warmup')return;
     this.skidMarks?.breakPaths();
     this.audio.stopBurnout?.();const heat=this.playerVehicle.tyreHeat||0;
     const gripSeed=this.playerVehicle.gripSeed,gripAttempt=this.playerVehicle.gripAttempt;
-    const condition={engineHealth:this.playerVehicle.engineHealth,engineHeat:this.playerVehicle.engineHeat,engineLimiterSeconds:this.playerVehicle.engineLimiterSeconds,enginePeakHeat:this.playerVehicle.enginePeakHeat,engineAbuseTime:this.playerVehicle.engineAbuseTime,serviceCooling:this.playerVehicle.serviceCooling,serviceTurbocharged:this.playerVehicle.serviceTurbocharged,serviceClutch:this.playerVehicle.serviceClutch,serviceGearbox:this.playerVehicle.serviceGearbox,serviceTyres:this.playerVehicle.serviceTyres};this.playerVehicle=newVehicle(enginePower(this.profile,this.engineMods),this.profile.drivetrain,this.tuning,this.raceDistance);Object.assign(this.playerVehicle,{...condition,tyreHeat:heat,gripSeed,gripAttempt});
+    const condition={engineBlown:this.playerVehicle.engineBlown,engineFailure:this.playerVehicle.engineFailure,engineHealth:this.playerVehicle.engineHealth,engineHeat:this.playerVehicle.engineHeat,engineLimiterSeconds:this.playerVehicle.engineLimiterSeconds,enginePeakHeat:this.playerVehicle.enginePeakHeat,engineAbuseTime:this.playerVehicle.engineAbuseTime,serviceCooling:this.playerVehicle.serviceCooling,serviceTurbocharged:this.playerVehicle.serviceTurbocharged,serviceClutch:this.playerVehicle.serviceClutch,serviceGearbox:this.playerVehicle.serviceGearbox,serviceTyres:this.playerVehicle.serviceTyres};this.playerVehicle=newVehicle(enginePower(this.profile,this.engineMods),this.profile.drivetrain,this.tuning,this.raceDistance);Object.assign(this.playerVehicle,{...condition,tyreHeat:heat,gripSeed,gripAttempt});
     this.throttle=false;this.throttleValue=0;this.warmingBurnout=false;this.greenShownAt=null;this.ui.throttle.classList.remove('pressed');this.phase='countdown';this.countdown=3.2;this.elapsed=0;this.clock.reset();
   }
   showSignal(message,type) {
@@ -555,7 +562,8 @@ export class DragRace {
 
       }
     }
-    const pDone=this.finishTime&&p.speed===0,aDone=this.aiFinishTime&&a.speed===0;
+    const pDone=(this.finishTime||engineBlown(p))&&p.speed===0,aDone=(this.aiFinishTime||engineBlown(a))&&a.speed===0;
+    if(this.elapsed>(this.raceDistance===LONG_RACE?90:60)){this.finish();return;}
     if(pDone&&aDone||pDone&&!this.aiFinishTime&&this.elapsed-this.finishTime>(this.raceDistance===LONG_RACE?25:15)||aDone&&!p.started&&this.elapsed-this.aiFinishTime>3)this.finish();
   }
   present(dt){
@@ -582,6 +590,7 @@ export class DragRace {
     setFrontSteering(this.player,burnoutCountersteer(warming?p.stagingYaw:p.launchYaw));
     setFrontSteering(this.aiCar,burnoutCountersteer(warming?a.stagingYaw:a.launchYaw));
     placeOnStrip(this.player,p.distance+(this.phase==='warmup'?p.stagingOffset||0:0));placeOnStrip(this.aiCar,a.distance+(this.phase==='warmup'?a.stagingOffset||0:0));
+    if(!this.networkPaused){const failed=this.engineFailureFX?.[0]?.tick(dt,this.player,p,this.audio,null,this.notice);this.engineFailureFX?.[1]?.tick(dt,this.aiCar,a,this.rivalAudio);if(failed)this.recordWorkshopCondition(false);}
     this.ui.signal.hidden=this.phase==='warmup'||this.phase==='countdown'||!p.started;
     if(!this.networkPaused){this.skidMarks?.update(this.player,this.playerDrivenWheels,p,this.phase);this.skidMarks?.update(this.aiCar,this.aiDrivenWheels,a,this.phase);}else this.skidMarks?.breakPaths();
 
@@ -589,7 +598,7 @@ export class DragRace {
       const n=Math.ceil(this.countdown);
 
       const rpm=p.rpm;this.updateGauge(rpm);this.ui.rpm.textContent=String(Math.round(rpm));
-      this.audio.tick(rpm,this.throttle?this.throttleValue:0,!this.networkPaused);
+      this.audio.tick(rpm,this.throttle?this.throttleValue:0,!this.networkPaused&&!engineBlown(p));
       this.showSignal(n===4?"STAGE":String(Math.max(1,n)),"staging");this.frameCamera(dt);return;
     }
 
@@ -623,7 +632,7 @@ export class DragRace {
       particle.mesh.material.opacity=(particle.opacity||.25)*Math.max(0,1-particle.life/lifetime);
       if(particle.life>lifetime){particle.mesh.removeFromParent();if(!particle.mesh.isSprite)particle.mesh.geometry?.dispose();particle.mesh.material.dispose();this.smoke.splice(i,1);}
     }
-    this.updateShiftButton();this.updateGauge(p.rpm);this.ui.rpm.textContent=String(Math.round(p.rpm));const conditionLabel=document.getElementById('race-engine-condition');if(conditionLabel){const health=Math.round(p.engineHealth??100),heat=Math.round(p.engineHeat??78);conditionLabel.textContent=health+'% · '+heat+'°C';conditionLabel.style.color=health<85||heat>108?'#ff925b':'';}
+    this.updateShiftButton();this.updateGauge(p.rpm);this.ui.rpm.textContent=String(Math.round(p.rpm));const conditionLabel=document.getElementById('race-engine-condition');if(conditionLabel){const health=Math.round(p.engineHealth??100),heat=Math.round(p.engineHeat??78);conditionLabel.textContent=engineBlown(p)?engineFailureMessage(p):health+'% · '+heat+'°C';conditionLabel.style.color=health<85||heat>108?'#ff925b':'';}
     const displaySpeed=(this.phase==='warmup'?p.stagingSpeed||0:p.speed)*3.6;this.ui.speed.textContent=String(Math.round(displaySpeed));
     this.updateSpeedometer(displaySpeed,p.gear);this.ui.gear.textContent=String(p.gear);
     this.ui.timer.textContent=(this.finishTime||this.elapsed).toFixed(2);
@@ -631,7 +640,7 @@ export class DragRace {
     this.ui.distance.textContent=String(Math.floor(Math.min(this.raceDistance||QUARTER_MILE,p.distance)));
     this.ui.player.style.width=(Math.min(1,p.distance/(this.raceDistance||QUARTER_MILE))*100).toFixed(2)+"%";
     this.ui.opponent.style.width=(Math.min(1,a.distance/(this.raceDistance||QUARTER_MILE))*100).toFixed(2)+"%";
-    this.audio.tick(p.rpm,this.throttle?this.throttleValue:0,this.phase!=="complete"&&(!this.finishTime||p.speed>0)&&!this.networkPaused,p.speed);
+    this.audio.tick(p.rpm,this.throttle?this.throttleValue:0,!engineBlown(p)&&this.phase!=="complete"&&(!this.finishTime||p.speed>0)&&!this.networkPaused,p.speed);
     if(this.phase==="running"&&!this.networkPaused&&!this.networkReplay)this.finishReplay?.record(dt,p,a);
     this.frameCamera(dt);
   }
@@ -713,6 +722,7 @@ export class DragRace {
     renderTimeSlip(document.getElementById('race-time-slip'),this.playerVehicle?.stats,this.aiVehicle?.stats,[this.profile.name,'AI CHALLENGER']);
     if(this.finishTime)this.saveBest(this.finishTime);
     const won=!!this.finishTime&&(!this.aiFinishTime||this.finishTime<this.aiFinishTime);
+    const failure=document.getElementById('race-failure');if(failure){failure.hidden=!engineBlown(this.playerVehicle);failure.textContent=failure.hidden?'':engineFailureMessage(this.playerVehicle);}
     this.ui.result.hidden=false;
     this.ui.result.querySelector("[data-result-title]").textContent=
       !this.finishTime?"RACE ENDED":won?"YOU WIN!":"RACE COMPLETE";
