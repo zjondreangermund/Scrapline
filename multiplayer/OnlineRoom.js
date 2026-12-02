@@ -2,11 +2,13 @@ import {liveRaces} from './spectatorRegistry.js';
 import {Room,matchMaker} from '@colyseus/core';
 import {randomUUID} from 'node:crypto';
 import {selection} from './RaceSimulation.js';
+// Send only normalized cosmetics, not private engine or tuning setup.
+function meetDisplay(s){const {car,paint,wheelDark,rimStyle,bonnetStyle,interiorStyle,modular,fourLights}=s;return {car,paint,wheelDark,rimStyle,bonnetStyle,interiorStyle,modular,fourLights};}
 export class OnlineRoom extends Room{
  maxClients=128;maxMessagesPerSecond=8;patchRate=null;
- onCreate(){this.people=new Map();this.pending=new Map();this.lastChallenge=new Map();this.onMessage('profile',(c,m)=>{const p=this.people.get(c.sessionId);if(!p||Date.now()-(p.updatedAt||0)<500)return;p.updatedAt=Date.now();let s;try{s=selection(m||{});}catch{return;}Object.assign(p,{name:s.name,car:s.car,busy:!!m?.busy});if(p.busy)this.cancelFor(c.sessionId);this.publish();});this.onMessage('sync',()=>{this.publish();this.publishRaces(true);});this.clock.setInterval(()=>this.publishRaces(),1000);this.onMessage('challenge',(c,m)=>this.challenge(c,m));this.onMessage('answer',(c,m)=>this.answer(c,m));this.clock.setInterval(()=>{for(const [id,q] of this.pending)if(q.expires<Date.now())this.cancel(id,'Challenge expired.');},1000);}
+ onCreate(){this.people=new Map();this.pending=new Map();this.lastChallenge=new Map();this.onMessage('profile',(c,m)=>{const p=this.people.get(c.sessionId);if(!p||Date.now()-(p.updatedAt||0)<500)return;p.updatedAt=Date.now();let s;try{s=selection(m||{});}catch{return;}Object.assign(p,{name:s.name,car:s.car,busy:!!m?.busy,meet:m?.meet===true,display:meetDisplay(s)});if(p.busy)this.cancelFor(c.sessionId);this.publish();});this.onMessage('sync',()=>{this.publish();this.publishRaces(true);});this.clock.setInterval(()=>this.publishRaces(),1000);this.onMessage('challenge',(c,m)=>this.challenge(c,m));this.onMessage('answer',(c,m)=>this.answer(c,m));this.clock.setInterval(()=>{for(const [id,q] of this.pending)if(q.expires<Date.now())this.cancel(id,'Challenge expired.');},1000);}
  onAuth(c,m){selection(m);return true;}
- onJoin(c,m){c.send('races',liveRaces());const s=selection(m);this.people.set(c.sessionId,{id:c.sessionId,name:s.name,car:s.car,busy:!!m.busy});this.publish();}
+ onJoin(c,m){c.send('races',liveRaces());const s=selection(m);this.people.set(c.sessionId,{id:c.sessionId,name:s.name,car:s.car,busy:!!m.busy,meet:m.meet===true,display:meetDisplay(s)});this.publish();}
  publishRaces(force=false){const races=liveRaces(),key=JSON.stringify(races);if(force||key!==this.lastRaces){this.lastRaces=key;this.broadcast('races',races);}}
  publish(){this.broadcast('players',[...this.people.values()].map(({updatedAt,...p})=>p));}
  tell(id,type,m){this.clients.find(c=>c.sessionId===id)?.send(type,m);}
