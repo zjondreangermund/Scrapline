@@ -1,7 +1,8 @@
 name: Scrapline Web Smoke
 on:
+  workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'feature/car-meet-093-rebuild']
     paths:
       - 'web/**'
       - 'multiplayer/**'
