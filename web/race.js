@@ -203,7 +203,7 @@ export class DragRace {
       if(event.detail===0&&performance.now()-lastShiftPointer>350)this.shiftGear();
     });
     this.ui.auto.addEventListener("change",e=>{
-      const equipped=readGearbox(this.profile,localStorage);
+      const equipped=this.profile.equippedGearbox||this.getCar()?.userData.gearbox||readGearbox(this.profile,localStorage);
       this.manual=!canAutoShift(this.profile,equipped)||!e.target.checked;
       e.target.checked=!this.manual;this.updateShiftButton();
     });
@@ -273,10 +273,10 @@ export class DragRace {
     if(source.userData.engineRemoved){this.notice("Install the engine before racing.");return;}
     this.recordWorkshopCondition(false);this.beforeEnter();
     this.selectDistance(this.networkDistance??document.getElementById('race-distance-choice')?.value);
-    this.profile=vehicleProfile(source.userData.vehicleId||'golf-mk1',source.userData.engineMods);this.engineMods=engineSetup(source.userData.engineMods);this.tuning=tuningSetup(source.userData.tuning);
+    this.profile=vehicleProfile(source.userData.vehicleId||'golf-mk1',source.userData.engineMods,source.userData.gearbox??readGearbox(vehicleProfile(source.userData.vehicleId||'golf-mk1'),localStorage));this.engineMods=engineSetup(source.userData.engineMods);this.tuning=tuningSetup(source.userData.tuning);
     document.querySelectorAll('[data-player-car]').forEach(el=>el.textContent=this.profile.name.toUpperCase());
     this.best=this.getBest();this.renderBest();
-    const allowed=canAutoShift(this.profile,readGearbox(this.profile,localStorage));
+    const allowed=canAutoShift(this.profile,this.profile.equippedGearbox||this.getCar()?.userData.gearbox||readGearbox(this.profile,localStorage));
     this.manual=!allowed;this.ui.auto.checked=allowed;this.ui.auto.disabled=!allowed;
     this.ui.auto.closest('label').hidden=!allowed;
     this.dial=buildTachometer(document.querySelector('.tach-inner'),this.profile);
