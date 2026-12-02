@@ -18,7 +18,9 @@ export function createEngineAssembly(mods,swap){
  const tube=(name,points,r,m)=>add(name,new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),12,r,8,false),m,0,0,0);
  const vr6=swap?.layout==='vr6',six=swap?.layout==='turbo-six',cylinders=vr6||six?6:4;
  add('EngineBlock',cylinderCasting(six?1.04:.72,.36,.24,root.userData.layout),metal,0,-.04,0);add('Sump',sumpCasting(six?.94:.62,.30,.09),steel,0,-.205,0);add('CylinderHead',cylinderCasting(six?1.07:.75,.37,.10,root.userData.layout,true),metal,0,.13,0);
- const cover=add('ValveCover',loftCover(root.userData.layout),['k20','b16'].includes(swap?.layout)?red:black,0,.235,0);cover.userData.part='internals';
+ const coverColors={'inline-four':'#57534d','turbo-four':'#252b30','vr6':'#40474b','b16':'#a42528','k20':'#b5332d','turbo-six':'#787c80'};
+ const coverMat=new T.MeshStandardMaterial({name:'EngineFamilyCover',color:coverColors[root.userData.layout]||'#40474b',roughness:.54,metalness:.32});
+ const cover=add('ValveCover',loftCover(root.userData.layout),coverMat,0,.235,0);cover.userData.part='internals';
  for(let i=0;i<cylinders;i++){const x=(i-(cylinders-1)/2)*(vr6?.115:.17),z=vr6?(i%2?.045:-.045):0;
   if(root.userData.layout==='inline-four')box('CoverRib_'+i,.019,.012,.17,x,.265,0,steel);
   tube('ExhaustHeader_'+i,[[x,.10,-.18],[x,.08,-.30],[x*.45,-.08,-.35],[.23,-.13,-.31]],.021,s.exhaust==='race'?metal:steel);
@@ -42,10 +44,36 @@ export function createEngineAssembly(mods,swap){
   const marker=new T.Mesh(new T.BoxGeometry(.009,r*.78,.009),black);marker.position.set(0,.019,r*.3);pulley.add(marker);
  }
  tube('DriveBelt',[[driveX,-.10,-.115],[driveX,-.17,-.04],[driveX,-.13,.025],[driveX,.11,.13],[driveX,.17,.08],[driveX,.12,.03],[driveX,-.10,-.115]],.009,black);
+ // Cast ribs, machined flange edges, real hardware and routed electrical loom.
+ const brass=new T.MeshStandardMaterial({name:'EngineBrass',color:'#aa8655',roughness:.42,metalness:.58});
+ const wire=new T.MeshStandardMaterial({name:'IgnitionInsulation',color:root.userData.layout==='inline-four'?'#b94231':'#30445a',roughness:.75});
+ const castingLength=six?1.04:.72;
+ for(let i=0;i<cylinders+1;i++){const x=(i-cylinders/2)*castingLength/(cylinders+1);
+  for(const side of [-1,1]){box('BlockCastingWeb_'+(i*2+(side>0?1:0)),.019,.20,.025,x,-.04,side*.171,metal);add('HeadBolt_'+(i*2+(side>0?1:0)),new T.CylinderGeometry(.010,.010,.013,6),steel,x,.184,side*.16);}
+ }
+ for(const side of [-1,1]){
+  box('SumpFlange_'+(side>0?1:0),castingLength*.85,.018,.026,0,-.16,side*.15,metal);
+  for(let i=0;i<5;i++)add('SumpBolt_'+(i+(side>0?5:0)),new T.CylinderGeometry(.008,.008,.016,6),steel,(i-2)*castingLength*.17,-.172,side*.153);
+ }
+ const alternatorX=-castingLength*.47;
+ add('AlternatorBody',new T.CylinderGeometry(.064,.064,.09,24),metal,alternatorX,.035,.19,0,0,Math.PI/2);
+ for(let i=0;i<12;i++){const a=i*Math.PI/6;box('AlternatorVent_'+i,.074,.012,.012,alternatorX,.035+Math.cos(a)*.057,.19+Math.sin(a)*.057,black).rotation.x=a;}
+ add('OilFillerCap',new T.CylinderGeometry(.033,.037,.019,18),black,-castingLength*.29,.31,.07);
+ add('OilDrainPlug',new T.CylinderGeometry(.013,.013,.017,6),brass,castingLength*.22,-.255,.10);
+ add('ThrottleBody',new T.CylinderGeometry(.053,.053,.045,24),metal,-castingLength*.42,.16,.27,0,0,Math.PI/2);
+ tube('WiringLoom',[[.31,.17,-.13],[.19,.24,-.17],[-.19,.24,-.17],[-.34,.18,-.13]],.010,wire);
+ tube('VacuumLine',[[.22,.22,.15],[.29,.26,.22],[.39,.20,.18],[.41,.12,-.04]],.006,black);
+ for(let i=0;i<cylinders;i++){const x=(i-(cylinders-1)/2)*(vr6?.115:.17);tube('InjectorLead_'+i,[[x,.155,.18],[x,.21,.225],[x,.245,.12]],.005,wire);}
  root.userData.components=root.children.map(o=>o.name);
  const bins=new Map();for(const o of [...root.children]){const key=o.name.replace(/_\d+$/,'')+'|'+o.material.uuid;if(!bins.has(key))bins.set(key,[]);bins.get(key).push(o);}
  for(const objects of bins.values()){if(objects.length<2)continue;const parts=objects.map(o=>{o.updateMatrix();const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();return g.applyMatrix4(o.matrix);});const mesh=new T.Mesh(mergeGeometries(parts),objects[0].material);mesh.name=objects[0].name.replace(/_\d+$/,'');root.add(mesh);parts.forEach(g=>g.dispose());for(const o of objects){o.geometry.dispose();o.removeFromParent();}}
  if(six){for(const o of root.children){if(/FuelRail/.test(o.name))o.scale.x=1.4;}}
+ // A subtle vertex finish on cast aluminium and steel: no extra texture memory
+ // or fake chrome. Existing geometry and replaceable component IDs stay intact.
+ root.traverse(o=>{if(!o.isMesh||!o.geometry?.attributes.position)return;const pos=o.geometry.attributes.position,col=new Float32Array(pos.count*3);
+  for(let i=0;i<pos.count;i++){const v=.93+.07*Math.sin(pos.getX(i)*181+pos.getY(i)*227+pos.getZ(i)*293);col[i*3]=v;col[i*3+1]=v;col[i*3+2]=v;}
+  o.geometry.setAttribute('color',new T.BufferAttribute(col,3));o.material.vertexColors=true;o.material.needsUpdate=true;
+ });
  return root;
 }
 // A bay owns precisely one installed assembly. The original authored meshes are
