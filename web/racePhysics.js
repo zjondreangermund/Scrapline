@@ -1,3 +1,4 @@
+import {engineBlown} from './engineFailure.js';
 import {serviceDriveFactor} from './workshopService.js';
 import {newEngineCondition,advanceEngineCondition,engineConditionFactor} from './engineCondition.js';
 import {beginGripAttempt,launchGrip} from './differentialGrip.js';
@@ -26,6 +27,7 @@ export function newVehicle(power=1,tune,setup,distance=QUARTER_MILE) {
     shiftPenalty:0,shiftBoost:0,launchBoost:0,started:false,launchKind:"",shiftQuality:""};
 }
 export function advanceFreeRev(v,dt,throttle){
+  if(engineBlown(v)){advanceEngineCondition(v,dt,0);return v.rpm=0;}
   const t=tuneVehicle(v.tune),range=t.limiter-t.idle;
   const target=t.idle+clamp(throttle,0,1)*range;
   const rate=(target>v.rpm?4200:3500)*(range-300)/6100;
@@ -42,6 +44,7 @@ export function launchQuality(rpm,reaction,profile){
   return reaction<=profile.launch.reaction?'perfect':'late';
 }
 export function beginLaunch(v, kind, traction=DEFAULT_TRACTION,reaction=0) {
+  if(engineBlown(v))return;
   v.stats=newRaceStats(v.stats?.limit);Object.assign(v.stats,{launch:kind,launchRpm:v.rpm,reaction:Math.max(0,Number.isFinite(reaction)?reaction:0)});
   v.launchRpm=v.rpm;v.launchAge=0;
   v.started=true;
@@ -54,6 +57,7 @@ export function beginLaunch(v, kind, traction=DEFAULT_TRACTION,reaction=0) {
 }
 export function shift(v, manual=false, perfectMin=PERFECT_SHIFT_MIN, perfectMax=PERFECT_SHIFT_MAX,traction=DEFAULT_TRACTION) {
   const t=tuneVehicle(v.tune);
+  if(engineBlown(v))return "max";
   if(!v.started || v.gear>=t.gears.length-1)return "max";
   if(v.shiftBlend>0)return "busy";
   const rpm=v.rpm;
@@ -77,6 +81,7 @@ export function shift(v, manual=false, perfectMin=PERFECT_SHIFT_MIN, perfectMax=
 export function advanceVehicle(v, dt, throttle, auto=false) {
   dt=clamp(dt,0,0.05);
   if (!v.started) {advanceFreeRev(v,dt,throttle);return v;}
+  if(engineBlown(v)){const oldDistance=v.distance,oldSpeed=v.speed;v.speed=Math.max(0,v.speed-(1.8+.025*v.speed*v.speed)*dt);if(v.speed<.025)v.speed=0;v.distance+=(oldSpeed+v.speed)*.5*dt;advanceEngineCondition(v,dt,0);observeRaceStep(v,oldDistance,oldSpeed,dt);return v;}
   const oldDistance=v.distance,oldSpeed=v.speed;
   const t=tuneVehicle(v.tune),kmh=v.speed*3.6;
   v.rpm=engineRpm(v.speed,v.gear,throttle,t);
@@ -116,6 +121,7 @@ export function advanceVehicle(v, dt, throttle, auto=false) {
   const shiftMix=(v.shiftBlend||0)/t.shiftSeconds;
   v.rpm=roadRpm+((v.shiftFromRpm||roadRpm)-roadRpm)*shiftMix;
   if(launchMix>0)v.rpm=roadRpm+((v.launchRpm||roadRpm)-roadRpm)*launchMix;
+  if(engineBlown(v))v.rpm=0;
   observeRaceStep(v,oldDistance,oldSpeed,dt);
   return v;
 }
@@ -126,7 +132,7 @@ export function brakeRunout(v,dt){
   v.speed=Math.max(0,old-(8+.13*old)*dt);
   if(v.speed<.025)v.speed=0;
   v.distance+=(old+v.speed)*.5*dt;
-  v.rpm=engineRpm(v.speed,v.gear,0,v.tune);
+  v.rpm=engineBlown(v)?0:engineRpm(v.speed,v.gear,0,v.tune);
   v.tyreSpinLeft=0;v.smokeLeft=0;v.shiftBlend=0;launchGrip(v,dt);
   return v;
 }

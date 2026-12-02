@@ -1,3 +1,4 @@
+import {addServiceCredits} from './workshopService.js';
 // Service-credit progression. Both competitors must complete the measured race.
 export const MULTIPLAYER_PRIZES=Object.freeze({quarterMile:100,longRace:150});
 export function multiplayerWinCredits(distance){return distance===800?MULTIPLAYER_PRIZES.longRace:MULTIPLAYER_PRIZES.quarterMile;}
@@ -11,6 +12,6 @@ export function createMultiplayerPrize(snapshot,roomInstance){
 export function applyMultiplayerPrize(service,prize,carId){
  if(!prize||prize.car!==carId||typeof prize.id!=='string'||!/^[-a-f0-9]{36}:\d+$/.test(prize.id)||prize.credits!==multiplayerWinCredits(prize.distance))return false;
  if(service.multiplayerReceipts.includes(prize.id))return false;
- service.credits=Math.min(10000000,service.credits+prize.credits);
+ addServiceCredits(service,prize.credits);
  service.multiplayerReceipts=[...service.multiplayerReceipts,prize.id].slice(-1000);return true;
 }

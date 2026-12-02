@@ -1,9 +1,11 @@
+import {engineBlown} from './engineFailure.js';
 import {advanceFreeRev,PERFECT_SHIFT_MIN,PERFECT_SHIFT_MAX} from './racePhysics.js';
 import {deliveryFactor,tuningAxis} from './raceTuning.js';
 import {beginGripAttempt} from './differentialGrip.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,Number.isFinite(v)?v:a));
 export const STAGING_MAX_METRES=12;
 export function warmupShift(v,range={min:PERFECT_SHIFT_MIN,max:PERFECT_SHIFT_MAX}){
+ if(engineBlown(v))return false;
  const next=Math.min(v.tune.gears.length-1,v.gear+1);
  if(next===v.gear||v.stagingShiftLeft>0)return false;
  const from=v.rpm,ratio=v.tune.gears[v.gear]/v.tune.gears[next];
@@ -19,7 +21,7 @@ export function advanceWarmup(v,dt,throttle,burnout=false,traction){
  v.stagingShiftLeft=Math.max(0,(v.stagingShiftLeft||0)-dt);
  v.stagingFeedbackLeft=Math.max(0,(v.stagingFeedbackLeft||0)-dt);
  if(!v.stagingShiftLeft)advanceFreeRev(v,dt,throttle);
- const spinning=burnout&&throttle>.25&&v.rpm>v.tune.idle+700;
+ const spinning=!engineBlown(v)&&burnout&&throttle>.25&&v.rpm>v.tune.idle+700;
  const awd=traction?.drivenAxle==='all';
  if(!burnout||throttle<.18)v.gripActive=false;
  if(spinning&&!v.gripActive){beginGripAttempt(v,traction);v.gripActive=true;v.stagingSwayTime=0;if(!awd)v.stagingLateral=v.gripLane;}
