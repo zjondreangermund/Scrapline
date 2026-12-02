@@ -5,30 +5,43 @@ import {standingMeetRacer} from './workshopAssets.js';
 import {vehicleProfile} from './vehicles.js';
 const $=id=>document.getElementById(id);
 export const MEET_PAGE_SIZE=8;
-// Catalog cars point along local +Z. Back them into wall bays, leaving
-// space behind the bumpers and a clear central aisle in front of the bonnets.
-export function meetSlot(index,count){
- const depth=MEET_WALL-4,back={x:0,z:-depth,yaw:0};
- const rear=Math.min(4,Math.max(1,count)),slots=Array.from({length:rear},(_,i)=>({...back,x:(i-(rear-1)/2)*6.4}));
- for(const z of [-3.2,4.4])slots.push({x:-depth,z,yaw:Math.PI/2},{x:depth,z,yaw:-Math.PI/2});
- return slots[index]||back;
+export const BAY_HALF_WIDTH=2.8, BAY_REAR=-3.85, BAY_FRONT=4.8;
+// Fixed, painted bays: rear row and two side rows. Page groups alternate
+// between the two sets of eight. Never move a bay as new racers join.
+export function meetBays(){
+ const depth=MEET_WALL-4;
+ const back=x=>({x,z:-depth,yaw:0}),left=z=>({x:-depth,z,yaw:Math.PI/2}),right=z=>({x:depth,z,yaw:-Math.PI/2});
+ return [back(-3.2),back(3.2),back(-9.6),back(9.6),left(-8),right(-8),left(-1),right(-1),back(-16),back(16),left(-15),right(-15),left(6),right(6),left(13),right(13)].map((s,i)=>({...s,number:i+1}));
 }
-// Keep rear bumper near the wall; use actual model bounds rather than a fixed
-// offset. Drivers remain inside the painted bay, beside or in front of the car.
+export function meetSlot(index,count,page=0){const bays=meetBays();return bays[(Math.max(0,page)%2)*MEET_PAGE_SIZE+index]||bays[0];}
 export function meetCarOffset(minZ,count){return -4+(count>=5?.65:1.3)-minZ;}
-export function meetDriverSpot(bounds,_worker,offset=0){return {x:Math.min(2.2,bounds.max.x+.55),z:Math.min(4.3,(bounds.min.z+bounds.max.z)/2+offset),yaw:Math.PI/2};}
-export function meetOverview(count,aspect,azimuth=0,elevation=.64){
- const n=Math.max(1,Math.min(MEET_PAGE_SIZE,count)),slots=Array.from({length:n},(_,i)=>meetSlot(i,n));
+export function meetDriverSpot(bounds,_worker,offset=0){return {x:Math.min(BAY_HALF_WIDTH-.42,bounds.max.x+.55),z:Math.min(BAY_FRONT-.5,(bounds.min.z+bounds.max.z)/2+offset),yaw:Math.PI/2};}
+export function meetOverview(count,aspect,azimuth=0,elevation=.78,page=0){
+ const n=Math.max(1,Math.min(MEET_PAGE_SIZE,count)),slots=Array.from({length:n},(_,i)=>meetSlot(i,n,page));
  const lookX=(Math.min(...slots.map(s=>s.x))+Math.max(...slots.map(s=>s.x)))/2,lookZ=(Math.min(...slots.map(s=>s.z))+Math.max(...slots.map(s=>s.z)))/2;
- const radius=Math.max(...slots.map(s=>Math.hypot(s.x-lookX,s.z-lookZ)))+5.2,halfVertical=21*Math.PI/180,halfHorizontal=Math.atan(Math.tan(halfVertical)*Math.max(.45,aspect)),distance=radius/Math.sin(Math.min(halfVertical,halfHorizontal))+.6;
+ const radius=Math.max(...slots.map(s=>Math.hypot(s.x-lookX,s.z-lookZ)))+(n===1?7.6:5.5),halfVertical=21*Math.PI/180,halfHorizontal=Math.atan(Math.tan(halfVertical)*Math.max(.35,aspect)),distance=radius/Math.sin(Math.min(halfVertical,halfHorizontal))+.6;
  return {x:lookX+Math.sin(azimuth)*distance*Math.cos(elevation),y:.65+distance*Math.sin(elevation),z:lookZ+Math.cos(azimuth)*distance*Math.cos(elevation),lookX,lookZ};
 }
-function parkingMarks(count){
- const n=Math.max(1,Math.min(MEET_PAGE_SIZE,count)),points=[];
- for(let i=0;i<n;i++){const {x,z,yaw}=meetSlot(i,n),c=Math.cos(yaw),s=Math.sin(yaw);const add=(a,b)=>{for(const [u,v] of [a,b])points.push(x+u*c+v*s,.018,z-u*s+v*c);};add([-3,-3.85],[-3,4.8]);add([3,-3.85],[3,4.8]);add([-3,-3.85],[3,-3.85]);}
- return new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(points,3));
+// A single floor texture paints every bay, including vacant ones. The
+// permanent layout needs no extra per-bay meshes or per-frame updates.
+export function meetFloorTexture(doc){
+ const canvas=doc.createElement('canvas');canvas.width=canvas.height=2048;const c=canvas.getContext('2d');if(!c)return null;
+ const scale=canvas.width/(MEET_WALL*2);c.fillStyle='#303743';c.fillRect(0,0,canvas.width,canvas.height);
+ c.translate(canvas.width/2,canvas.height/2);c.scale(scale,scale);
+ c.strokeStyle='#39434e';c.lineWidth=.035;
+ for(let x=-MEET_WALL;x<=MEET_WALL;x+=3){c.beginPath();c.moveTo(x,-MEET_WALL);c.lineTo(x,MEET_WALL);c.stroke();c.beginPath();c.moveTo(-MEET_WALL,x);c.lineTo(MEET_WALL,x);c.stroke();}
+ for(const bay of meetBays()){
+  c.save();c.translate(bay.x,bay.z);c.rotate(-bay.yaw);
+  c.fillStyle='#252e38';c.fillRect(-BAY_HALF_WIDTH,BAY_REAR,BAY_HALF_WIDTH*2,BAY_FRONT-BAY_REAR);
+  c.strokeStyle='#e9ddb0';c.lineWidth=.14;c.strokeRect(-BAY_HALF_WIDTH,BAY_REAR,BAY_HALF_WIDTH*2,BAY_FRONT-BAY_REAR);
+  c.fillStyle='#d6aa53';c.fillRect(-1.25,BAY_REAR+.38,2.5,.19);
+  c.fillStyle='#d7dce0';c.textAlign='center';c.textBaseline='middle';c.font='bold 0.86px sans-serif';c.fillText(String(bay.number).padStart(2,'0'),0,BAY_FRONT-.65);
+  c.restore();
+ }
+ // Clear circulation aisle in the middle, with only understated approach lines.
+ c.strokeStyle='#b29354';c.lineWidth=.1;c.setLineDash([1.1,.9]);c.beginPath();c.moveTo(-19,-19);c.lineTo(19,-19);c.lineTo(19,18);c.moveTo(-19,-19);c.lineTo(-19,18);c.stroke();c.setLineDash([]);
+ const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;return map;
 }
-
 export const poseFor=id=>Array.from(String(id)).reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,0)%3;
 export function availableMeetPlayers(players,self){return players.filter(p=>!p.busy&&(p.meet||p.id===self)).sort((a,b)=>String(a.id).localeCompare(String(b.id)));}
 function disposeObject(root){root.traverse(o=>{if(o.isMesh){o.geometry?.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material]){if(!m)continue;for(const v of Object.values(m))if(v?.isTexture)v.dispose();m.dispose();}}});}
@@ -45,16 +58,14 @@ export class CarMeet{
  this.observer.observe($('friend-panel'),{attributes:true,attributeFilter:['hidden']});
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&this.active)this.close();});
  }
- open(){if(this.active||this.busy)return;this.active=true;this.returnAfterRace=true;this.page=0;this.selected=null;this.azimuth=.42;this.elevation=.64;this.drag=null;this.toggleChat(false);$('meet-view').hidden=false;document.body.classList.add('car-meet-open');
+ open(){if(this.active||this.busy)return;this.active=true;this.returnAfterRace=true;this.page=0;this.selected=null;this.azimuth=.20;this.elevation=.78;this.drag=null;this.toggleChat(false);$('meet-view').hidden=false;document.body.classList.add('car-meet-open');
  try{this.renderer=new T.WebGLRenderer({antialias:false,powerPreference:'low-power'});this.renderer.setPixelRatio(Math.min(1.25,devicePixelRatio||1));this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;$('meet-stage').append(this.renderer.domElement);
  this.scene=new T.Scene();this.scene.background=new T.Color('#111927');this.scene.fog=new T.Fog('#111927',180,300);this.camera=new T.PerspectiveCamera(42,1,.1,320);this.camera.position.set(0,10,18);this.look=new T.Vector3();this.goal=new T.Vector3(0,10,18);this.goalLook=new T.Vector3(0,.7,0);
  this.scene.add(new T.HemisphereLight('#d9e8ff','#514033',2.1));const light=new T.DirectionalLight('#fff1d1',3);light.position.set(-4,10,6);this.scene.add(light);
- const floor=new T.Mesh(new T.PlaneGeometry(70,70),new T.MeshStandardMaterial({color:'#303744',roughness:.93}));floor.rotation.x=-Math.PI/2;this.scene.add(floor);
- const grid=new T.GridHelper(70,35,'#526477','#394453');grid.position.y=.01;this.scene.add(grid);addMeetMurals(this.scene,this.getGarageScene?.());
- this.markCount=0;this.marks=new T.LineSegments(parkingMarks(1),new T.LineBasicMaterial({color:'#cba66d',transparent:true,opacity:.55}));this.scene.add(this.marks);
+ const floorMap=meetFloorTexture(document),floor=new T.Mesh(new T.PlaneGeometry(MEET_WALL*2,MEET_WALL*2),new T.MeshStandardMaterial({color:floorMap?'#ffffff':'#303744',map:floorMap,roughness:.93}));floor.rotation.x=-Math.PI/2;this.scene.add(floor);addMeetMurals(this.scene,this.getGarageScene?.());
  this.bindOrbit(this.renderer.domElement);this.targetCamera();this.refresh();this.frame();
  }catch(e){$('meet-status').textContent='3D unavailable on this device. Use the online racer list.';this.returnAfterRace=false;this.close();this.onChange();return;}this.onChange();}
- close(){if(!this.active)return;this.active=false;this.serial++;this.loadQueue=[];cancelAnimationFrame(this.raf);for(const entry of this.entries.values())this.remove(entry);this.entries.clear();if(this.marks){this.marks.geometry.dispose();this.marks.material.dispose();this.marks.removeFromParent();this.marks=null;}if(this.scene)disposeObject(this.scene);this.renderer?.dispose();this.renderer?.forceContextLoss();this.renderer?.domElement.remove();this.w=this.h=0;this.scene=this.renderer=null;$('meet-view').hidden=true;document.body.classList.remove('car-meet-open');this.drag=null;this.toggleChat(false);$('community-chat').dispatchEvent(new document.defaultView.CustomEvent('community-panel-toggle',{detail:true}));this.onChange();}
+ close(){if(!this.active)return;this.active=false;this.serial++;this.loadQueue=[];cancelAnimationFrame(this.raf);for(const entry of this.entries.values())this.remove(entry);this.entries.clear();if(this.scene)disposeObject(this.scene);this.renderer?.dispose();this.renderer?.forceContextLoss();this.renderer?.domElement.remove();this.w=this.h=0;this.scene=this.renderer=null;$('meet-view').hidden=true;document.body.classList.remove('car-meet-open');this.drag=null;this.toggleChat(false);$('community-chat').dispatchEvent(new document.defaultView.CustomEvent('community-panel-toggle',{detail:true}));this.onChange();}
  toggleChat(open){const panel=$('community-chat'),button=$('meet-chat-toggle');if(!panel||!button)return;const value=open??panel.classList.contains('meet-chat-collapsed');panel.classList.toggle('meet-chat-collapsed',!value);button.setAttribute('aria-expanded',String(value));$('meet-chat-label').textContent=value?'CLOSE CHAT':'CHAT';button.setAttribute('aria-label',value?'Close community chat':'Open community chat');panel.dispatchEvent(new document.defaultView.CustomEvent('community-panel-toggle',{detail:value}));}
  bindOrbit(canvas){canvas.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button>0)return;this.drag={id:e.pointerId,x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:false};canvas.setPointerCapture?.(e.pointerId);});
  canvas.addEventListener('pointermove',e=>{const d=this.drag;if(!d||d.id!==e.pointerId)return;if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<8)return;if(!d.moved){d.moved=true;this.selected=null;this.controls();}this.azimuth-=(e.clientX-d.lastX)*.007;this.elevation=Math.max(.38,Math.min(1.32,this.elevation+(e.clientY-d.lastY)*.004));d.lastX=e.clientX;d.lastY=e.clientY;this.targetCamera();});
@@ -68,16 +79,15 @@ export class CarMeet{
  controls(){const p=this.roster().find(p=>p.id===this.selected);$('meet-selected').textContent=p?p.name+' · '+vehicleProfile(p.car).name:'Select a car or racer below.';for(const id of ['meet-quarter','meet-long'])$(id).disabled=!p||p.id===this.self||this.busy;const picker=$('meet-racer-picker'),roster=this.roster(),signature=JSON.stringify(roster.map(q=>[q.id,q.name,q.car]));if(signature!==this.pickerSignature){this.pickerSignature=signature;picker.replaceChildren(new Option('All racers · overview',''),...roster.map(q=>new Option(q.name+' · '+vehicleProfile(q.car).name,q.id)));}picker.value=this.selected||'';$('meet-prev').disabled=this.page===0;$('meet-next').disabled=(this.page+1)*MEET_PAGE_SIZE>=this.roster().length;}
  remove(entry){if(entry.car)this.disposeCar(entry.car);if(entry.driver)disposeObject(entry.driver);entry.group.removeFromParent();}
  async refresh(){if(!this.active||!this.scene)return;const roster=this.roster();this.page=Math.min(this.page,Math.max(0,Math.ceil(roster.length/MEET_PAGE_SIZE)-1));const visible=roster.slice(this.page*MEET_PAGE_SIZE,(this.page+1)*MEET_PAGE_SIZE);if(!roster.some(p=>p.id===this.selected))this.selected=null;
- if(this.marks&&this.markCount!==visible.length){this.marks.geometry.dispose();this.marks.geometry=parkingMarks(visible.length);this.markCount=visible.length;}
  const wanted=new Set(visible.map(p=>p.id));for(const [id,e] of this.entries)if(!wanted.has(id)||e.key!==JSON.stringify(visible.find(p=>p.id===id)?.display||{})){this.remove(e);this.entries.delete(id);}
- for(const [i,p] of visible.entries()){const slot=meetSlot(i,visible.length);let e=this.entries.get(p.id);if(e){e.group.position.set(slot.x,0,slot.z);e.group.rotation.y=slot.yaw;e.count=visible.length;this.positionEntry(e);continue;}const group=new T.Group();group.position.set(slot.x,0,slot.z);group.rotation.y=slot.yaw;group.userData.racerId=p.id;this.scene.add(group);e={group,key:JSON.stringify(p.display||{}),car:null,driver:null,count:visible.length};this.entries.set(p.id,e);this.queueEntry(p,e);}
- $('meet-status').textContent=roster.length+(roster.length===1?' racer':' racers')+' at the meet · page '+(this.page+1)+' of '+Math.max(1,Math.ceil(roster.length/MEET_PAGE_SIZE));this.targetCamera();this.controls();}
+ for(const [i,p] of visible.entries()){const slot=meetSlot(i,visible.length,this.page);let e=this.entries.get(p.id);if(e){e.group.position.set(slot.x,0,slot.z);e.group.rotation.y=slot.yaw;e.count=visible.length;this.positionEntry(e);continue;}const group=new T.Group();group.position.set(slot.x,0,slot.z);group.rotation.y=slot.yaw;group.userData.racerId=p.id;this.scene.add(group);e={group,key:JSON.stringify(p.display||{}),car:null,driver:null,count:visible.length};this.entries.set(p.id,e);this.queueEntry(p,e);}
+ $('meet-status').textContent=roster.length+(roster.length===1?' racer':' racers')+' at the meet · 16 bays · page '+(this.page+1)+' of '+Math.max(1,Math.ceil(roster.length/MEET_PAGE_SIZE));this.targetCamera();this.controls();}
  queueEntry(p,e){this.loadQueue??=[];this.loadQueue.push({p,e});this.pumpEntries();}
  pumpEntries(){while(this.active&&(this.loadingEntries||0)<2&&this.loadQueue?.length){const {p,e}=this.loadQueue.shift();if(this.entries.get(p.id)!==e)continue;this.loadingEntries=(this.loadingEntries||0)+1;this.loadEntry(p,e).finally(()=>{this.loadingEntries--;this.pumpEntries();});}}
  positionEntry(e){if(!e.car||!e.bounds)return;const offset=meetCarOffset(e.bounds.min.z,e.count);e.car.position.z=e.baseZ+offset;if(e.driver){const d=meetDriverSpot(e.bounds,e.worker,offset);e.driver.position.set(e.driverBase.x+d.x,e.driverBase.y,e.driverBase.z+d.z);e.driver.rotation.y=d.yaw;}}
  async loadEntry(p,e){const valid=()=>this.active&&this.entries.get(p.id)===e;try{const car=await this.loadCar({...p.display,car:p.car},valid);if(!car)return;if(!valid()){this.disposeCar(car);return;}e.car=car;const b=new T.Box3().setFromObject(car),pose=poseFor(p.id);e.bounds=b;e.baseZ=car.position.z;e.worker=false;e.group.add(car);this.positionEntry(e);const driver=await standingMeetRacer(pose,valid).catch(()=>null);if(!valid()){if(driver)disposeObject(driver);return;}if(driver){e.driver=driver;e.driverBase=driver.position.clone();e.group.add(driver);this.positionEntry(e);}else $('meet-status').textContent+=' · Driver asset unavailable on this device';}
  catch(err){if(valid())$('meet-status').textContent+=' · Could not load '+p.name+"'s car";}}
- targetCamera(){if(!this.camera)return;const e=this.entries.get(this.selected);if(e){const aspect=Math.max(.35,this.camera.aspect||1),distance=Math.max(5.8,4.4/aspect),offset=new T.Vector3(distance*.6,3.1,distance*.8).applyAxisAngle(new T.Vector3(0,1,0),e.group.rotation.y);this.goal.copy(e.group.position).add(offset);this.goalLook.copy(e.group.position).add(new T.Vector3(0,.85,0));}else{const n=Math.max(1,Math.min(MEET_PAGE_SIZE,this.roster().length-this.page*MEET_PAGE_SIZE)),v=meetOverview(n,this.camera.aspect||1,this.azimuth,this.elevation);this.goal.set(v.x,v.y,v.z);this.goalLook.set(v.lookX,.65,v.lookZ);}}
+ targetCamera(){if(!this.camera)return;const e=this.entries.get(this.selected);if(e){const aspect=Math.max(.35,this.camera.aspect||1),distance=Math.max(5.8,4.4/aspect),offset=new T.Vector3(distance*.6,3.1,distance*.8).applyAxisAngle(new T.Vector3(0,1,0),e.group.rotation.y);this.goal.copy(e.group.position).add(offset);this.goalLook.copy(e.group.position).add(new T.Vector3(0,.85,0));}else{const n=Math.max(1,Math.min(MEET_PAGE_SIZE,this.roster().length-this.page*MEET_PAGE_SIZE)),v=meetOverview(n,this.camera.aspect||1,this.azimuth,this.elevation,this.page);this.goal.set(v.x,v.y,v.z);this.goalLook.set(v.lookX,.65,v.lookZ);}}
  pick(event){if(!this.renderer||!this.camera)return;const rect=this.renderer.domElement.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1),this.camera);const hits=ray.intersectObjects([...this.entries.values()].map(e=>e.group),true);for(const hit of hits){let o=hit.object;while(o&&!o.userData.racerId)o=o.parent;if(o){this.focus(o.userData.racerId);return;}}}
  frame(){if(!this.active||!this.renderer)return;this.raf=requestAnimationFrame(()=>this.frame());const now=performance.now();if(document.hidden||now-(this.lastFrame||0)<33)return;this.lastFrame=now;const stage=$('meet-stage'),w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;if(this.w!==w||this.h!==h){this.w=w;this.h=h;this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.targetCamera();}this.camera.position.lerp(this.goal,.16);this.look.lerp(this.goalLook,.16);this.camera.lookAt(this.look);this.renderer.render(this.scene,this.camera);}
 }
