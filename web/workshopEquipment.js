@@ -34,3 +34,37 @@ export function buildDyno(car){
  box(root,'FanBase',[.78,.12,.48],[0,.06,3.2],steel);
  root.visible=false;return {root,rollers,blades,wheels};
 }
+
+// Transfer crane uses a moving ground carriage, articulated boom and taut chain.
+// Its geometry remains independent from the suspended engine.
+export function buildTransferHoist(){
+ const root=new T.Group();root.name='AnimatedEngineHoist';
+ const yellow=mat('#d8a039'),steel=mat('#606a73'),black=mat('#1c2228');
+ const base=new T.Group();base.name='HoistCarriage';root.add(base);
+ for(const x of [-.42,.42]){
+  box(base,'HoistLeg',[.10,.09,1.30],[x,.09,-.42],yellow);
+  for(const z of [-.95,.15]){const w=cyl(base,'HoistCaster',.075,.06,[x,.075,z],black);w.rotation.z=Math.PI/2;}
+ }
+ box(base,'HoistCrossbar',[.94,.12,.16],[0,.14,.15],yellow);
+ const column=box(root,'TransferColumn',[.15,1,.15],[0,.5,0],yellow);
+ const boom=box(root,'TransferBoom',[.14,1,.14],[0,0,0],yellow);
+ const ram=cyl(root,'HydraulicRam',.035,1,[0,0,0],steel);
+ const chain=cyl(root,'TransferChain',.012,1,[0,0,0],steel);
+ const hook=new T.Mesh(new T.TorusGeometry(.045,.010,8,16,Math.PI*1.55),steel);hook.name='TransferHook';root.add(hook);
+ const slingA=cyl(root,'LiftingSling',.008,1,[0,0,0],steel),slingB=cyl(root,'LiftingSling',.008,1,[0,0,0],steel);
+ const yAxis=new T.Vector3(0,1,0);
+ function connect(mesh,a,b){const d=b.clone().sub(a);mesh.position.copy(a).addScaledVector(d,.5);mesh.quaternion.setFromUnitVectors(yAxis,d.clone().normalize());mesh.scale.y=Math.max(.001,d.length());}
+ function update(motorPoint,motorTop,width){
+  const floor=new T.Vector3(motorPoint.x,0,motorPoint.z+1.8);base.position.copy(floor);
+  const foot=floor.clone().add(new T.Vector3(0,.14,.12));
+  const hookPoint=new T.Vector3(motorPoint.x,motorTop+.17,motorPoint.z);
+  const head=new T.Vector3(foot.x,Math.max(2.1,hookPoint.y+.48),foot.z);
+  const tip=hookPoint.clone().add(new T.Vector3(0,.29,0));
+  connect(column,foot,head);connect(boom,head,tip);
+  connect(ram,foot.clone().lerp(head,.45),head.clone().lerp(tip,.62));connect(chain,tip,hookPoint);
+  hook.position.copy(hookPoint);
+  connect(slingA,hookPoint,new T.Vector3(motorPoint.x-width*.32,motorTop,motorPoint.z));
+  connect(slingB,hookPoint,new T.Vector3(motorPoint.x+width*.32,motorTop,motorPoint.z));
+ }
+ return {root,update};
+}
