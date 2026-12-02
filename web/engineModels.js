@@ -16,11 +16,11 @@ export function createEngineAssembly(mods,swap){
  box('EngineBlock',six?1.04:.72,.24,.36,0,-.04,0,metal);box('Sump',six?.94:.62,.09,.30,0,-.205,0,steel);box('CylinderHead',six?1.07:.75,.10,.37,0,.13,0,metal);
  const cover=box('ValveCover',six?1.08:.76,.10,vr6?.39:.32,0,.235,0,['k20','b16'].includes(swap?.layout)?red:black);cover.userData.part='internals';
  for(let i=0;i<cylinders;i++){const x=(i-(cylinders-1)/2)*(vr6?.115:.17),z=vr6?(i%2?.045:-.045):0;
-  add('Piston_'+(i+1),new T.CylinderGeometry(.06,.06,.07,12),metal,x,.065,z);add('ConnectingRod_'+(i+1),new T.CylinderGeometry(.014,.014,.13,8),steel,x,-.035,z);
+  add('Piston_'+(i+1),new T.CylinderGeometry(s.internals==='race'?.065:.06,s.internals==='race'?.065:.06,.07,16),s.internals==='race'?steel:metal,x,.065,z);add('ConnectingRod_'+(i+1),new T.CylinderGeometry(s.internals==='race'?.020:.014,.014,.13,10),steel,x,-.035,z);
   box('CoverRib_'+i,.025,.018,.28,x,.294,0,metal);
   tube('ExhaustHeader_'+i,[[x,.10,-.18],[x,.08,-.30],[x*.45,-.08,-.35],[.23,-.13,-.31]],.021,s.exhaust==='race'?metal:steel);
  }
- for(const z of [-.09,.09]){add('Camshaft',new T.CylinderGeometry(.018,.018,.63,10),steel,0,.165,z,0,0,Math.PI/2);for(let i=0;i<4;i++)add('CamLobe',new T.CylinderGeometry(.031,.025,.027,10),metal,-.25+i*.17,.166,z,0,0,Math.PI/2);}
+ for(const z of [-.09,.09]){add('Camshaft',new T.CylinderGeometry(.018,.018,.63,10),steel,0,.165,z,0,0,Math.PI/2);for(let i=0;i<4;i++)add('CamLobe',new T.CylinderGeometry(s.internals==='stock'?.031:.042,.025,.027,12),metal,-.25+i*.17,.166,z,0,0,Math.PI/2);}
  add('Crankshaft',new T.CylinderGeometry(.025,.025,.69,10),steel,0,-.11,0,0,0,Math.PI/2);
  tube('IntakePipe',[[-.40,.17,.06],[-.43,.18,.23],[-.23,.17,.29],[0,.17,.24]],.043,black);
  if(s.intake==='stock')box('FactoryAirbox',.23,.15,.22,-.45,.12,.12,black);
@@ -33,6 +33,13 @@ export function createEngineAssembly(mods,swap){
  if(s.cooling==='race'){box('OilCooler',.30,.11,.04,-.25,-.20,.38,steel);tube('OilHose',[[-.38,-.17,.37],[-.45,-.13,.21],[-.31,-.10,.11]],.013,black);}
  add('ClutchHousing',new T.CylinderGeometry(.15,.15,.11,16),steel,.43,-.07,0,0,0,Math.PI/2);add('Flywheel',new T.CylinderGeometry(.12,.12,.025,20),s.flywheel==='race'?metal:steel,.50,-.07,0,0,0,Math.PI/2);
  if(['turbo-four','turbo-six'].includes(swap?.layout)){add('TurboCompressor',new T.TorusGeometry(.068,.033,8,18,Math.PI*1.8),metal,.36,.07,-.29);add('TurboInlet',new T.CylinderGeometry(.037,.037,.075,12),black,.36,.07,-.255,Math.PI/2);tube('ChargePipe',[[.42,.10,-.28],[.51,.10,-.13],[.50,.05,.32],[.20,.06,.34]],.032,metal);}
+ // Accessory drive: distinct pulley meshes rotate around their own shafts.
+ const driveX=six?-.56:-.40;
+ for(const [id,y,z,r] of [['CrankPulley',-.10,-.04,.072],['AccessoryPulley',.12,.08,.05]]){
+  const pulley=add(id,new T.CylinderGeometry(r,r,.032,18),steel,driveX,y,z,0,0,Math.PI/2);
+  const marker=new T.Mesh(new T.BoxGeometry(.009,r*.78,.009),black);marker.position.set(0,.019,r*.3);pulley.add(marker);
+ }
+ tube('DriveBelt',[[driveX,-.10,-.115],[driveX,-.17,-.04],[driveX,-.13,.025],[driveX,.11,.13],[driveX,.17,.08],[driveX,.12,.03],[driveX,-.10,-.115]],.009,black);
  root.userData.components=root.children.map(o=>o.name);
  const bins=new Map();for(const o of [...root.children]){const key=o.name.replace(/_\d+$/,'')+'|'+o.material.uuid;if(!bins.has(key))bins.set(key,[]);bins.get(key).push(o);}
  for(const objects of bins.values()){if(objects.length<2)continue;const parts=objects.map(o=>{o.updateMatrix();const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();return g.applyMatrix4(o.matrix);});const mesh=new T.Mesh(mergeGeometries(parts),objects[0].material);mesh.name=objects[0].name.replace(/_\d+$/,'');root.add(mesh);parts.forEach(g=>g.dispose());for(const o of objects){o.geometry.dispose();o.removeFromParent();}}
@@ -100,7 +107,7 @@ export function applyEngineModel(car,mods){
 export function setEngineInstalled(car,installed,mods){
  const state=initBay(car);if(!state)return false;
  if(mods!==undefined)state.pending=engineSetup(mods,car.userData.vehicleId);
- if(installed){mountBuild(car,state,state.pending);state.installed=true;closeEngineStand(car);}
+ if(installed){setEngineCutaway(car,false);mountBuild(car,state,state.pending);state.installed=true;closeEngineStand(car);}
  else{park(state);state.installed=false;}
  car.userData.engineRemoved=!state.installed;return true;
 }
@@ -120,14 +127,26 @@ export function openEngineStand(car){
 }
 export function closeEngineStand(car){
  const state=states.get(car);if(!state?.stand)return;
- if(!state.installed)park(state);
+ setEngineCutaway(car,false);if(!state.installed)park(state);
  destroyAssembly(state.stand.root);state.stand=null;
 }
 export function engineStandMotor(car){return states.get(car)?.stand?.socket.children[0]||null;}
-export function animateEngineStand(car,rpm,time){
- const socket=states.get(car)?.stand?.socket;if(!socket)return;
+// The stand and installed motor use the same assembly and drive geometry.
+function animateMotor(socket,rpm,time){
+ if(!socket)return;
  const amplitude=rpm>0?.0015+Math.min(rpm,9000)*.00000035:0;
- socket.position.x=Math.sin(time*72)*amplitude;socket.position.z=Math.cos(time*83)*amplitude;
- const flywheel=socket.getObjectByName('Flywheel');
- if(flywheel&&rpm>0)flywheel.rotation.y=(time*rpm/60*2*Math.PI)%(2*Math.PI);
+ const base=socket.userData.vibrationBase??=socket.position.toArray();
+ socket.position.x=base[0]+Math.sin(time*72)*amplitude;socket.position.z=base[2]+Math.cos(time*83)*amplitude;
+ const last=socket.userData.lastMotorTime??0,dt=Math.max(0,Math.min(.1,time-last));socket.userData.lastMotorTime=rpm>0?time:0;
+ for(const name of ['Flywheel','CrankPulley','AccessoryPulley']){
+  const mesh=socket.getObjectByName(name);
+  if(mesh&&rpm>0)mesh.rotateY(dt*rpm/60*Math.PI*2);
+ }
+}
+export function animateEngineStand(car,rpm,time){animateMotor(states.get(car)?.stand?.socket,rpm,time);}
+export function animateInstalledEngine(car,rpm,time){const state=states.get(car);if(state?.installed)animateMotor(state.mount,rpm,time);}
+export function setEngineCutaway(car,enabled){
+ const motor=engineStandMotor(car);if(!motor||motor.userData.layout==='authored-stock')return false;
+ for(const object of motor.children){if(/^(EngineBlock|Sump|CylinderHead|ValveCover|CoverRib)/.test(object.name))object.visible=!enabled;}
+ motor.userData.cutaway=!!enabled;return true;
 }
