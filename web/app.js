@@ -3,7 +3,7 @@ import {addGarageMurals} from './garageMurals.js';
 import {serviceSetup,serviceCondition,recordService} from './workshopService.js';
 import {isRacerResource} from './racerResources.js';
 import {enginePartPreview} from './enginePartPreview.js';
-import {applyEngineModel,engineBayStatus,setEngineInstalled} from './engineModels.js';
+import {applyEngineModel,engineBayStatus,setEngineCutaway,inspectEnginePart} from './engineModels.js';
 import {installRacer} from './racer.js';
 import {manufacturerGroups} from './manufacturers.js';
 import {TUNING_PARTS,tuningSetup} from './raceTuning.js';
@@ -497,7 +497,7 @@ $('engine-inspect').addEventListener('click',()=>{if(!engineBayStatus(currentCar
 $('installed-engine-test').addEventListener('click',()=>{if(engineBayStatus(currentCar).supported&&engineBayStatus(currentCar).installed&&!bonnetOpen&&bonnet)bonnetBtn.click();});
 $('engine-install-toggle').addEventListener('click',()=>{if(!currentCar||race?.phase!=='garage'||!engineBayStatus(currentCar).supported)return;if(friends?.session?.room||friends?.connecting){message('Leave the friend race before removing or installing an engine.');return;}if(!bonnetOpen&&bonnet)bonnetBtn.click();const installed=!engineBayStatus(currentCar).installed;if(garageLab?.transfer(installed))message(installed?'Hoist returning engine to bay.':'Hoist lifting engine onto stand.');});
 
-for(const [k,el] of Object.entries(engineControls))el.addEventListener("change",()=>{if(el.disabled)return;const raw={...engineMods};if(INTERNAL_PART_KEYS.includes(k)&&raw.internals!=='stock'){for(const part of INTERNAL_PART_KEYS)raw[part]=internalVariant(raw,part);raw.internals='stock';}if(k==='internals')for(const part of INTERNAL_PART_KEYS)raw[part]='stock';engineMods=engineSetup({...raw,[k]:el.value},currentCar?.userData.vehicleId);applyCustomization();});
+for(const [k,el] of Object.entries(engineControls))el.addEventListener("change",()=>{if(el.disabled)return;const raw={...engineMods};if(INTERNAL_PART_KEYS.includes(k)&&raw.internals!=='stock'){for(const part of INTERNAL_PART_KEYS)raw[part]=internalVariant(raw,part);raw.internals='stock';}if(k==='internals')for(const part of INTERNAL_PART_KEYS)raw[part]='stock';engineMods=engineSetup({...raw,[k]:el.value},currentCar?.userData.vehicleId);applyCustomization();if(INTERNAL_PART_KEYS.includes(k)&&garageLab?.mode==='stand'&&setEngineCutaway(currentCar,true)){inspectEnginePart(currentCar,k);garageLab.sync();garageDirty=true;}});
 $("engine-reset").addEventListener("click",()=>{engineMods=engineSetup({});applyCustomization();updateGearbox();});
 function rimThumbnail(id){
  if(!renderer)return null;return renderPartThumbnail(buildRim(id),false);
