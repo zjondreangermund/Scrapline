@@ -1,3 +1,4 @@
+import {isRacerResource} from './racerResources.js';
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {bonnetStyle,interiorStyle} from './golfPartStyles.js';
@@ -18,7 +19,7 @@ function initialize(car){
   const copies=materials(o).map(m=>m.clone());o.material=Array.isArray(original)?copies:copies[0];
  }
  car.traverse(o=>{
-  if(!o.isMesh||hoodMeshes.includes(o))return;
+  if(!o.isMesh||isRacerResource(o)||hoodMeshes.includes(o))return;
   const mats=materials(o),matched=m=>!!m?.color&&trimPattern.test((m.name||'')+' '+o.name)&&!exclude.test((m.name||'')+' '+o.name);
   if(!mats.some(matched))return;
   const copies=mats.map(m=>{if(!matched(m))return m;const c=m.clone();trim.push({mat:c,color:c.color.clone(),roughness:c.roughness,metalness:c.metalness,map:c.map,vertexColors:c.vertexColors});return c;});
@@ -30,7 +31,7 @@ function initialize(car){
  car.updateWorldMatrix(true,true);
  const bodyBox=new THREE.Box3().setFromObject(car),center=bodyBox.getCenter(new THREE.Vector3()),size=bodyBox.getSize(new THREE.Vector3());
  car.traverse(o=>{
-  if(!o.isMesh||Array.isArray(o.material)||!/^Golf1inta$/i.test(o.material?.name||''))return;
+  if(!o.isMesh||isRacerResource(o)||Array.isArray(o.material)||!/^Golf1inta$/i.test(o.material?.name||''))return;
   const source=o.geometry,pos=source.attributes.position,idx=source.index,outer=[],inner=[],p=new THREE.Vector3(),q=new THREE.Vector3();
   const n=idx?.count||pos.count;
   for(let i=0;i<n;i+=3){
