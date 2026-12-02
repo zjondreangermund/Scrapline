@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {addDynoCell} from './dynoCell3D.js';
 // Stand and hoist are original low-poly workshop props, in world metres.
 const mat=(color,metalness=.4)=>new T.MeshStandardMaterial({color,roughness:.55,metalness});
 const box=(parent,name,size,pos,material)=>{const m=new T.Mesh(new T.BoxGeometry(...size),material);m.name=name;m.position.set(...pos);parent.add(m);return m;};
@@ -21,7 +22,7 @@ export function buildEngineStand(){
  const hook=new T.Mesh(new T.TorusGeometry(.06,.014,8,16,Math.PI*1.5),steel);hook.name='HoistHook';hook.position.set(-.05,1.60,-.36);root.add(hook);
  return {root,socket};
 }
-export function buildDyno(car){
+export function buildDyno(car,doc){
  const root=new T.Group();root.name='WorkshopDyno';const steel=mat('#39434a'),yellow=mat('#d5a43d'),rubber=mat('#23282e');
  car.updateWorldMatrix(true,true);const wheels=[];car.traverse(o=>{if(o.name.startsWith('WheelSpin_'))wheels.push(o);});
  const rollers=[];
@@ -32,7 +33,7 @@ export function buildDyno(car){
  const blades=new T.Group();blades.name='FanBlades';fan.add(blades);
  for(let i=0;i<5;i++){const b=box(blades,'FanBlade',[.09,.25,.035],[0,.15,0],yellow);const pivot=new T.Group();blades.add(pivot);pivot.add(b);pivot.rotation.z=i*Math.PI*2/5;}
  box(root,'FanBase',[.78,.12,.48],[0,.06,3.2],steel);
- root.visible=false;return {root,rollers,blades,wheels};
+ const cell=addDynoCell(root,car,doc);root.visible=false;return {root,rollers,blades,wheels,...cell};
 }
 
 // Transfer crane uses a moving ground carriage, articulated boom and taut chain.

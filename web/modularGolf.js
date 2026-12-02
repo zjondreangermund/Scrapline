@@ -1,4 +1,5 @@
 import {aerofoilGeometry} from './bodyPanelMeshes.js';
+import {prepareEngineBay} from './engineModels.js';
 import {isRacerResource} from './racerResources.js';
 import {applyReplacementBumpers} from './bumperSlots.js';
 import * as THREE from 'three';
@@ -120,6 +121,7 @@ function build(s,setup,car,paint){
  }
 }
 export function applyModular(car,value,paint='#dfded8'){
+ if(supportsModular(car))prepareEngineBay(car);
  const s=init(car);if(!s)return false;const setup=modularSetup(value);
  if(s.rig){s.rig.position.y=s.baseY-setup.height/1000/car.getWorldScale(new THREE.Vector3()).y;groundVehicle(car,.006);}
  for(const a of s.affected){const m=a.mat,id=setup[a.key];m.color.copy(a.color);m.opacity=a.opacity;m.transparent=a.transparent;m.depthWrite=a.depthWrite;m.roughness=a.roughness;m.map=a.map;

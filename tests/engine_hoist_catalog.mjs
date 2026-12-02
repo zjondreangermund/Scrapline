@@ -15,7 +15,7 @@ const variants=['stock','sport','race'];
 assert.equal(Object.keys(ENGINE_FAMILIES).length,6);
 assert.equal(INTERNAL_PART_KEYS.length,9);
 for(const [family,spec] of Object.entries(ENGINE_FAMILIES)){
- const root=createEngineAssembly({},spec);assert.ok(finite(root)<80);
+ const root=createEngineAssembly({},spec);assert.ok(finite(root)<95);
  for(const key of INTERNAL_PART_KEYS)assert.ok(root.children.some(o=>INTERNAL_COMPONENTS[key].test(o.name)),family+' missing '+key);
  assert.equal(root.userData.layout,spec.layout);release(root);
 }

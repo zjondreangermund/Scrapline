@@ -12,10 +12,9 @@ Object.assign(car.userData,car.getObjectByName('GolfMk1BlackSnow').userData);
 car.scale.setScalar(1.12);car.position.set(.2,.07,-.4);car.updateMatrixWorld(true);
 const original=car.getObjectByName('GolfMk1BlackSnow_Golf1dviglo');
 const auxiliary=car.getObjectByName('GolfMk1BlackSnow_etk800001');
-const before=new T.Box3().setFromObject(original);
+const originalIndices=original.geometry.index.count;
 assert.ok(applyEngineModel(car,{}));const mount=car.getObjectByName('EngineBayMount'),storage=car.getObjectByName('EngineStorage');
-const stock=mount.children[0];assert.equal(stock.children.length,2);assert.equal(original.parent,stock);assert.equal(auxiliary.parent,stock);
-assert.ok(before.min.distanceTo(new T.Box3().setFromObject(original).min)<1e-5,'stock position must not change on separation');
+const stock=mount.children[0];assert.ok(stock.children.length>=3);assert.ok(stock.userData.authoredMotorTriangles>4000);assert.notEqual(auxiliary.parent,stock);assert.ok(original.geometry.index.count<originalIndices);const motor=stock.getObjectByName('GolfMk1BlackSnow_Golf1dviglo_MotorIslands');const before=new T.Box3().setFromObject(motor);
 assert.equal(mount.children.length,1);assert.equal(storage.visible,false);
 assert.ok(setEngineInstalled(car,false));assert.equal(mount.children.length,0);assert.equal(car.userData.engineRemoved,true);assert.equal(stock.parent,storage);assert.equal(engineBayStatus(car).installed,false);
 for(const [id,spec] of Object.entries(ENGINE_SWAPS)){
@@ -29,6 +28,6 @@ for(const [id,spec] of Object.entries(ENGINE_SWAPS)){
  assert.ok(setEngineInstalled(car,true));assert.equal(mount.children[0],newMotor,'same engine reinstalls without generating duplicate');
  assert.ok(setEngineInstalled(car,false));assert.equal(mount.children.length,0);
 }
-assert.ok(applyEngineModel(car,{}));assert.ok(setEngineInstalled(car,true));assert.equal(mount.children[0],stock);assert.equal(storage.children.length,0);assert.ok(before.min.distanceTo(new T.Box3().setFromObject(original).min)<1e-5);
+assert.ok(applyEngineModel(car,{}));assert.ok(setEngineInstalled(car,true));assert.equal(mount.children[0],stock);assert.equal(storage.children.length,0);assert.ok(before.min.distanceTo(new T.Box3().setFromObject(motor).min)<1e-5);
 assert.equal(setEngineInstalled(new T.Group(),false),false);assert.equal(engineBayStatus(null).supported,false);
 console.log('ENGINE_BAY_OK real Golf mesh separation, empty mount, exclusive swaps, part replacement, reinstall and factory restoration');
