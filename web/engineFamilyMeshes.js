@@ -16,7 +16,7 @@ export function loftCover(layout){
   const a=i/segments*Math.PI*2,cos=Math.cos(a),sin=Math.sin(a),shape=n=>Math.sign(n)*Math.pow(Math.abs(n),.42);
   points.push(shape(cos)*s.length*.5*scale,y+Math.cos(a*2)*s.offset*.25,shape(sin)*s.width*.5*scale);
  }
- for(let r=0;r<rings.length-1;r++)for(let i=0;i<segments;i++){const a=r*segments+i,b=r*segments+(i+1)%segments;indices.push(a,b,a+segments,b,b+segments,a+segments);}
+ for(let r=0;r<rings.length-1;r++)for(let i=0;i<segments;i++){const a=r*segments+i,b=r*segments+(i+1)%segments;indices.push(a,a+segments,b,b,a+segments,b+segments);}
  const top=points.length/3;points.push(0,rings.at(-1)[0],0);const bottom=points.length/3;points.push(0,rings[0][0],0);
  for(let i=0;i<segments;i++){const j=(i+1)%segments;indices.push(top,(rings.length-1)*segments+j,(rings.length-1)*segments+i,bottom,i,j);}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(points,3));g.setIndex(indices);g.computeVertexNormals();return g;
