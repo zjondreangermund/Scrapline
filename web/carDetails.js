@@ -1,3 +1,4 @@
+import {repairA45Model} from './a45Repair.js';
 import {isRacerResource} from './racerResources.js';
 import {repairCamaroWheels} from './camaroWheels.js';
 import * as THREE from 'three';
@@ -8,7 +9,7 @@ const wheelPart=/tyre|tire|alloy|wheel|lugbolt|treadgroove|brakedisc/i;
 // that origin may be at the car centre and its local Z may not be the axle.
 export function rigWheels(car){
   if(car.getObjectByName('ScraplineWheelRig'))return;
-  repairCamaroWheels(car);
+  repairCamaroWheels(car);repairA45Model(car);
   car.updateWorldMatrix(true,true);
   // E39 wheel origins are exported at the hubs with local X along the axle.
   // Its asymmetric rim/brake detail biases whole-assembly PCA by 6–8 degrees.
