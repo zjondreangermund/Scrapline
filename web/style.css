@@ -645,3 +645,5 @@ body.car-meet-open #community-preview-open{width:100%;display:grid;gap:4px;text-
 @media(prefers-reduced-motion:reduce){.community-popover{animation:none}}
 
 .crank-wordmark{color:#edc46e!important;font-style:italic;font-weight:1000!important;letter-spacing:-.035em!important;text-shadow:2px 2px #24170b,-1px -1px #6e4b20}.crank-loading{font-size:clamp(36px,10vw,75px)}#install-crank{background:#e6b557;color:#14171a;border:1px solid #efc87c;border-radius:5px;padding:8px;font-size:10px;font-weight:900}#install-crank[hidden]{display:none}#community-messages .community-delete{justify-self:end;width:auto;margin:0;padding:4px 7px;font-size:9px;color:#f2c28c;background:#263645;border-color:#6d6151}body.in-race #install-crank{display:none!important}
+
+@media(max-width:700px){#install-crank{position:fixed;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:7;min-height:36px;box-shadow:0 3px 15px #0009}body.editor-open #install-crank,body.showroom-open #install-crank,body.car-meet-open #install-crank{display:none!important}}

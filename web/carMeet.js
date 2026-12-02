@@ -16,7 +16,7 @@ export function meetSlot(index,count){
 // Keep rear bumper near the wall; use actual model bounds rather than a fixed
 // offset. Drivers remain inside the painted bay, beside or in front of the car.
 export function meetCarOffset(minZ,count){return -4+(count>=5?.65:1.3)-minZ;}
-export function meetDriverSpot(bounds,worker,offset=0){return {x:worker?0:Math.min(2.55,bounds.max.x+.55),z:Math.min(4.3,worker?bounds.max.z+offset+.42:(bounds.min.z+bounds.max.z)/2+offset),yaw:worker?Math.PI:Math.PI/2};}
+export function meetDriverSpot(bounds,worker,offset=0){return {x:worker?0:Math.min(2.2,bounds.max.x+.55),z:Math.min(4.3,worker?bounds.max.z+offset+.42:(bounds.min.z+bounds.max.z)/2+offset),yaw:worker?Math.PI:Math.PI/2};}
 export function meetOverview(count,aspect,azimuth=0,elevation=.64){
  const n=Math.max(1,Math.min(MEET_PAGE_SIZE,count)),slots=Array.from({length:n},(_,i)=>meetSlot(i,n));
  const lookX=(Math.min(...slots.map(s=>s.x))+Math.max(...slots.map(s=>s.x)))/2,lookZ=(Math.min(...slots.map(s=>s.z))+Math.max(...slots.map(s=>s.z)))/2;
