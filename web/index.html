@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=5">
   <meta name="theme-color" content="#091018"><meta name="description" content="CRANK - mobile 3D garage study for a customizable Volkswagen-inspired drag racer">
   <title>CRANK | Street Racing</title><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CRANK"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./style.css?v=097">
+  <link rel="icon" href="/icon-192.png" type="image/png"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./style.css?v=097b">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -12,7 +12,7 @@
     <div id="viewport" aria-label="3D vehicle preview"></div>
     <div class="vignette"></div>
     <header class="top">
-      <div class="brand"><span class="brand-icon">C<span class="brand-bar">/</span></span><span><b class="crank-wordmark">CRANK</b><small>BUILT AFTER DARK</small></span></div>
+      <div class="brand"><img class="crank-brand-photo" src="/icon-192.png" alt=""><span><b class="crank-wordmark">CRANK</b><small>BUILT AFTER DARK</small></span></div>
       <button id="install-crank" type="button" hidden>INSTALL CRANK</button><button id="fullscreen-garage" class="fullscreen-toggle" type="button" aria-pressed="false">⛶ FULLSCREEN</button><button id="landscape-start" type="button" aria-label="Enter landscape full screen">LANDSCAPE ↔</button>
       <div class="build-tag"><span class="live-dot"></span>PLAYABLE BUILD <span class="build-version">• ALPHA 0.97</span></div>
     </header>
@@ -121,12 +121,12 @@
     <div id="spectator-hud" class="spectator-hud" aria-label="Spectator car selection" hidden><button id="spectator-follow-0" type="button" aria-pressed="true"><strong id="spectator-name-0"></strong><small id="spectator-stats-0"></small><span>FOLLOW</span></button><button id="spectator-follow-1" type="button" aria-pressed="false"><strong id="spectator-name-1"></strong><small id="spectator-stats-1"></small><span>FOLLOW</span></button></div>
     <div id="friend-network" class="friend-network" role="status" hidden></div>
     <div class="toast" id="toast" aria-live="polite"></div>
-    <div class="loading" id="loading"><div class="spinner"></div><strong class="crank-loading crank-wordmark">CRANK</strong><span>PREPARING YOUR GARAGE…</span><small id="loading-details">Loading the vehicle and lighting</small></div>
+    <div class="loading" id="loading"><div class="spinner"></div><img class="crank-loading-photo" src="/icon-192.png" alt="CRANK"><strong class="crank-loading crank-wordmark">CRANK</strong><span>PREPARING YOUR GARAGE…</span><small id="loading-details">Loading the vehicle and lighting</small></div>
     <div class="unsupported" id="unsupported" hidden><b>3D graphics aren't available</b><span>Try opening this page in Chrome or another WebGL-capable browser.</span><button id="airbrush-fallback" type="button">OPEN FLAT AIRBRUSH EDITOR</button></div>
   <p class="asset-credit"><a id="asset-model-link" href="https://sketchfab.com/3d-models/volkswagen-golf-mk1-tuning-191d4905f1274cee8539a39a0a672fd9" target="_blank" rel="noopener">Golf Mk1 by Black Snow</a> · <a id="asset-license-link" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · optimized for CRANK</p>
 </main>
   <script src="/vendor/colyseus.js?v=0.18.10"></script>
-  <script type="module" src="./app.js?v=097"></script><script type="module" src="./install.js?v=097"></script>
+  <script type="module" src="./app.js?v=097b"></script><script type="module" src="./install.js?v=097b"></script>
 
   <aside id="opponent-chat" hidden aria-label="Opponent chat">
     <p id="opponent-chat-toast" role="status" hidden></p><div id="emoji-balloons" role="status" aria-live="polite"></div>

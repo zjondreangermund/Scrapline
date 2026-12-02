@@ -655,3 +655,5 @@ body.car-meet-open #community-preview-open{width:100%;display:grid;gap:4px;text-
 .tuning-lock-bar button[hidden]{display:none!important}.tuning-lock-bar #tuning-cancel{background:#283b4c;color:#fff;border-color:#718393}
 #tuning-studio:not(.tuning-editing) input[type=range]:disabled{opacity:.65;pointer-events:none;touch-action:pan-y}
 #tuning-studio #tuning-reset:disabled,#tuning-studio #tuning-copy:disabled{opacity:.45;cursor:default}
+
+.crank-brand-photo{width:40px;height:40px;object-fit:cover;border:1px solid #e8ba6a;border-radius:7px;flex:0 0 auto}.crank-loading-photo{width:clamp(74px,18vw,126px);aspect-ratio:1;border-radius:13px;box-shadow:0 0 24px #d59c4140}@media(max-width:700px){.crank-brand-photo{width:34px;height:34px}}
