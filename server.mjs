@@ -32,8 +32,8 @@ async function serve(req,res,garageRoute) {
   res.writeHead(200, { ...(compressed?{"Content-Encoding":"gzip","Vary":"Accept-Encoding"}:{}), ...(pathname.endsWith(".apk")?{"Content-Disposition":"attachment; filename=CRANK.apk"}:{}), "Content-Type":compressed?"model/gltf-binary":types[extname(file).toLowerCase()] || "application/octet-stream", "Cache-Control":pathname.endsWith(".glb") ? "public, max-age=3600" : "no-cache", "X-Content-Type-Options":"nosniff" });
   if(req.method==='HEAD')res.end();else createReadStream(file).pipe(res);
 }
-export async function startServer({listenPort=port,hostname='0.0.0.0',signals=true,garageDirectory=process.env.CRANK_GARAGE_DIR|| (process.env.RAILWAY_VOLUME_MOUNT_PATH?resolve(process.env.RAILWAY_VOLUME_MOUNT_PATH,'garages'):(process.env.NODE_ENV==='production'?null:resolve(root,'builds/garages')))}={}){
- const garageRoute=createGarageRoute({directory:garageDirectory});
+export async function startServer({listenPort=port,hostname='0.0.0.0',signals=true,careerEnabled=false,garageDirectory=process.env.CRANK_GARAGE_DIR|| (process.env.RAILWAY_VOLUME_MOUNT_PATH?resolve(process.env.RAILWAY_VOLUME_MOUNT_PATH,'garages'):(process.env.NODE_ENV==='production'?null:resolve(root,'builds/garages')))}={}){
+ const garageRoute=createGarageRoute({directory:garageDirectory,careerEnabled});
  const route=(req,res)=>serve(req,res,garageRoute);
  const transport=new WebSocketTransport({maxPayload:2048,pingInterval:3000,pingMaxRetries:3,verifyClient:info=>sameOrigin(info.req)});
  const gameServer=new Server({transport,greet:false,gracefullyShutdown:signals,express:app=>{app.get('/',route);app.use(route);}});
