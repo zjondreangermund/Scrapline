@@ -1,3 +1,4 @@
+import {RacerPicker} from './racerPicker.js';
 import {activityLabel} from './presenceStatus.js';
 import {readPreference,writePreference,meetView,MEET_VIEW_KEY} from './playerPreferences.js';
 
@@ -59,6 +60,7 @@ export class CarMeet{
  $('meet-live').onclick=()=>{this.returnAfterRace=false;this.close();$('live-races').scrollIntoView?.({block:'nearest'});};
  $('meet-prev').onclick=()=>this.changePage(-1);$('meet-next').onclick=()=>this.changePage(1);$('meet-overview').onclick=()=>{this.selected=null;this.azimuth=0;this.elevation=.52;writePreference(MEET_VIEW_KEY,meetView(this));this.targetCamera();this.controls();};
  $('meet-quarter').onclick=()=>this.sendChallenge(402.336);$('meet-long').onclick=()=>this.sendChallenge(800);
+ this.racerPicker=new RacerPicker($('meet-racer-picker'));
  $('meet-racer-picker').onchange=()=>{const id=$('meet-racer-picker').value;if(id)this.focus(id);else{this.selected=null;this.targetCamera();this.controls();}};
  $('meet-chat-toggle').onclick=()=>this.toggleChat();$('meet-fullscreen').onclick=()=>$('fullscreen-garage').click();
  $('meet-garage').onclick=()=>{this.returnAfterRace=false;this.close();$('friend-close').click();};
@@ -85,7 +87,7 @@ export class CarMeet{
  changePage(n){this.page=Math.max(0,Math.min(Math.max(0,Math.ceil(this.roster().length/MEET_PAGE_SIZE)-1),this.page+n));this.selected=null;this.targetCamera();this.refresh();}
  focus(id){const index=this.roster().findIndex(p=>p.id===id);if(index<0)return;if(!this.active)this.open();if(!this.active)return;this.page=Math.floor(index/MEET_PAGE_SIZE);this.selected=id;this.refresh();this.targetCamera();this.controls();}
  sendChallenge(distance){const p=this.roster().find(p=>p.id===this.selected);if(!p||p.id===this.self||p.busy||this.busy)return;this.challenge(p.id,distance);}
- controls(){const p=this.roster().find(p=>p.id===this.selected);$('meet-selected').textContent=p?p.name+' · '+vehicleProfile(p.car).name+' · '+activityLabel(p):'Select a car or racer below.';for(const id of ['meet-quarter','meet-long'])$(id).disabled=!p||p.id===this.self||p.busy||this.busy;const picker=$('meet-racer-picker'),roster=this.roster(),signature=JSON.stringify(roster.map(q=>[q.id,q.name,q.car,activityLabel(q)]));if(signature!==this.pickerSignature){this.pickerSignature=signature;picker.replaceChildren(new Option('All racers · overview',''),...roster.map(q=>new Option(q.name+' · '+vehicleProfile(q.car).name+' · '+activityLabel(q),q.id)));}picker.value=this.selected||'';$('meet-prev').disabled=this.page===0;$('meet-next').disabled=(this.page+1)*MEET_PAGE_SIZE>=this.roster().length;}
+ controls(){const p=this.roster().find(p=>p.id===this.selected);$('meet-selected').textContent=p?p.name+' · '+vehicleProfile(p.car).name+' · '+activityLabel(p):'Select a car or racer below.';for(const id of ['meet-quarter','meet-long'])$(id).disabled=!p||p.id===this.self||p.busy||this.busy;const roster=this.roster();this.racerPicker?.update(roster.map(q=>({id:q.id,label:q.name+' · '+vehicleProfile(q.car).name+' · '+activityLabel(q)})),this.selected||'');$('meet-prev').disabled=this.page===0;$('meet-next').disabled=(this.page+1)*MEET_PAGE_SIZE>=this.roster().length;}
  remove(entry){if(entry.car)this.disposeCar(entry.car);if(entry.driver)disposeObject(entry.driver);entry.group.removeFromParent();}
  async refresh(){if(!this.active||!this.scene)return;const roster=this.roster();this.page=Math.min(this.page,Math.max(0,Math.ceil(roster.length/MEET_PAGE_SIZE)-1));const visible=roster.slice(this.page*MEET_PAGE_SIZE,(this.page+1)*MEET_PAGE_SIZE);if(!roster.some(p=>p.id===this.selected))this.selected=null;
  const wanted=new Set(visible.map(p=>p.id));for(const [id,e] of this.entries)if(!wanted.has(id)||e.key!==JSON.stringify(visible.find(p=>p.id===id)?.display||{})){this.remove(e);this.entries.delete(id);}

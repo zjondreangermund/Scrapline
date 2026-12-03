@@ -578,14 +578,14 @@ export class DragRace {
     if(pDone&&aDone||pDone&&!this.aiFinishTime&&this.elapsed-this.finishTime>(this.raceDistance===LONG_RACE?25:15)||aDone&&!p.started&&this.elapsed-this.aiFinishTime>3)this.finish();
   }
   present(dt){
-    const p=this.playerVehicle,a=this.aiVehicle;
+    const p=this.playerVehicle,a=this.aiVehicle,sound=this.networkAudioVehicle||p;
     const warmup=document.getElementById?.('warmup-controls');if(warmup)warmup.hidden=this.phase!=='warmup';
     const heatMeter=document.getElementById?.('tyre-heat-meter');if(heatMeter){heatMeter.hidden=this.phase!=='warmup';const heat=Math.round(Math.max(0,Math.min(100,p.tyreHeat||0)));const fill=document.getElementById('tyre-heat-fill');if(fill)fill.style.width=heat+'%';const value=document.getElementById('tyre-heat-value');if(value)value.textContent=heat+'%';heatMeter.setAttribute('aria-valuenow',String(heat));heatMeter.dataset.brake=p.handbrake?'on':'off';}
     this.atmosphere?.update(Date.now(),4-p.distance);this.starter?.update(dt,this);
     updateBodyMotion(this.player,dt,{throttle:this.throttle?this.throttleValue:0,speed:p.speed,started:p.started,shifting:p.shiftBlend>0});
     updateBodyMotion(this.aiCar,dt,{throttle:a.started?1:.55,speed:a.speed,started:a.started,shifting:a.shiftBlend>0});
     this.presentRivalAudio();
-    this.audio.updateBurnout?.(p,this.phase==='warmup'&&!this.networkPaused);
+    this.audio.updateBurnout?.(sound,this.phase==='warmup'&&!this.networkPaused);
     document.body.classList.toggle('driving',this.phase==='running'&&p.started);
     document.body.classList.toggle('camera-locked',!!this.cameraLocked);
     const lamp=launchLampState(this.countdown,this.phase);
@@ -609,7 +609,7 @@ export class DragRace {
       const n=Math.ceil(this.countdown);
 
       const rpm=p.rpm;this.updateGauge(rpm);this.ui.rpm.textContent=String(Math.round(rpm));
-      this.audio.tick(rpm,this.throttle?this.throttleValue:0,!this.networkPaused&&!engineBlown(p));
+      this.audio.tick(sound.rpm,this.throttle?this.throttleValue:0,!this.networkPaused&&!engineBlown(p));
       this.showSignal(n===4?"STAGE":String(Math.max(1,n)),"staging");this.frameCamera(dt);return;
     }
 
@@ -651,7 +651,7 @@ export class DragRace {
     this.ui.distance.textContent=String(Math.floor(Math.min(this.raceDistance||QUARTER_MILE,p.distance)));
     this.ui.player.style.width=(Math.min(1,p.distance/(this.raceDistance||QUARTER_MILE))*100).toFixed(2)+"%";
     this.ui.opponent.style.width=(Math.min(1,a.distance/(this.raceDistance||QUARTER_MILE))*100).toFixed(2)+"%";
-    this.audio.tick(p.rpm,this.throttle?this.throttleValue:0,!engineBlown(p)&&this.phase!=="complete"&&(!this.finishTime||p.speed>0)&&!this.networkPaused,p.speed);
+    this.audio.tick(sound.rpm,this.throttle?this.throttleValue:0,!engineBlown(p)&&this.phase!=="complete"&&(!this.finishTime||p.speed>0)&&!this.networkPaused,sound.speed);
     if(this.phase==="running"&&!this.networkPaused&&!this.networkReplay)this.finishReplay?.record(dt,p,a);
     this.frameCamera(dt);
   }

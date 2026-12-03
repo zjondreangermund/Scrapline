@@ -10,7 +10,7 @@ export class PredictedCar{
  integrate(frame,notify){const v=this.vehicle,p=this.profile,previousGear=v.gear;let result=null;
   if(frame.action&&frame.phase==='waiting')warmupShift(v,p.shift);
   if(frame.action&&frame.phase==='running'){
-   if(!v.started){beginLaunch(v,launchQuality(v.rpm,frame.elapsed,p),p.traction,frame.elapsed);result={type:'launch',gear:1};}
+   if(!v.started){const from=v.rpm;beginLaunch(v,launchQuality(v.rpm,frame.elapsed,p),p.traction,frame.elapsed);result={type:'launch',gear:1,from};}
    else{const q=shift(v,true,p.shift.min,p.shift.max,p.traction);if(q!=='busy'&&q!=='max')result={type:'shift',gear:v.gear,from:v.shiftFromRpm,to:v.rpm};}
   }
   const gear=v.gear;if(frame.phase==='waiting')advanceWarmup(v,STEP,frame.throttle,frame.burnout,p.traction);else if(frame.phase==='countdown')advanceFreeRev(v,STEP,frame.throttle);else if(frame.phase==='running')advanceVehicle(v,STEP,frame.throttle,this.auto);
