@@ -26,11 +26,11 @@ async function serve(req,res,garageRoute,rankings) {
   if(req.url==="/health"){res.writeHead(200,{"Content-Type":"application/json"});res.end(JSON.stringify({ok:true,multiplayer:true}));return;}
   let pathname;try{pathname=decodeURIComponent(new URL(req.url,"http://localhost").pathname);}catch{res.writeHead(400);res.end();return;}
   let relative = pathname === "/" ? "web/index.html" : pathname.startsWith("/game/assets/") ? pathname.slice(1) : "web" + pathname;
-  if(pathname==='/track-test'||pathname==='/track-test/')relative='web/track-test/index.html';
+  if(pathname==='/track-test'||pathname.startsWith('/track-test/')){relative=previewAccess(req,res);if(!relative)return;}
   if(pathname==="/vendor/colyseus.js")relative="node_modules/@colyseus/sdk/dist/colyseus.js";
   let file = resolve(root, relative);
   if (file !== root && !file.startsWith(root + sep)) { res.writeHead(403); res.end("Forbidden"); return; }
-  if(file.startsWith(resolve(root,'web/track-test')+sep)&&!previewAccess(req,res))return;
+  if(file.startsWith(resolve(root,'web/track-test')+sep)&&!pathname.startsWith('/track-test/')){res.writeHead(404);res.end('Not found');return;}
   if(pathname==='/vendor/colyseus.js'&&/gzip/.test(req.headers['accept-encoding']||'')){res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Content-Encoding':'gzip','Vary':'Accept-Encoding','Cache-Control':'public, max-age=86400','X-Content-Type-Options':'nosniff'});if(req.method==='HEAD')res.end();else res.end(sdkGzip);return;}
   const compressed=file.endsWith('.glb')&&!existsSync(file)&&existsSync(file+'.gz');
   if(compressed)file+='.gz';

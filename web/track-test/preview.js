@@ -3,12 +3,12 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {PreviewScene} from './scene.js';
-import {VENUES} from '../trackVenues.js';
-import {VEHICLE_CATALOG} from '../vehicleCatalog.js';
-import {enhanceMaterials} from '../world.js';
-import {newVehicle,beginLaunch,advanceVehicle,shift} from '../racePhysics.js';
-import {vehicleProfile} from '../vehicles.js';
-import {enginePower} from '../engineUpgrades.js';
+import {VENUES} from '/trackVenues.js';
+import {VEHICLE_CATALOG} from '/vehicleCatalog.js';
+import {enhanceMaterials} from '/world.js';
+import {newVehicle,beginLaunch,advanceVehicle,shift} from '/racePhysics.js';
+import {vehicleProfile} from '/vehicles.js';
+import {enginePower} from '/engineUpgrades.js';
 const $=id=>document.getElementById(id);
 try{
  const scene=new T.Scene();scene.fog=new T.FogExp2('#91adbe',.0025);const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1;document.body.prepend(renderer.domElement);
