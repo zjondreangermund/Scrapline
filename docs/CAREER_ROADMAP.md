@@ -20,3 +20,6 @@ Server-only career car ownership/build records, gated dealership, catalogue-pric
 
 ## Alpha 1.09 public track rollback
 At owner request, the public racing scene and Quick Race interface are restored to the proven Alpha 1.07 version. Track selection is not exposed or read at runtime, including previously stored venue preferences. All four prototype tracks and their geometry checks remain in the repository; the `develop/track-venue-testing` branch preserves the complete Alpha 1.08 preview integration for separate testing. No public preview switch. The locked career economy, AI roster, and cloud player saves are preserved. Re-enable only after device testing and explicit approval.
+
+## Private track inspection link
+Capability-gated `/track-test/` route on the existing service; no public menu or new Railway service. Uses the development scene geometry and shared game physics for an automated Golf test drive; orbit, distance slider, day/night, finish and runout inspections. No multiplayer, garage storage, economy, or career access. The owner link must remain private. It is a visual test, not the full competitive racing UI.
