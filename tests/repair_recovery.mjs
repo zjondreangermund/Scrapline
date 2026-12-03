@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import * as T from 'three';
+import {JSDOM} from 'jsdom';
+import {serviceSetup,serviceRepairQuote,repairService,serviceCost,serviceCondition,addServiceCredits} from '../web/workshopService.js';
+import {applyMultiplayerPrize} from '../web/multiplayerRewards.js';
+import {createGarageLab} from '../web/garageLab.js';
+const mods={swap:'toyota-2jz'};
+let s=serviceSetup({credits:100,clutch:40,gearbox:40,tyres:40});
+assert.deepEqual(serviceRepairQuote(s,mods,'clutch'),{cost:360,payNow:100,owed:260,canRepair:true});
+s=repairService(s,mods,'clutch');assert.equal(s.clutch,100);assert.equal(s.credits,0);assert.equal(s.repairDebt,260);
+s=repairService(s,mods,'gearbox');s=repairService(s,mods,'tyres');assert.equal(s.repairDebt,1040);assert.equal(s.credits,0);assert.equal(s.gearbox,100);assert.equal(s.tyres,100);
+const repeat=repairService(s,mods,'clutch');assert.deepEqual(repeat,s,'a repeated healthy repair adds no debt');
+assert.deepEqual(serviceSetup(JSON.parse(JSON.stringify(s))),s);
+addServiceCredits(s,75);assert.equal(s.repairDebt,965);assert.equal(s.credits,0);
+const prize={id:'12345678-1234-1234-1234-123456789abc:1',car:'golf-mk1',distance:402.336,credits:100};assert.equal(applyMultiplayerPrize(s,prize,'golf-mk1'),true);assert.equal(s.repairDebt,865);assert.equal(applyMultiplayerPrize(s,prize,'golf-mk1'),false);assert.equal(s.repairDebt,865);
+addServiceCredits(s,900);assert.equal(s.repairDebt,0);assert.equal(s.credits,35);
+assert.equal(serviceRepairQuote(s,mods,'__proto__'),null);assert.equal(repairService(s,mods,'invalid'),null);
+const capped=serviceSetup({credits:0,repairDebt:10000000,clutch:40});assert.equal(serviceRepairQuote(capped,mods,'clutch').canRepair,false);assert.equal(repairService(capped,mods,'clutch'),null,'debt limit must not silently erase repair cost');
+assert.equal(repairService(serviceSetup({credits:0,motors:{'toyota-2jz':90}}),mods,'engine'),null,'nonessential healthy engine rebuilding still requires CR');
+const blown=serviceSetup({credits:0,motors:{'toyota-2jz':0}}),bill=serviceCost(blown,mods,'engine'),fixed=repairService(blown,mods,'engine');assert.equal(serviceCondition(fixed,mods).engineBlown,false);assert.equal(fixed.repairDebt,bill);
+const dom=new JSDOM(readFileSync('web/index.html','utf8')),d=dom.window.document,scene=new T.Scene(),car=new T.Group();car.userData.vehicleId='golf-mk1';const engine=new T.Mesh(new T.BoxGeometry(.6,.5,.8));engine.name='EngineAssembly';car.add(engine);scene.add(car);
+let ledger=serviceSetup({credits:0,clutch:40,gearbox:40,tyres:40}),notice='';
+const lab=createGarageLab({doc:d,scene,getCar:()=>car,getBuild:()=>({mods,tuning:{}}),getRace:()=>({phase:'garage',audio:{stop(){}}}),canWork:()=>true,getService:()=>ledger,setService:value=>ledger=value,onDirty(){},focus(){},notice:value=>notice=value});
+try{lab.showInstalled();for(const part of ['clutch','gearbox','tyres']){const button=d.getElementById('service-'+part);assert.equal(button.disabled,false);assert.match(button.textContent,/FROM FUTURE RACE EARNINGS/);button.click();assert.equal(ledger[part],100);assert.equal(button.disabled,true);}assert.equal(ledger.credits,0);assert.equal(ledger.repairDebt,1140);assert.match(notice,/1140 CR/);assert.match(d.getElementById('workshop-service-credits').textContent,/1,140/);console.log('REPAIR_RECOVERY_OK zero/partial CR repairs, unchanged costs, bounded saved debt, repayment before wallet, duplicate reward protection and workshop UI');}finally{lab.close();dom.window.close();}

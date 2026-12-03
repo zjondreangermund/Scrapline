@@ -1,4 +1,4 @@
-// Device-local service ledger. Server race physics never trusts saved wear or credits.
+// Online garage service ledger. Server race physics never trusts saved wear or credits.
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,Number.isFinite(n)?n:a));
 const MOTOR_IDS=['stock','vw-20t','vw-32vr6','honda-k20','toyota-2jz'];
 const key=mods=>MOTOR_IDS.includes(mods?.swap)?mods.swap:'stock';
@@ -47,14 +47,20 @@ export function recordService(raw,mods,vehicle,{completed=false,driven=false}={}
  return s;
 }
 export function serviceCost(raw,mods,part){
- const s=serviceSetup(raw),p=SERVICE_PARTS[part];if(!p)return null;
+ const s=serviceSetup(raw),p=Object.hasOwn(SERVICE_PARTS,part)?SERVICE_PARTS[part]:null;if(!p)return null;
  if(part==='engine')return ['internals',...motorFields].reduce((sum,name)=>sum+Math.ceil((100-partHealth(s,mods,name))*SERVICE_PARTS[name].rate),0);
  return Math.ceil((100-partHealth(s,mods,part))*p.rate);
 }
+export function serviceRepairQuote(raw,mods,part){
+ const s=serviceSetup(raw),cost=serviceCost(s,mods,part);if(cost===null)return null;
+ const payNow=Math.min(s.credits,cost),owed=cost-payNow;
+ const recovery=['clutch','gearbox','tyres'].includes(part)||(part==='engine'&&overall(s,key(mods))<=0);
+ return {cost,payNow,owed,canRepair:owed===0||(recovery&&s.repairDebt+owed<=10000000)};
+}
 export function addServiceCredits(service,amount){const earned=Math.max(0,Math.floor(Number.isFinite(amount)?amount:0)),paid=Math.min(service.repairDebt||0,earned);service.repairDebt=Math.max(0,(service.repairDebt||0)-paid);service.credits=Math.min(10000000,service.credits+earned-paid);return service;}
 export function repairService(raw,mods,part){
- const s=serviceSetup(raw),id=key(mods),cost=serviceCost(s,mods,part);if(cost===null)return null;
- if(cost>s.credits){if(part!=='engine'||overall(s,id)>0)return null;s.repairDebt=Math.min(10000000,s.repairDebt+cost-s.credits);s.credits=0;}else s.credits-=cost;
+ const s=serviceSetup(raw),id=key(mods),quote=serviceRepairQuote(s,mods,part);if(!quote?.canRepair)return null;
+ s.credits-=quote.payNow;s.repairDebt+=quote.owed;
  if(part==='engine'){s.motors[id]=100;s.motorParts[id]={cooling:100,gasket:100,induction:100};}
  else if(part==='internals')s.motors[id]=100;
  else if(motorFields.includes(part)){const parts=s.motorParts[id]??={cooling:100,gasket:100,induction:100};parts[part]=100;}

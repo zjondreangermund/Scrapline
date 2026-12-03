@@ -3,10 +3,24 @@ import * as T from 'three';
 const $=id=>document.getElementById(id);
 export const SHOWROOM_PAGE_SIZE=3;
 export function showroomPage(groups,make,page,size=SHOWROOM_PAGE_SIZE){const all=groups.find(([name])=>name===make)?.[1]||[],pages=Math.max(1,Math.ceil(all.length/size)),index=Math.max(0,Math.min(pages-1,Math.trunc(page)||0));return {index,pages,cars:all.slice(index*size,(index+1)*size)};}
+export function bindManufacturerScroll(doc=document){
+ const picker=doc.getElementById('vehicle-picker'),prev=doc.getElementById('manufacturer-prev'),next=doc.getElementById('manufacturer-next'),win=doc.defaultView;
+ if(!picker||!prev||!next)return {disconnect(){}};
+ const maximum=()=>Math.max(0,picker.scrollWidth-picker.clientWidth);
+ const sync=()=>{prev.disabled=picker.scrollLeft<=1;next.disabled=picker.scrollLeft>=maximum()-1;};
+ const move=direction=>{const left=direction*Math.max(120,picker.clientWidth*.75);if(typeof picker.scrollBy==='function')picker.scrollBy({left,behavior:'smooth'});else picker.scrollLeft=Math.max(0,Math.min(maximum(),picker.scrollLeft+left));sync();};
+ const back=()=>move(-1),forward=()=>move(1);
+ const wheel=event=>{if(event.ctrlKey||!maximum()||Math.abs(event.deltaX)>=Math.abs(event.deltaY))return;event.preventDefault();const unit=event.deltaMode===1?16:event.deltaMode===2?picker.clientWidth:1;picker.scrollLeft=Math.max(0,Math.min(maximum(),picker.scrollLeft+event.deltaY*unit));sync();};
+ prev.addEventListener('click',back);next.addEventListener('click',forward);picker.addEventListener('scroll',sync,{passive:true});picker.addEventListener('wheel',wheel,{passive:false});win?.addEventListener('resize',sync);
+ const resize=win?.ResizeObserver?new win.ResizeObserver(sync):null;resize?.observe(picker);
+ const changes=win?.MutationObserver?new win.MutationObserver(sync):null;changes?.observe(picker,{childList:true});const catalog=doc.getElementById('garage-catalog');if(catalog)changes?.observe(catalog,{attributes:true,attributeFilter:['hidden']});
+ sync();return {sync,disconnect(){prev.removeEventListener('click',back);next.removeEventListener('click',forward);picker.removeEventListener('scroll',sync);picker.removeEventListener('wheel',wheel);win?.removeEventListener('resize',sync);resize?.disconnect();changes?.disconnect();}};
+}
 export class GarageShowroom{
  constructor({groups,loadCar,disposeCar,selectCar,canOpen}){Object.assign(this,{groups,loadCar,disposeCar,selectCar,canOpen,make:null,page:0,entries:[],active:false,epoch:0});
  for(const [make,cars] of groups){const b=document.createElement('button');b.type='button';b.textContent=make+' · '+cars.length;b.dataset.make=make;b.setAttribute('aria-pressed','false');b.onclick=()=>this.open(make);$('vehicle-picker').append(b);}
  $('showroom-close').onclick=()=>this.close();$('showroom-prev').onclick=()=>{this.page--;this.refresh();};$('showroom-next').onclick=()=>{this.page++;this.refresh();};
+ this.manufacturerScroll=bindManufacturerScroll();
  }
  setSelected(id){this.selected=id;for(const b of $('showroom-cars').children)b.setAttribute('aria-pressed',String(b.dataset.vehicle===id));}
  open(make){if(!this.canOpen())return;if(this.active&&this.make===make){this.close();return;}if(!this.active){this.active=true;$('showroom').hidden=false;document.body.classList.add('showroom-open');try{this.renderer=new T.WebGLRenderer({antialias:false,powerPreference:'low-power'});this.renderer.setPixelRatio(Math.min(1.25,devicePixelRatio||1));this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;$('showroom-stage').append(this.renderer.domElement);this.renderer.setScissorTest(true);}catch(e){this.renderer=null;}}

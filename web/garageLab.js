@@ -4,7 +4,7 @@ import * as T from 'three';
 import {openEngineStand,closeEngineStand,animateEngineStand,animateInstalledEngine,setEngineCutaway,engineStandMotor,engineBayStatus,beginEngineTransfer,stepEngineTransfer,finishEngineTransfer,inspectEnginePart,stepEngineExplosion} from './engineModels.js';
 import {buildDyno} from './workshopEquipment.js';
 import {dynoMotion,createManualDyno,manualDynoShift,manualDynoStep} from './workshopDyno.js';
-import {SERVICE_PARTS,serviceSetup,serviceCondition,partHealth,serviceCost,repairService,recordService} from './workshopService.js';
+import {SERVICE_PARTS,serviceSetup,serviceCondition,partHealth,serviceRepairQuote,repairService,recordService} from './workshopService.js';
 import {vehicleProfile} from './vehicles.js';
 import {enginePower} from './engineUpgrades.js';
 import {newVehicle,advanceFreeRev} from './racePhysics.js';
@@ -46,11 +46,11 @@ export function createGarageLab({doc,scene,getCar,getBuild,getRace,canWork,getSe
   $('dyno-pedal').disabled=mode!=='dyno';$('dyno-shift').disabled=!test||mode!=='dyno'||test.vehicle.gear>=test.vehicle.tune.gears.length-1;
   $('workshop-lab-label').textContent=mode==='transfer'?'ENGINE HOIST · TRANSFER IN PROGRESS':mode==='stand'?'ENGINE STAND · TEST BENCH':mode==='installed'?'INSTALLED ENGINE · IGNITION TEST':'CHASSIS DYNO · REFERENCE SIMULATION';
   const failure=$('engine-failure-status'),condition=serviceCondition(s,build.mods,car?.userData.vehicleId);if(failure){failure.hidden=!engineBlown(condition);failure.textContent=failure.hidden?'':engineFailureMessage(condition);}
-  $('workshop-service-credits').textContent=s.credits.toLocaleString()+' service credits'+(s.repairDebt?' · '+s.repairDebt.toLocaleString()+' CR rebuild balance owed':'');
+  $('workshop-service-credits').textContent=s.credits.toLocaleString()+' service credits'+(s.repairDebt?' · '+s.repairDebt.toLocaleString()+' CR repair balance owed':'');
   for(const [id,p] of Object.entries(SERVICE_PARTS)){
-   const health=partHealth(s,build.mods,id),cost=serviceCost(s,build.mods,id),button=$('service-'+id);
-   const recovery=id==='engine'&&health<=0&&cost>s.credits;button.textContent=p.label+' · '+Math.round(health)+'% · '+cost+' cr'+(recovery?' · PAY REMAINDER FROM RACE EARNINGS':'');
-   button.disabled=!car||!!test||busy||cost===0||(cost>s.credits&&!recovery);
+   const health=partHealth(s,build.mods,id),quote=serviceRepairQuote(s,build.mods,id),button=$('service-'+id);
+   button.textContent=p.label+' · '+Math.round(health)+'% · '+quote.cost+' cr'+(quote.owed&&quote.canRepair?' · '+quote.owed+' CR FROM FUTURE RACE EARNINGS':'');
+   button.disabled=!car||!!test||busy||quote.cost===0||!quote.canRepair;
   }
  }
  function stopTest(){
@@ -150,6 +150,6 @@ export function createGarageLab({doc,scene,getCar,getBuild,getRace,canWork,getSe
  $('engine-stand-view').onclick=showStand;$('dyno-view').onclick=showDyno;$('installed-engine-test').onclick=showInstalled;$('engine-cutaway').onclick=()=>{if(!permitted()||mode!=='stand')return;stopTest();const motor=engineStandMotor(getCar());if(setEngineCutaway(getCar(),!motor?.userData.cutaway)){sync();onDirty();}};
  $('engine-isolate').onchange=()=>{if(mode!=='stand'||!permitted())return;stopTest();inspectEnginePart(getCar(),$('engine-isolate').value);sync();onDirty();};
  $('workshop-lab-close').onclick=()=>close();$('workshop-test-start').onclick=start;$('workshop-test-stop').onclick=stopTest;
- for(const id of Object.keys(SERVICE_PARTS))$('service-'+id).onclick=()=>{if(!permitted()||test||engineBayStatus(getCar()).transferring)return;const next=repairService(getService(),getBuild().mods,id);if(next){setService(next);notice(next.repairDebt?'Engine serviced · '+next.repairDebt+' CR will be repaid from future race earnings.':'Service completed.');sync();}};
+ for(const id of Object.keys(SERVICE_PARTS))$('service-'+id).onclick=()=>{if(!permitted()||test||engineBayStatus(getCar()).transferring)return;const next=repairService(getService(),getBuild().mods,id);if(next){setService(next);notice(next.repairDebt?'Service completed · '+next.repairDebt+' CR will be repaid from future race earnings.':'Service completed.');sync();}};
  return {sync,transfer,showStand,showDyno,showInstalled,stopTest,close,tick,get focusObject(){return mode==='stand'?stand:mode==='transfer'?viewCar:mode==='dyno'||mode==='installed'?viewCar:null;},get mode(){return mode;}};
 }
