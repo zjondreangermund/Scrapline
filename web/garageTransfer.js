@@ -1,6 +1,6 @@
 import {validateLivery} from './liverySchema.js';
 // Only game save keys, never connection credentials, room tokens or arbitrary browser data.
-export function allowedSaveKey(k){return typeof k==='string'&&k.length<=1024&&(/^(scrapline-garage-preferences(?:-[a-z0-9-]+)?|scrapline-(?:model-choice|selected-vehicle|racer-name|render-quality)|scrapline-gearbox-[a-z0-9-]+|scrapline-best-[a-z0-9-]+|crank-(?:garage-view-v1|race-view-v1|meet-view-v1|tune-presets-v1))$/i.test(k));}
+export function allowedSaveKey(k){return typeof k==='string'&&k.length<=1024&&(/^(scrapline-garage-preferences(?:-[a-z0-9-]+)?|scrapline-(?:model-choice|selected-vehicle|racer-name|render-quality)|scrapline-gearbox-[a-z0-9-]+|scrapline-best-[a-z0-9-]+|crank-(?:garage-view-v1|race-view-v1|meet-view-v1|tune-presets-v1|quick-venue-v1))$/i.test(k));}
 const assets=[['scrapline-car','files','volkswagen.glb'],...['racer_bikecar.glb','engine-tfsi.glb','engine-2jz.glb','engine-reference.glb'].map(k=>['scrapline-workshop-assets','files',k])];
 const maxBytes=100*1024*1024;
 export async function readSavedModel(key,idb=globalThis.indexedDB){const spec=assets.find(a=>a[2]===key)||(/^mural-[123]\.jpg$/.test(key)?['scrapline-workshop-assets','files',key]:null);if(!spec)throw Error('Unknown local workshop asset.');return (await read(...spec,idb))||null;}
