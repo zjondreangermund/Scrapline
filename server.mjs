@@ -1,3 +1,4 @@
+import {createGarageRoute} from './multiplayer/garageSaves.js';
 import {SpectatorRoom} from './multiplayer/SpectatorRoom.js';
 import {liveryRoute} from './multiplayer/liveries.js';
 import {Server} from '@colyseus/core';
@@ -14,7 +15,8 @@ const root = resolve(fileURLToPath(new URL(".", import.meta.url)));
 const sdkGzip=gzipSync(readFileSync(resolve(root,"node_modules/@colyseus/sdk/dist/colyseus.js")));
 const port = Number(process.env.PORT || 3000);
 const types = { ".wav":"audio/wav", ".mp3":"audio/mpeg", ".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".css":"text/css; charset=utf-8", ".json":"application/json; charset=utf-8", ".glb":"model/gltf-binary", ".webmanifest":"application/manifest+json; charset=utf-8", ".svg":"image/svg+xml", ".png":"image/png", ".webp":"image/webp", ".jpg":"image/jpeg", ".ico":"image/x-icon", ".apk":"application/vnd.android.package-archive" };
-async function serve(req,res) {
+async function serve(req,res,garageRoute) {
+  if(req.url.startsWith("/api/garage")&&await garageRoute(req,res))return;
   if(req.url.startsWith("/api/liveries")&&await liveryRoute(req,res))return;
   if(req.method!=="GET"&&req.method!=="HEAD"){res.writeHead(405);res.end();return;}
   if(req.url==="/health"){res.writeHead(200,{"Content-Type":"application/json"});res.end(JSON.stringify({ok:true,multiplayer:true}));return;}
@@ -30,9 +32,11 @@ async function serve(req,res) {
   res.writeHead(200, { ...(compressed?{"Content-Encoding":"gzip","Vary":"Accept-Encoding"}:{}), ...(pathname.endsWith(".apk")?{"Content-Disposition":"attachment; filename=CRANK.apk"}:{}), "Content-Type":compressed?"model/gltf-binary":types[extname(file).toLowerCase()] || "application/octet-stream", "Cache-Control":pathname.endsWith(".glb") ? "public, max-age=3600" : "no-cache", "X-Content-Type-Options":"nosniff" });
   if(req.method==='HEAD')res.end();else createReadStream(file).pipe(res);
 }
-export async function startServer({listenPort=port,hostname='0.0.0.0',signals=true}={}){
+export async function startServer({listenPort=port,hostname='0.0.0.0',signals=true,garageDirectory=process.env.CRANK_GARAGE_DIR|| (process.env.RAILWAY_VOLUME_MOUNT_PATH?resolve(process.env.RAILWAY_VOLUME_MOUNT_PATH,'garages'):(process.env.NODE_ENV==='production'?null:resolve(root,'builds/garages')))}={}){
+ const garageRoute=createGarageRoute({directory:garageDirectory});
+ const route=(req,res)=>serve(req,res,garageRoute);
  const transport=new WebSocketTransport({maxPayload:2048,pingInterval:3000,pingMaxRetries:3,verifyClient:info=>sameOrigin(info.req)});
- const gameServer=new Server({transport,greet:false,gracefullyShutdown:signals,express:app=>{app.get('/',serve);app.use(serve);}});
+ const gameServer=new Server({transport,greet:false,gracefullyShutdown:signals,express:app=>{app.get('/',route);app.use(route);}});
  gameServer.define('friend',FriendRoom);gameServer.define('online',OnlineRoom);gameServer.define('spectator',SpectatorRoom).filterBy(['watchId']);await gameServer.listen(listenPort,hostname);
  const http=transport.server,handlers=http.listeners('request'),guard=requestGuard();http.removeAllListeners('request');
  http.on('request',(req,res)=>{if(guard(req,res))for(const h of handlers)h(req,res);});

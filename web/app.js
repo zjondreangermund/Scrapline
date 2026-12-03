@@ -1,11 +1,10 @@
-import {needsNativeRestore} from './garageTransfer.js';
 import {readPreference,writePreference,garageView,restoreGarageView,GARAGE_VIEW_KEY} from './playerPreferences.js';
 import {makeTune,parseTune,listTunes,saveTune,deleteTune} from './tunePresets.js';
 import {tuneVehicle} from './racePhysics.js';
 import {engineBlown,engineFailureMessage} from './engineFailure.js';
 import {applyMultiplayerPrize} from './multiplayerRewards.js';
 import {REPLICA_CATALOG,loadEngineReplica,replicaReady} from './engineReplicas.js';
-import {loadWorkshopAssets,bindAssetUpload,installDetailedRacer} from './workshopAssets.js';
+import {loadWorkshopAssets,installDetailedRacer} from './workshopAssets.js';
 import {bindWorkshopTouch,createEngineHighlights} from './workshopTouch.js';
 import {createGarageLab} from './garageLab.js';
 import {addGarageMurals} from './garageMurals.js';
@@ -147,7 +146,6 @@ function init() {
   decorateGarage3D(scene);
   addGarageMurals(scene);
   loadWorkshopAssets(scene,()=>{garageDirty=true;}).then(()=>installDetailedRacer(currentCar)).then(()=>{garageDirty=true;}).catch(console.warn);
-  bindAssetUpload({input:$('workshop-asset-upload'),scene,getCar:()=>currentCar,onDirty:()=>{garageDirty=true;},notice:message});
   garageObjects = scene.children.slice(garageStart);
   garageObjects.forEach(object=>{if(object.isGroup)batchStaticScenery(object);});
   race = new DragRace({scene,camera,controls,getCar:()=>currentCar,garageObjects,onNotice:message,beforeEnter:()=>{showroom?.close();garageLab?.close(false);closeBonnet();closeEditor();},getCondition:(car,mods)=>car===currentCar?serviceCondition(garageService,mods,car.userData.vehicleId):{},onCondition:(car,mods,vehicle,flags)=>{if(car===currentCar){garageService=recordService(garageService,mods,vehicle,flags);savePrefs();garageLab?.sync();}}});
@@ -396,53 +394,6 @@ $("stock-reset").addEventListener("click",async()=>{if(engineBayStatus(currentCa
 lightsBtn.addEventListener("click",()=>{if(!lightPairs.length){message("This model needs separately modeled light parts.");return;}fourLights=!fourLights;applyCustomization();});
 function closeBonnet(){if(!bonnetOpen||!bonnet)return;bonnet.rotation.x+=.9;bonnetOpen=false;bonnetBtn.textContent='OPEN BONNET';garageDirty=true;}
 bonnetBtn.addEventListener("click",()=>{if(engineBayStatus(currentCar).transferring)return;garageDirty=true;if(!bonnet){message("Bonnet opening needs a separate 3D bonnet part.");return;}if(bonnetOpen){closeBonnet();return;}bonnetOpen=true;bonnet.rotation.x-=.9;bonnetBtn.textContent="CLOSE BONNET";});
-function openDatabase() {
-  return new Promise((resolve,reject)=>{
-    if(!("indexedDB" in window)){reject(new Error("Storage unavailable"));return;}
-    const r=indexedDB.open("scrapline-car",1);
-    r.onupgradeneeded=()=>r.result.createObjectStore("files");
-    r.onsuccess=()=>resolve(r.result);
-    r.onerror=()=>reject(r.error);
-  });
-}
-async function storeCar(blob) {
-  const db=await openDatabase();
-  return new Promise((resolve,reject)=>{
-    const tx=db.transaction("files","readwrite");
-    tx.objectStore("files").put(blob,"volkswagen.glb");
-    tx.oncomplete=()=>{db.close();resolve();};tx.onerror=()=>{db.close();reject(tx.error);};
-  });
-}
-async function recoverCar() {
-  try {
-    const db=await openDatabase();
-    const data=await new Promise((resolve,reject)=>{const tx=db.transaction("files","readonly");const req=tx.objectStore("files").get("volkswagen.glb");req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
-    db.close();return data||null;
-  } catch(e){return null;}
-}
-async function parseBlob(blob,title) {
-  ++selectionRequest;
-  const url=URL.createObjectURL(blob);
-  try {const gltf=await loader.loadAsync(url);await setModel(gltf.scene,title,true);}
-  finally {URL.revokeObjectURL(url);}
-}
-$("model-file").addEventListener("change", async e=>{
-  const file=e.target.files?.[0];if(!file)return;
-  if(!file.name.toLowerCase().endsWith(".glb")){message("Please select a .glb file.");return;}
-  if(file.size>60*1024*1024){message("Please select a model smaller than 60 MB.");return;}
-  setLoading("Importing your Volkswagen from your phone");
-  try{
-    await parseBlob(file,"YOUR UPLOADED VOLKSWAGEN");
-    try{await storeCar(file);localStorage.setItem('scrapline-model-choice','custom');}catch(e){message("Car loaded; local saving wasn't available.");}
-    message("Volkswagen model loaded and saved on this device.");
-  }catch(err){clearLoading();console.error(err);message("Unable to open this GLB. Try another export.");}
-  e.target.value="";
-});
-$("restore-saved-model").addEventListener("click",async()=>{
-  const saved=await recoverCar();if(!saved){message("No saved model on this device.");return;}
-  try{setLoading("Restoring your saved Volkswagen");await parseBlob(saved,"YOUR SAVED VOLKSWAGEN");localStorage.setItem('scrapline-model-choice','custom');}
-  catch(error){clearLoading();message("Could not restore the saved model.");}
-});
 async function loadFriendCar(config,{meet=false,shouldContinue=()=>true}={}){
   const entry=catalogVehicle(config.car);if(!entry)throw Error('Unknown car');
   const {scene:model}=await loader.loadAsync(entry.path);
@@ -470,14 +421,9 @@ async function loadShowroomCar(entry){
 showroom=new GarageShowroom({groups:manufacturerGroups(VEHICLE_CATALOG),loadCar:loadShowroomCar,disposeCar,selectCar:selectVehicle,canOpen:()=>race?.phase==='garage'&&!friends?.session?.room&&!friends?.connecting&&!engineBayStatus(currentCar).transferring});
 $("use-default-model").addEventListener("click",()=>selectVehicle('golf-mk1').catch(console.warn));
 async function run() {
-  // Recover the original browser garage before initializing a fresh APK garage.
-  if(needsNativeRestore(navigator.userAgent,localStorage)){location.replace('/garage-transfer.html?welcome=1');return;}
   loadPrefs();
   if(!init())return;
-  const saved=await recoverCar();
-  if(saved&&localStorage.getItem('scrapline-model-choice')==='custom') {
-    try {setLoading("Restoring your previously uploaded Volkswagen");await parseBlob(saved,"YOUR SAVED VOLKSWAGEN");return;}catch(e){console.warn(e);}
-  }
+  // Every player loads the published catalogue; legacy device imports are recovery-only.
   try{await selectVehicle(localStorage.getItem('scrapline-selected-vehicle')||'golf-mk1');return;}catch(error){console.warn(error);}
   setLoading("Loading the garage car from GitHub");
   for (const [path,title] of [
@@ -522,7 +468,7 @@ function updateGearbox(){
 for(const [id,choice] of Object.entries(GEARBOX_OPTIONS)){
  const button=document.createElement('button');button.type='button';button.dataset.gearbox=id;button.className='gearbox-card';button.textContent=choice.label;
  button.onclick=()=>{if(!currentCar||race?.phase!=='garage'||friends?.session?.room||friends?.connecting||engineBayStatus(currentCar).transferring){message('Finish the current race or engine transfer first.');return;}const profile=vehicleProfile(currentCar.userData.vehicleId||'golf-mk1',engineMods);
- try{if(id==='factory')localStorage.removeItem('scrapline-gearbox-'+profile.id);else localStorage.setItem('scrapline-gearbox-'+profile.id,id);garageLab?.close(false);updateGearbox();message(choice.label+' fitted');}catch{message('Unable to save gearbox fitment on this device.');}};
+ try{if(id==='factory')localStorage.removeItem('scrapline-gearbox-'+profile.id);else localStorage.setItem('scrapline-gearbox-'+profile.id,id);garageLab?.close(false);updateGearbox();message(choice.label+' fitted');}catch{message('Unable to save gearbox fitment online.');}};
  $('gearbox-options').append(button);
 }
 const tuningControls={},gearControls=[];

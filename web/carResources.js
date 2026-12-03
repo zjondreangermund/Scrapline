@@ -6,6 +6,7 @@ export function disposeCar(model){
   clearLivery(model,{geometry:true});
   const geometries=new Set(),materials=new Set(),textures=new Set(),images=new Set();
   model.traverse(object=>{
+    if(object.name==='ScraplineRacer')object.userData.driverCancelled=true;
     if(!object.isMesh)return;
     geometries.add(object.geometry);
     for(const material of Array.isArray(object.material)?object.material:[object.material]){

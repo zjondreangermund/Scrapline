@@ -1,25 +1,22 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-let driverBytes=null;
+import {disposeCar} from './carResources.js';
+let driverBytes=null,driverRequest=null;
 const rootPath='./assets/workshop/';
 const names=['mural-1.jpg','mural-2.jpg','mural-3.jpg','racer_bikecar.glb'];
-function openAssets(){return new Promise((resolve,reject)=>{const req=indexedDB.open('scrapline-workshop-assets',1);req.onupgradeneeded=()=>req.result.createObjectStore('files');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
-async function readLocal(name){const db=await openAssets();try{return await new Promise((resolve,reject)=>{const req=db.transaction('files').objectStore('files').get(name);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}finally{db.close();}}
-async function saveLocal(name,blob){const db=await openAssets();try{await new Promise((resolve,reject)=>{const tx=db.transaction('files','readwrite');tx.objectStore('files').put(blob,name);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}finally{db.close();}}
 export async function getAsset(name){
- // Published wall art and driver are shared by all players. Keep local recovery fallback until the exact driver is published; never require players to import assets.
- const sharedMural=/^mural-[123]\.jpg$/.test(name),sharedDriver=name==='racer_bikecar.glb';
- const remote=async()=>{try{const res=await fetch(rootPath+name);if(!res.ok||res.headers.get('content-type')?.includes('text/html'))return null;return await res.blob();}catch{return null;}};
- if(sharedMural)return remote();
- if(sharedDriver){const blob=await remote();if(blob)return blob;}
- try{const blob=await readLocal(name);if(blob)return blob;}catch{}
- return sharedMural||sharedDriver?null:remote();
+ if(!names.includes(name))return null;
+ // Shared game files always come from this release, never phone-only imports.
+ try{const res=await fetch(rootPath+name);if(!res.ok||res.headers.get('content-type')?.includes('text/html'))return null;return await res.blob();}catch{return null;}
 }
-const sourceNames={'1001055392.jpg':0,'1001055391.jpg':1,'1001055387.jpg':2};
-const crops=[[.024,.125,.975,.414],[.17,.22,.82,.49],[.082,.235,.91,.43]];
-async function muralBlob(file,index){if(!(file.name in sourceNames))return file;const bmp=await createImageBitmap(file),canvas=document.createElement('canvas');canvas.width=1280;canvas.height=640;const [x,y,w,h]=crops[index];canvas.getContext('2d').drawImage(bmp,x*bmp.width,y*bmp.height,w*bmp.width,h*bmp.height,0,0,1280,640);bmp.close();return new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.88));}
+export async function loadDriverBytes(){
+ if(driverBytes)return driverBytes;
+ if(driverRequest)return driverRequest;
+ driverRequest=(async()=>{const blob=await getAsset('racer_bikecar.glb');if(!blob)return null;const bytes=await blob.arrayBuffer();normalizeDriverGLB(bytes);driverBytes=bytes;return bytes;})();
+ try{return await driverRequest;}finally{driverRequest=null;}
+}
 async function applyMural(scene,blob,index){const mesh=scene.getObjectByName('CarMural_'+index);if(!mesh||!blob)return;const url=URL.createObjectURL(blob);try{const tex=await new T.TextureLoader().loadAsync(url);tex.colorSpace=T.SRGBColorSpace;const mat=mesh.material;const old=mat.map;mat.map=tex;mat.emissiveMap=tex;mat.needsUpdate=true;old?.dispose();scene.dispatchEvent({type:'workshop-mural-changed',index});}finally{URL.revokeObjectURL(url);}}
-export async function loadWorkshopAssets(scene,onDirty=()=>{}){await Promise.allSettled(names.map(async(name,i)=>{const blob=await getAsset(name);if(!blob)return;if(i===3)driverBytes=await blob.arrayBuffer();else await applyMural(scene,blob,i);onDirty();}));}
+export async function loadWorkshopAssets(scene,onDirty=()=>{}){await Promise.allSettled(names.map(async(name,i)=>{if(i===3){await loadDriverBytes();}else{const blob=await getAsset(name);if(!blob)return;await applyMural(scene,blob,i);}onDirty();}));}
 // The supplied model uses the retired specular/glossiness extension. Three r169
 // otherwise ignores its diffuse map and renders a grey silhouette.
 export function normalizeDriverGLB(bytes){
@@ -68,12 +65,10 @@ function poseRacer(model){
  const scale=.53/height;model.scale.multiplyScalar(scale);model.updateMatrixWorld(true);
  const anchor=hips.getWorldPosition(new T.Vector3());model.position.add(new T.Vector3(0,-.32,-.46).sub(anchor));model.updateMatrixWorld(true);
 }
-export async function installDetailedRacer(car){if(!driverBytes||!car)return false;const root=car.getObjectByName('ScraplineRacer');if(!root||root.userData.detailedRacer||root.userData.detailedRacerLoading)return false;root.userData.detailedRacerLoading=true;try{const gltf=await new GLTFLoader().parseAsync(normalizeDriverGLB(driverBytes),'');const source=gltf.scene;poseRacer(source);const model=upperBodyRacer(source);source.traverse(o=>{if(o.isMesh)o.geometry.dispose();});for(const node of [...root.children]){node.removeFromParent();node.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose();}});}model.name='ImportedDetailedRacer';model.userData.racerResource=true;root.add(model);root.userData.detailedRacer=true;return true;}finally{root.userData.detailedRacerLoading=false;}}
-export function bindAssetUpload({input,scene,getCar,onDirty,notice}){input.addEventListener('change',async()=>{const files=[...input.files];input.value='';let count=0;for(const file of files){let index=file.name.toLowerCase().endsWith('.glb')?3:sourceNames[file.name]??names.indexOf(file.name);if(index<0)continue;try{const blob=index===3?file:await muralBlob(file,index);if(index===3){const old=driverBytes;driverBytes=await blob.arrayBuffer();try{await installDetailedRacer(getCar());}catch(e){driverBytes=old;throw e;}}else await applyMural(scene,blob,index);try{await saveLocal(names[index],blob);}catch{}count++;onDirty();}catch(e){console.warn(e);notice('Could not load '+file.name);}}if(count)notice(count+' workshop assets loaded on this device');});}
-
- // Full-body posed version of the supplied rig, independent of the seated racer.
+export async function installDetailedRacer(car){if(!car)return false;const root=car.getObjectByName('ScraplineRacer');if(!root||root.userData.detailedRacer||root.userData.detailedRacerLoading)return false;root.userData.detailedRacerLoading=true;root.visible=false;try{if(!await loadDriverBytes()||root.userData.driverCancelled)return false;const gltf=await new GLTFLoader().parseAsync(normalizeDriverGLB(driverBytes),'');const source=gltf.scene;if(root.userData.driverCancelled){disposeCar(source);return false;}poseRacer(source);const model=upperBodyRacer(source);source.traverse(o=>{if(o.isMesh)o.geometry.dispose();});for(const node of [...root.children]){node.removeFromParent();node.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose();}});}model.name='ImportedDetailedRacer';model.userData.racerResource=true;root.add(model);root.userData.detailedRacer=true;root.visible=true;return true;}finally{root.userData.detailedRacerLoading=false;}}
+// Full-body posed version of the supplied rig, independent of the seated racer.
 export async function standingMeetRacer(pose=0,shouldContinue=()=>true){
- if(!driverBytes){const blob=await getAsset('racer_bikecar.glb');if(!blob)return null;driverBytes=await blob.arrayBuffer();}
+ if(!await loadDriverBytes())return null;
  if(!shouldContinue())return null;
  const model=(await new GLTFLoader().parseAsync(normalizeDriverGLB(driverBytes),'')).scene;
  if(!shouldContinue()){model.traverse(o=>{if(o.isMesh){o.geometry?.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material]){for(const v of Object.values(m||{}))if(v?.isTexture)v.dispose();m?.dispose();}}});return null;}
