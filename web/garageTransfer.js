@@ -3,6 +3,9 @@ import {validateLivery} from './liverySchema.js';
 export function allowedSaveKey(k){return typeof k==='string'&&k.length<=1024&&(/^(scrapline-garage-preferences(?:-[a-z0-9-]+)?|scrapline-(?:model-choice|selected-vehicle|racer-name|render-quality)|scrapline-gearbox-[a-z0-9-]+|scrapline-best-[a-z0-9-]+|crank-(?:garage-view-v1|race-view-v1|meet-view-v1|tune-presets-v1))$/i.test(k));}
 const assets=[['scrapline-car','files','volkswagen.glb'],...['racer_bikecar.glb','engine-tfsi.glb','engine-2jz.glb','engine-reference.glb'].map(k=>['scrapline-workshop-assets','files',k])];
 const maxBytes=100*1024*1024;
+export const NATIVE_RESTORE_KEY='crank-native-restore-offered-v1';
+export function needsNativeRestore(userAgent,storage){if(!/CRANKAndroid\//.test(userAgent))return false;try{return storage.getItem(NATIVE_RESTORE_KEY)!=='1';}catch{return false;}}
+export function finishNativeRestore(storage){try{storage.setItem(NATIVE_RESTORE_KEY,'1');}catch{}}
 function open(db,store,idb){return new Promise((resolve,reject)=>{const q=idb.open(db,1);q.onupgradeneeded=()=>q.result.createObjectStore(store);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);q.onblocked=()=>reject(Error('Close other CRANK tabs and retry.'));});}
 async function read(db,store,key,idb){const d=await open(db,store,idb);try{return await new Promise((resolve,reject)=>{const q=d.transaction(store).objectStore(store).get(key);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);});}finally{d.close();}}
 async function put(db,store,key,value,idb){const d=await open(db,store,idb);try{await new Promise((resolve,reject)=>{const t=d.transaction(store,'readwrite');t.objectStore(store).put(value,key);t.oncomplete=resolve;t.onerror=t.onabort=()=>reject(t.error||Error('Storage write failed.'));});}finally{d.close();}}

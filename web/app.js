@@ -1,3 +1,4 @@
+import {needsNativeRestore} from './garageTransfer.js';
 import {readPreference,writePreference,garageView,restoreGarageView,GARAGE_VIEW_KEY} from './playerPreferences.js';
 import {makeTune,parseTune,listTunes,saveTune,deleteTune} from './tunePresets.js';
 import {tuneVehicle} from './racePhysics.js';
@@ -469,6 +470,8 @@ async function loadShowroomCar(entry){
 showroom=new GarageShowroom({groups:manufacturerGroups(VEHICLE_CATALOG),loadCar:loadShowroomCar,disposeCar,selectCar:selectVehicle,canOpen:()=>race?.phase==='garage'&&!friends?.session?.room&&!friends?.connecting&&!engineBayStatus(currentCar).transferring});
 $("use-default-model").addEventListener("click",()=>selectVehicle('golf-mk1').catch(console.warn));
 async function run() {
+  // Recover the original browser garage before initializing a fresh APK garage.
+  if(needsNativeRestore(navigator.userAgent,localStorage)){location.replace('/garage-transfer.html?welcome=1');return;}
   loadPrefs();
   if(!init())return;
   const saved=await recoverCar();
