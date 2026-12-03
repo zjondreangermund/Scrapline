@@ -1,0 +1,29 @@
+name: Private track preview
+on:
+  push:
+    branches: ['develop/track-venue-testing']
+    paths: ['.github/workflows/track-preview.yml','tests/track_preview.mjs','web/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  screenshots:
+    if: github.ref == 'refs/heads/develop/track-venue-testing'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/track_preview.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: CRANK-track-preview
+          path: builds/track-preview/
+          retention-days: 7
