@@ -482,7 +482,6 @@ async function run() {
   setLoading("Loading the garage car from GitHub");
   for (const [path,title] of [
     ["/game/assets/golf_mk1_black_snow.glb","GOLF MK1 • TUNING"],
-    ["/game/assets/volkswagen_citi_golf.glb","VOLKSWAGEN IMPORTED MODEL"],
     ["/game/assets/scrapline_hatch.glb","CRANK GARAGE"]
   ]) {
     try {const gltf=await loader.loadAsync(path);await setModel(gltf.scene,title,false);return;}catch(err){console.warn(path,err);}
