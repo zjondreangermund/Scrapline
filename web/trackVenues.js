@@ -28,4 +28,4 @@ export function buildVenue(id){const venue=venueById(id);if(venue.id==='street')
  // Every track uses the same calibrated racing lanes, tree, timing gates and runout.
  architecture(g,venue.id);batchStaticScenery(g);return g;
 }
-export function disposeVenue(g){if(!g)return;g.removeFromParent();const geo=new Set(),materials=new Set();g.traverse(o=>{if(o.isMesh){geo.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);}});geo.forEach(v=>v.dispose());materials.forEach(v=>v.dispose());}
+export function disposeVenue(g){if(!g)return;g.removeFromParent();const geo=new Set(),materials=new Set(),textures=new Set();g.traverse(o=>{for(const t of o.userData?.textures||[])textures.add(t);});g.traverse(o=>{if(o.isMesh){geo.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);}});geo.forEach(v=>v.dispose());materials.forEach(v=>v.dispose());textures.forEach(v=>v.dispose());}
