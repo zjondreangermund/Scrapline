@@ -2,7 +2,7 @@ name: Scrapline Web Smoke
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'feature/crank-career-foundation-106']
+    branches: [main, 'feature/crank-108-venues-career-economy']
     paths:
       - 'web/**'
       - 'game/assets/**'

@@ -1,3 +1,4 @@
+import {buildVenue,disposeVenue,venueById} from './trackVenues.js';
 import {rivalDriving} from './aiRivals.js';
 import {readPreference,writePreference,raceView,restoreGarageView,RACE_VIEW_KEY} from './playerPreferences.js';
 import {engineBlown,engineFailureMessage} from './engineFailure.js';
@@ -77,6 +78,7 @@ export class DragRace {
     const metal=new THREE.MeshStandardMaterial({color:0x566b77,roughness:.62,metalness:.42});
     const far=106;
     const courseZ=4-QUARTER_MILE*METERS_TO_WORLD;
+    this.groundMaterial=grass;
     const earth=this.object(new THREE.PlaneGeometry(800,1500),grass,0,-.02,-600);earth.rotation.x=-Math.PI/2;
     const road=this.object(new THREE.PlaneGeometry(12,1260),asphalt,0,.02,-600);road.rotation.x=-Math.PI/2;
     for(const x of [-5.65,0,5.65]){
@@ -108,10 +110,14 @@ export class DragRace {
       const mat=new THREE.MeshStandardMaterial({color:n===2?0x0c4b28:0x56360c,emissive:0x0d110c,emissiveIntensity:1.5});
       this.treeBulbs.push(this.object(new THREE.SphereGeometry(.18,14,10),mat,7.35,3.25-n*.55,2.3));
     }
-    decorateTrack3D(this.track);
-    buildStripBuildings(this.track);
-    this.atmosphere=new StreetAtmosphere(this.track,this.scene);
     batchStaticScenery(this.track);
+    this.streetWorld=decorateTrack3D(this.track);
+    const surface=this.streetWorld.getObjectByName('VenueRoadSurface');if(surface)this.track.add(surface);
+    batchStaticScenery(this.streetWorld);
+    this.streetBuildings=buildStripBuildings(this.track);batchStaticScenery(this.streetBuildings);
+    this.atmosphere=new StreetAtmosphere(this.track,this.scene);
+    batchStaticScenery(this.atmosphere.homes.homes);const lamps=this.track.getObjectByName('StreetLights');if(lamps)batchStaticScenery(lamps);
+    this.venue=venueById('street');
     this.starter=new RaceStarter(this.track);
     // Active finish gate is movable, so build it after batching static scenery.
     this.finishGate=new THREE.Group();
@@ -276,6 +282,7 @@ export class DragRace {
     this.best=time;try{localStorage.setItem(this.bestKey(),String(time))}catch{}
     this.renderBest();
   }
+  setVenue(id){const venue=venueById(id);if(this.venue?.id!==venue.id){disposeVenue(this.venueScenery);this.venueScenery=buildVenue(venue.id);if(this.venueScenery)this.track.add(this.venueScenery);this.venue=venue;}const street=venue.id==='street';if(this.streetWorld)this.streetWorld.visible=street;if(this.streetBuildings)this.streetBuildings.visible=street;if(this.atmosphere?.homes?.homes)this.atmosphere.homes.homes.visible=street;this.groundMaterial?.color.set(venue.ground);const label=document.getElementById?.('race-venue-title');if(label)label.textContent=venue.name;}
   clearQuickRival(){const q=this.quickRival;if(!q)return;this.quickRival=null;if(this.aiCar){this.track.remove(this.aiCar);this.aiCar.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])m?.dispose();});this.aiCar=null;}q.dispose(q.model);}
   enter() {
     if(this.networkDistance)this.clearQuickRival();
@@ -285,6 +292,7 @@ export class DragRace {
     if(source.userData.engineRemoved){this.notice("Install the engine before racing.");return;}
     const savedCondition=this.getCondition?.(source,source.userData.engineMods);if(!this.networkDistance&&engineBlown(savedCondition)){this.notice(engineFailureMessage(savedCondition));return;}
     this.recordWorkshopCondition(false);this.beforeEnter();
+    this.setVenue(quick?.venue||'street');
     this.selectDistance(this.networkDistance??document.getElementById('race-distance-choice')?.value);
     this.gearbox=source.userData.gearbox??readGearbox(vehicleProfile(source.userData.vehicleId||'golf-mk1'),localStorage);this.profile=vehicleProfile(source.userData.vehicleId||'golf-mk1',source.userData.engineMods,this.gearbox);this.engineMods=engineSetup(source.userData.engineMods);this.tuning=this.networkDistance?onlineTuning(source.userData.tuning):tuningSetup(source.userData.tuning);
     this.aiProfile=quick?.build.profile||this.profile;this.aiName=quick?.rival.name||'AI CHALLENGER';
@@ -397,7 +405,7 @@ export class DragRace {
     this.conditionRecorded=true;this.onCondition(this.conditionSource,this.conditionBuild,this.playerVehicle,{completed:completed&&!!this.finishTime,driven:!!this.playerVehicle.started});
   }
   exit(){
-    this.clearQuickRival();
+    this.clearQuickRival();this.setVenue('street');
     this.engineFailureFX?.forEach(fx=>fx.clear());
     this.recordWorkshopCondition(this.phase==='complete');
     this.clearReplayPresentation();
