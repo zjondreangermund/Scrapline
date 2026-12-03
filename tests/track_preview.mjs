@@ -17,6 +17,7 @@ try{
  await page.locator('#garage-welcome-new').click({timeout:30000});
  await page.waitForFunction(()=>document.querySelector('#quick-venue')?.options.length===5,{timeout:90000});
  await page.waitForFunction(()=>getComputedStyle(document.querySelector('#loading')).display==='none',{timeout:120000});
+ await page.locator('[data-lobby="quick"]').click();
  await page.locator('#quick-rival').selectOption('rook');
  for(const id of ['red-ridge','coastal-circuit','salt-flats','ironline']){
    await page.locator('#quick-venue').selectOption(id);
@@ -29,4 +30,4 @@ try{
    report.tracks.push({id,name,staging:true});
    await page.locator('#back-garage').click();await page.waitForFunction(()=>!document.body.classList.contains('in-race'));
  }
-}catch(e){report.errors.push(String(e));throw e;}finally{await writeFile(join(out,'report.json'),JSON.stringify(report,null,2));console.log('TRACK_PREVIEW_REPORT',JSON.stringify(report));if(browser)await browser.close();await server.gameServer.gracefullyShutdown(false);await rm(directory,{recursive:true,force:true});}
+}catch(e){report.errors.push(String(e));if(browser){try{const p=browser.contexts()[0]?.pages()[0];if(p)await p.screenshot({path:join(out,'failure-diagnostic.png')});}catch{}}throw e;}finally{await writeFile(join(out,'report.json'),JSON.stringify(report,null,2));console.log('TRACK_PREVIEW_REPORT',JSON.stringify(report));if(browser)await browser.close();await server.gameServer.gracefullyShutdown(false);await rm(directory,{recursive:true,force:true});}
