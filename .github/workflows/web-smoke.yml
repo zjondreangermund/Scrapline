@@ -2,7 +2,7 @@ name: Scrapline Web Smoke
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'fix/crank-109-original-strip-only']
+    branches: [main, 'feature/private-track-inspection']
     paths:
       - 'web/**'
       - 'game/assets/**'
