@@ -1,11 +1,11 @@
 // Extracted from the Alpha 1.08 development branch. No production race state or saves.
 import * as THREE from 'three';
-import {decorateTrack3D,buildStripBuildings} from '../world.js';
-import {StreetAtmosphere} from '../streetScene.js';
-import {RaceStarter} from '../raceStarter.js';
-import {batchStaticScenery} from '../staticBatching.js';
-import {QUARTER_MILE} from '../racePhysics.js';
-import {buildVenue,disposeVenue,venueById} from '../trackVenues.js';
+import {decorateTrack3D,buildStripBuildings} from '/world.js';
+import {StreetAtmosphere} from '/streetScene.js';
+import {RaceStarter} from '/raceStarter.js';
+import {batchStaticScenery} from '/staticBatching.js';
+import {QUARTER_MILE} from '/racePhysics.js';
+import {buildVenue,disposeVenue,venueById} from '/trackVenues.js';
 const METERS_TO_WORLD=1;
 export class PreviewScene{
  constructor(scene){this.scene=scene;this.track=new THREE.Group();scene.add(this.track);this.makeTrack();}
