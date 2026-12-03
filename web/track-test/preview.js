@@ -3,6 +3,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {PreviewScene} from './scene.js';
+import {VenueCrowd} from '/venueCrowd.js';
 import {VENUES} from '/trackVenues.js';
 import {VEHICLE_CATALOG} from '/vehicleCatalog.js';
 import {enhanceMaterials} from '/world.js';
@@ -14,7 +15,7 @@ try{
  const scene=new T.Scene();scene.fog=new T.FogExp2('#91adbe',.0025);const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1;document.body.prepend(renderer.domElement);
  const pmrem=new T.PMREMGenerator(renderer),env=new RoomEnvironment();scene.environment=pmrem.fromScene(env,.04).texture;env.dispose();pmrem.dispose();
  const camera=new T.PerspectiveCamera(65,innerWidth/innerHeight,.5,450),controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxDistance=42;controls.minDistance=3;controls.maxPolarAngle=Math.PI*.49;
- const track=new PreviewScene(scene);track.atmosphere.mode='day';
+ const track=new PreviewScene(scene);track.atmosphere.mode='day';const crowd=new VenueCrowd(track.track);let venueEpoch=0;
  for(const v of VENUES){const o=document.createElement('option');o.value=v.id;o.textContent=v.name;$('venue').append(o);}
  const carRoot=new T.Group();scene.add(carRoot);let car=null;
  const profile=vehicleProfile('golf-mk1');let vehicle=null,position=0,driving=false,side=false,previous=performance.now(),accumulator=0;
@@ -22,8 +23,8 @@ try{
  function pause(){driving=false;$('drive').textContent='TEST DRIVE ▶';vehicle=null;accumulator=0;}
  function go(d){pause();position=Math.max(0,Math.min(1100,d));cameraAt(true);}
  function distance(){return Number($('distance').value);}
- function choose(){track.setVenue($('venue').value);track.finishGate.position.z=4-distance();go(0);$('status').textContent='Visual test · no career or garage changes';}
- $('venue').value='red-ridge';$('venue').onchange=choose;$('distance').onchange=()=>{track.finishGate.position.z=4-distance();};$('start').onclick=()=>go(0);$('finish').onclick=()=>go(distance());$('runout').onclick=()=>go(distance()+100);$('position').oninput=()=>go(Number($('position').value));$('light').onclick=()=>{track.atmosphere.mode=track.atmosphere.mode==='day'?'night':'day';track.atmosphere.last=-1;$('light').textContent=track.atmosphere.mode.toUpperCase();};$('view').onclick=()=>{side=!side;$('view').textContent=side?'SIDE':'DRONE';cameraAt(true);};
+ function choose(){const epoch=++venueEpoch;track.setVenue($('venue').value);track.finishGate.position.z=4-distance();go(0);const slots=track.venueScenery?.userData?.crowdSlots||[];$('status').textContent=slots.length?'Loading spectators…':'Visual test · no career or garage changes';crowd.show(slots).then(n=>{if(epoch===venueEpoch)$('status').textContent=n?n+' spectators · private scenery test':slots.length?'Spectator assets unavailable · scenery test':'Visual test · no career or garage changes';}).catch(()=>{if(epoch===venueEpoch)$('status').textContent='Spectators unavailable · scenery test';});}
+ $('venue').value='coastal-circuit';$('venue').onchange=choose;$('distance').onchange=()=>{track.finishGate.position.z=4-distance();};$('start').onclick=()=>go(0);$('finish').onclick=()=>go(distance());$('runout').onclick=()=>go(distance()+100);$('position').oninput=()=>go(Number($('position').value));$('light').onclick=()=>{track.atmosphere.mode=track.atmosphere.mode==='day'?'night':'day';track.atmosphere.last=-1;$('light').textContent=track.atmosphere.mode.toUpperCase();};$('view').onclick=()=>{side=!side;$('view').textContent=side?'SIDE':'DRONE';cameraAt(true);};
  $('drive').onclick=()=>{if(driving){pause();return;}position=0;vehicle=newVehicle(enginePower(profile,{}),profile.drivetrain,undefined,distance());vehicle.rpm=(profile.launch.min+profile.launch.max)/2;beginLaunch(vehicle,'perfect',profile.traction,.2);driving=true;$('drive').textContent='STOP ■';cameraAt(true);};
  choose();const entry=VEHICLE_CATALOG.find(c=>c.id==='golf-mk1');new GLTFLoader().loadAsync(entry.path).then(({scene:model})=>{enhanceMaterials(model);const box=new T.Box3().setFromObject(model),size=box.getSize(new T.Vector3());model.scale.multiplyScalar(entry.length/Math.max(size.x,size.z));const fitted=new T.Box3().setFromObject(model),center=fitted.getCenter(new T.Vector3());model.position.set(-center.x,-fitted.min.y,-center.z);const pivot=new T.Group();pivot.rotation.y=Math.PI;pivot.add(model);carRoot.add(pivot);car=model;}).catch(e=>{$('status').textContent='Car model unavailable; scenery test still works';console.error(e);});
  addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
