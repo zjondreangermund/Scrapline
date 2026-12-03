@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {setTimeout as delay} from 'node:timers/promises';
+import {Client} from '@colyseus/sdk';
+import {startServer} from '../server.mjs';
+import {tuneVehicle} from '../web/racePhysics.js';
+import {vehicleProfile} from '../web/vehicles.js';
+const directory=await mkdtemp(join(tmpdir(),'crank-rankings-')),server=await startServer({listenPort:0,hostname:'127.0.0.1',signals:false,garageDirectory:directory}),base='http://127.0.0.1:'+server.port;let room,timer;
+const wait=async(fn,label,ms=10000)=>{const end=Date.now()+ms;while(Date.now()<end){if(fn())return;await delay(30);}throw Error('Timed out: '+label+' '+JSON.stringify(room?.snap));};
+try{
+ const session=await fetch(base+'/api/garage/session',{method:'POST',headers:{'Content-Type':'application/json','X-CRANK-Garage':'1'},body:'{}'});assert.equal(session.status,200);const cookie=session.headers.getSetCookie()[0].split(';')[0];
+ assert.equal((await fetch(base+'/api/rankings',{method:'POST',headers:{Cookie:cookie,'Content-Type':'application/json'},body:'{"seconds":0.001}'})).status,405);
+ await assert.rejects(new Client(base).create('ranked',{car:'golf-mk1'}),/garage/);
+ const image=readFileSync('web/assets/crank-golf.webp'),thumbnail=await fetch(base+'/api/rankings/thumbnail',{method:'POST',headers:{Cookie:cookie,'Content-Type':'application/json','X-CRANK-Garage':'1'},body:JSON.stringify({car:'golf-mk1',image:'data:image/webp;base64,'+image.toString('base64')})});assert.equal(thumbnail.status,200);const thumbnailId=(await thumbnail.json()).id;assert.equal((await fetch(base+'/api/rankings/thumb/'+thumbnailId)).headers.get('content-type'),'image/webp');
+ const client=new Client(base);client.http.options.headers={Cookie:cookie};room=await client.create('ranked',{car:'golf-mk1',name:'Ranked tester',gearbox:'automatic-conversion',distance:402.336,rivalId:'rook'});room.onMessage('event',()=>{});room.onMessage('pong',()=>{});room.onMessage('snapshot',s=>{room.snap=s;});room.send('sync');await wait(()=>room.snap?.players.length===2,'AI joined');assert.equal(room.snap.rankedSolo,true);assert.equal(room.snap.players.find(p=>p.id!==room.sessionId).config.name,'Rook');
+ await assert.rejects(new Client(base).joinById(room.roomId,{car:'golf-mk1',code:room.roomId}),/locked|full|found/i);
+ let sequence=0;const profile=vehicleProfile('golf-mk1',{},'automatic-conversion'),tune=tuneVehicle(profile.drivetrain),stage=((profile.launch.min+profile.launch.max)/2-tune.idle)/(tune.limiter-tune.idle);
+ timer=setInterval(()=>{const s=room.snap;if(!s)return;const own=s.players.find(p=>p.id===room.sessionId);if(!own)return;room.send('input',{seq:++sequence,throttle:s.phase==='countdown'?stage:1,shift:s.phase==='running'&&!own.vehicle.started&&s.elapsed>.1});},50);
+ room.send('ready');await wait(()=>room.snap.phase==='countdown','countdown');const token=room.reconnectionToken;room.reconnection.enabled=false;room.connection.close(4001);await delay(2200);const restored=await client.reconnect(token);room=restored;room.onMessage('event',()=>{});room.onMessage('pong',()=>{});room.onMessage('snapshot',s=>{room.snap=s;});room.send('sync');await wait(()=>room.snap,'ranked reconnect');assert.equal(room.snap.players.find(p=>p.id!==room.sessionId).restoring,false,'AI must not get stuck restoring during a human disconnect');room.send('resume');await wait(()=>room.snap.phase==='complete','verified finish',65000);clearInterval(timer);timer=null;await wait(()=>room.snap.rankingStatus==='Verified rankings updated','persisted ranking',10000);
+ const response=await fetch(base+'/api/rankings?period=all&metric=quarter',{headers:{Cookie:cookie}}),board=await response.json();assert.equal(response.status,200);assert.equal(board.total,1,'AI must never enter human rankings');assert.equal(board.rows[0].name,'Ranked tester');assert.equal(board.rows[0].thumbnail,thumbnailId);assert.ok(board.rows[0].seconds>5&&board.rows[0].seconds<35);assert.equal(board.me.id,board.rows[0].id);const own=room.snap.players.find(p=>p.id===room.sessionId);assert.equal(board.rows[0].seconds,own.stats.splits.quarter);assert.equal(board.rows[0].tuning,undefined);const detail=await (await fetch(base+'/api/rankings/run/'+board.rows[0].id)).json();assert.equal(detail.stats.zero100,own.stats.zero100);assert.equal(detail.mode,'Ranked Quick Race');assert.equal(detail.playerId.includes(cookie.slice(cookie.indexOf('=')+1)),false);assert.equal(room.snap.prize,null,'ranked AI must not issue a multiplayer prize');
+ const stamp=board.rows[0].id;room.send('sync');await delay(100);assert.equal((await (await fetch(base+'/api/rankings?period=all')).json()).rows[0].id,stamp);
+ console.log('RANKINGS_NETWORK_OK real authenticated HTTP/WebSocket solo run, named AI, measured times, read-only score API, private identity, no AI entries, no multiplayer prize and deduplicated sync');
+}finally{if(timer)clearInterval(timer);if(room){room.reconnection.enabled=false;await room.leave().catch(()=>{});}await server.gameServer.gracefullyShutdown(false);await rm(directory,{recursive:true,force:true});}

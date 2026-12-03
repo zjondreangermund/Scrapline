@@ -43,9 +43,9 @@ export function addMeetMurals(scene,garage,doc=globalThis.document){
  scene.add(walls);addCrankSign(walls,0,6,-MEET_WALL+.08,0,doc);addCrankSign(walls,-MEET_WALL+.08,6,0,Math.PI/2,doc);addCrankSign(walls,MEET_WALL-.08,6,0,-Math.PI/2,doc);return walls;
 }
 
-// Provisional gold wordmark. Keep it independent of uploaded wall artwork.
+// Use the owner's original graffiti artwork as the shared brand wordmark.
 function addCrankSign(scene,x,y,z,yaw,doc){
- const canvas=doc.createElement('canvas');canvas.width=1024;canvas.height=256;const c=canvas.getContext('2d');if(!c)return;
- c.clearRect(0,0,1024,256);c.save();c.translate(512,128);c.transform(1,0,-.16,1,0,0);c.textAlign='center';c.textBaseline='middle';c.font='italic 900 174px sans-serif';c.lineJoin='round';c.strokeStyle='#100c08';c.lineWidth=24;c.strokeText('CRANK',0,0);c.strokeStyle='#c79336';c.lineWidth=7;c.strokeText('CRANK',0,0);const g=c.createLinearGradient(0,-100,0,90);g.addColorStop(0,'#fff0a7');g.addColorStop(.45,'#edbf56');g.addColorStop(1,'#96601d');c.fillStyle=g;c.fillText('CRANK',0,0);c.restore();
- const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;const mesh=new T.Mesh(new T.PlaneGeometry(10,2.5),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}));mesh.name='CrankBrandSign';mesh.position.set(x,y,z);mesh.rotation.y=yaw;scene.add(mesh);
+ const picture=doc.createElement('img'),map=new T.Texture(picture);map.colorSpace=T.SRGBColorSpace;map.repeat.set(1,.52);map.offset.set(0,.21);
+ picture.onload=()=>{map.needsUpdate=true;scene.dispatchEvent({type:'brand-loaded'});};picture.src='/assets/crank-graffiti.webp';
+ const mesh=new T.Mesh(new T.PlaneGeometry(11,5.72),new T.MeshBasicMaterial({map,depthWrite:false}));mesh.name='CrankBrandSign';mesh.position.set(x,y,z+.01);mesh.rotation.y=yaw;scene.add(mesh);
 }

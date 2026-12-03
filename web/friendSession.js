@@ -3,6 +3,7 @@ import {ServerClock} from './serverClock.js';
 export class FriendSession{
  constructor({Client,endpoint,storage,onSnapshot=()=>{},onEvent=()=>{},onStatus=()=>{},onClosed=()=>{},onChat=()=>{},onChatHistory=()=>{}}){Object.assign(this,{client:new Client(endpoint),storage,onSnapshot,onEvent,onStatus,onClosed,onChat,onChatHistory});this.room=null;this.seq=0;this.dropped=false;this.latest=null;}
  async create(config){await this.bind(await this.client.create('friend',config));}
+ async createRanked(config){await this.bind(await this.client.create('ranked',config));}
  async join(code,config){if(!/^\d{6}$/.test(code))throw Error('Enter the six-digit room code.');await this.bind(await this.client.joinById(code,{...config,code}));}
  async restore(){let token;try{token=this.storage?.getItem('scrapline-friend-token');}catch{}if(!token)return false;try{await this.bind(await this.client.reconnect(token));return true;}catch(error){this.clearToken();throw Error('The previous room expired. Create or join a new room.');}}
  async bind(room){this.serverClock=new ServerClock();this.lastInputAt=-Infinity;clearInterval(this.pingTimer);this.pingMs=null;this.room=room;this.seq=0;this.dropped=false;room.reconnection.minUptime=0;room.reconnection.maxDelay=2000;room.reconnection.maxRetries=20;room.reconnection.maxEnqueuedMessages=0;

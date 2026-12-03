@@ -10,7 +10,7 @@ import {validateLivery} from '../web/liverySchema.js';
 const cookieName='crank_garage',readyCookie='crank_garage_ready';
 const cookieValue=(req,name)=>(req.headers.cookie||'').split(';').map(v=>v.trim()).find(v=>v.startsWith(name+'='))?.slice(name.length+1);
 const digest=token=>createHash('sha256').update(token).digest('hex');
-const cookieToken=req=>{try{return recoveryToken((req.headers.cookie||'').split(';').map(v=>v.trim()).find(v=>v.startsWith(cookieName+'='))?.slice(cookieName.length+1));}catch{return null;}};
+export const cookieToken=req=>{try{return recoveryToken((req.headers.cookie||'').split(';').map(v=>v.trim()).find(v=>v.startsWith(cookieName+'='))?.slice(cookieName.length+1));}catch{return null;}};
 export class GarageStore{
  constructor(directory){this.directory=directory;this.locks=new Map();}
  async load(token){if(!this.directory)throw Error('Online garage storage is unavailable.');try{return JSON.parse(await readFile(join(this.directory,digest(token)+'.json'),'utf8'));}catch(e){if(e.code==='ENOENT')return null;throw e;}}
