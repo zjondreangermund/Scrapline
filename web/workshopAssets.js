@@ -7,10 +7,11 @@ function openAssets(){return new Promise((resolve,reject)=>{const req=indexedDB.
 async function readLocal(name){const db=await openAssets();try{return await new Promise((resolve,reject)=>{const req=db.transaction('files').objectStore('files').get(name);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}finally{db.close();}}
 async function saveLocal(name,blob){const db=await openAssets();try{await new Promise((resolve,reject)=>{const tx=db.transaction('files','readwrite');tx.objectStore('files').put(blob,name);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}finally{db.close();}}
 export async function getAsset(name){
- // Published wall art is shared by all players; old device imports cannot mask it.
+ // Published wall art and driver are shared by all players. Keep local recovery fallback until the exact driver is published; never require players to import assets.
  const sharedMural=/^mural-[123]\.jpg$/.test(name),sharedDriver=name==='racer_bikecar.glb';
  const remote=async()=>{try{const res=await fetch(rootPath+name);if(!res.ok||res.headers.get('content-type')?.includes('text/html'))return null;return await res.blob();}catch{return null;}};
- if(sharedMural||sharedDriver){const blob=await remote();if(blob)return blob;}
+ if(sharedMural)return remote();
+ if(sharedDriver){const blob=await remote();if(blob)return blob;}
  try{const blob=await readLocal(name);if(blob)return blob;}catch{}
  return sharedMural||sharedDriver?null:remote();
 }

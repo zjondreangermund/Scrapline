@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=5">
   <meta name="theme-color" content="#091018"><meta name="description" content="CRANK - mobile 3D garage study for a customizable Volkswagen-inspired drag racer">
   <title>CRANK | Street Racing</title><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CRANK"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="icon" href="/icon-192.png" type="image/png"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./style.css?v=103">
+  <link rel="icon" href="/icon-192.png" type="image/png"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./style.css?v=104">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -14,7 +14,7 @@
     <header class="top">
       <div class="brand"><img class="crank-brand-photo" src="/icon-192.png" alt=""><span><b class="crank-wordmark">CRANK</b><small>BUILT AFTER DARK</small></span></div>
       <button id="install-crank" type="button">INSTALL APK</button><button id="fullscreen-garage" class="fullscreen-toggle" type="button" aria-pressed="false">⛶ FULLSCREEN</button><button id="landscape-start" type="button" aria-label="Enter landscape full screen">LANDSCAPE ↔</button>
-      <div class="build-tag"><span class="live-dot"></span>PLAYABLE BUILD <span class="build-version">• ALPHA 1.03</span></div>
+      <div class="build-tag"><span class="live-dot"></span>PLAYABLE BUILD <span class="build-version">• ALPHA 1.04</span></div>
     </header>
     <div id="garage-ui"><div class="car-label"><span class="eyebrow">THE GARAGE / 001</span><h1 id="car-heading">GOLF <em>MK1</em></h1><p id="model-tag">Loading 3D model…</p></div>
 
@@ -55,7 +55,7 @@
       <div class="gearbox-upgrade"><span id="gearbox-status">5-SPEED MANUAL</span><small id="gearbox-details"></small><div id="gearbox-options" aria-label="Gearbox conversions"></div><small>Simulated conversions · closer gears reduce RPM drop; more shifts may cost time.</small></div>
       <p class="audio-status" id="audio-status">Golf GTI recording · Mk1 generation unverified</p>
       <p class="audio-credit" id="audio-credit"></p>
-      <div class="editor-foot"><a class="upload" href="/workshop-import.html">IMPORT WORKSHOP ASSETS</a><input id="workshop-asset-upload" type="file" multiple accept=".glb,.jpg,.jpeg,.png" hidden><small>Racer Bike/Car by <a href="https://sketchfab.com/3d-models/racer-bikecar-9a7eae7771f94572aa72ca153153f340" target="_blank" rel="noopener">Subhash5922j</a> · CC BY 4.0 · posed and texture-optimised</small><label for="model-file" class="upload"><span>＋</span> LOAD MY VOLKSWAGEN .GLB</label><button id="use-default-model" type="button">DETAILED GOLF</button><button id="restore-saved-model" type="button">RESTORE SAVED MODEL</button><input id="model-file" type="file" accept=".glb,model/gltf-binary" hidden><span class="local-note" id="model-note">Use your own uploaded Golf model</span></div>
+      <div class="editor-foot"><input id="workshop-asset-upload" type="file" multiple accept=".glb,.jpg,.jpeg,.png" hidden><small>Racer Bike/Car by <a href="https://sketchfab.com/3d-models/racer-bikecar-9a7eae7771f94572aa72ca153153f340" target="_blank" rel="noopener">Subhash5922j</a> · CC BY 4.0 · posed and texture-optimised</small><button id="use-default-model" type="button">DETAILED GOLF</button><button id="restore-saved-model" type="button" hidden>RESTORE SAVED MODEL</button><input id="model-file" type="file" accept=".glb,model/gltf-binary" hidden><span class="local-note" id="model-note">Shared catalogue vehicles are ready to use.</span></div>
     </section>
     </div>
     <div class="race-launch" id="race-launch"><div class="career-heading"><b>CAREER / SOLO</b><small>Practice the strip · service credits</small></div><div class="view-controls" aria-label="Camera angles"><button data-view="front">FRONT</button><button data-view="side">SIDE</button><button data-view="rear">REAR</button><button data-view="top">TOP</button></div><button id="studio-toggle" class="studio-toggle" aria-expanded="false" aria-controls="customization">CUSTOMIZE <span>＋</span></button><button id="race-start" class="primary-race-btn"><span>↗</span> RACE THE STRIP <span>→</span></button><button id="friend-open" class="friend-open" type="button">ENTER CAR MEET</button><div class="race-distance-choice" role="group" aria-label="Race distance"><input type="hidden" id="race-distance-choice" value="402.336"><button id="distance-quarter" type="button" aria-pressed="true">¼ MILE · 402 m</button><button id="distance-long" type="button" aria-pressed="false">800 METRES</button></div><small>SOLO OR ONLINE CAR MEET</small></div>
@@ -126,7 +126,7 @@
   <p class="asset-credit"><a id="asset-model-link" href="https://sketchfab.com/3d-models/volkswagen-golf-mk1-tuning-191d4905f1274cee8539a39a0a672fd9" target="_blank" rel="noopener">Golf Mk1 by Black Snow</a> · <a id="asset-license-link" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · optimized for CRANK</p>
 </main>
   <script src="/vendor/colyseus.js?v=0.18.10"></script>
-  <script type="module" src="./app.js?v=103"></script><script type="module" src="./install.js?v=103"></script>
+  <script type="module" src="./app.js?v=104"></script><script type="module" src="./install.js?v=104"></script>
 
   <aside id="opponent-chat" hidden aria-label="Opponent chat">
     <p id="opponent-chat-toast" role="status" hidden></p><div id="emoji-balloons" role="status" aria-live="polite"></div>

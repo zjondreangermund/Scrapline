@@ -6,11 +6,6 @@ export const REPLICA_CATALOG=Object.freeze({
  'reference':{file:'engine-reference.glb',title:'Car Engine — unverified make',author:'Mehdi Shahsavan',source:'https://sketchfab.com/3d-models/car-engine-19-mb-2c4ddc62fe5f43bca2fe363ed26db087',length:1,rotateY:0,layout:'reference'}
 });
 let current=null,sequence=0;
-async function localAsset(file){
- if(!globalThis.indexedDB)return null;
- const db=await new Promise((resolve,reject)=>{const req=indexedDB.open('scrapline-workshop-assets',1);req.onupgradeneeded=()=>req.result.createObjectStore('files');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
- try{return await new Promise((resolve,reject)=>{const req=db.transaction('files').objectStore('files').get(file);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}finally{db.close();}
-}
 function release(root){root?.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose();}});}
 export function normalizeReplica(source,spec){
  const pivot=new T.Group();source.rotation.y+=spec.rotateY;pivot.add(source);pivot.updateMatrixWorld(true);
@@ -29,8 +24,7 @@ export function normalizeReplica(source,spec){
 export async function loadEngineReplica(id){
  const spec=REPLICA_CATALOG[id],token=++sequence;if(!spec)return false;
  if(current?.id===id)return true;
- let file;try{file=await localAsset(spec.file);}catch{}
- if(!file){try{const response=await fetch('./assets/workshop/'+spec.file);if(response.ok&&!response.headers.get('content-type')?.includes('text/html'))file=await response.blob();}catch{}}
+ let file;try{const response=await fetch('./assets/workshop/'+spec.file);if(response.ok&&!response.headers.get('content-type')?.includes('text/html'))file=await response.blob();}catch{}
  if(!file||token!==sequence)return false;
  const gltf=await new GLTFLoader().parseAsync(await file.arrayBuffer(),'');
  const root=normalizeReplica(gltf.scene,spec);release(gltf.scene);

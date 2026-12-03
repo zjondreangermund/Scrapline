@@ -2,9 +2,10 @@ name: Scrapline Web Smoke
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'feature/crank-102-garage-transfer-presence']
+    branches: [main, 'feature/crank-104-local-asset-export']
     paths:
       - 'web/**'
+      - 'game/assets/**'
       - 'multiplayer/**'
       - 'tests/**'
       - 'server.mjs'
@@ -24,6 +25,7 @@ on:
   pull_request:
     paths:
       - 'web/**'
+      - 'game/assets/**'
       - 'multiplayer/**'
       - 'tests/**'
       - 'server.mjs'

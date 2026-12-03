@@ -14,7 +14,7 @@ globalThis.fetch=async url=>{requests++;assert.equal(url,'./assets/workshop/mura
 assert.equal(await (await getAsset('mural-1.jpg')).text(),'shared-published','shared art must beat stale device imports');
 assert.equal(requests,1);
 globalThis.fetch=async()=>{throw Error('offline');};
-assert.equal(await (await getAsset('mural-1.jpg')).text(),'stale-local','previous local image remains a network-failure fallback');
+assert.equal(await getAsset('mural-1.jpg'),null,'old local mural must not override shared artwork');
 assert.equal(await getAsset('mural-2.jpg'),null,'clean offline device must handle missing mural');
 globalThis.fetch=originalFetch;
 for(let i=1;i<=3;i++){const b=readFileSync('web/assets/workshop/mural-'+i+'.jpg');assert.equal(b[0],0xff);assert.equal(b[1],0xd8);assert.ok(b.length>10_000);}
