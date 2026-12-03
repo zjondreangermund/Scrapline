@@ -13,7 +13,7 @@ const $=id=>document.getElementById(id);
 try{
  const scene=new T.Scene();scene.fog=new T.FogExp2('#91adbe',.0025);const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1;document.body.prepend(renderer.domElement);
  const pmrem=new T.PMREMGenerator(renderer),env=new RoomEnvironment();scene.environment=pmrem.fromScene(env,.04).texture;env.dispose();pmrem.dispose();
- const camera=new T.PerspectiveCamera(65,innerWidth/innerHeight,.1,450),controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxDistance=42;controls.minDistance=3;controls.maxPolarAngle=Math.PI*.49;
+ const camera=new T.PerspectiveCamera(65,innerWidth/innerHeight,.5,450),controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxDistance=42;controls.minDistance=3;controls.maxPolarAngle=Math.PI*.49;
  const track=new PreviewScene(scene);track.atmosphere.mode='day';
  for(const v of VENUES){const o=document.createElement('option');o.value=v.id;o.textContent=v.name;$('venue').append(o);}
  const carRoot=new T.Group();scene.add(carRoot);let car=null;

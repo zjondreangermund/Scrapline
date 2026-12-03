@@ -23,3 +23,6 @@ At owner request, the public racing scene and Quick Race interface are restored 
 
 ## Private track inspection link
 Capability-gated `/track-test/` route on the existing service; no public menu or new Railway service. Uses the development scene geometry and shared game physics for an automated Golf test drive; orbit, distance slider, day/night, finish and runout inspections. No multiplayer, garage storage, economy, or career access. The owner link must remain private. It is a visual test, not the full competitive racing UI.
+
+## Private scenery pass 2
+Coastal Circuit uses the arid coastal landscape; Red Ridge uses the green circuit infield. Salt Flats keeps its identity. Coastal and Ironline have a divided road with a 1.24 m median, separate asphalt strips and markings; all preview maps use non-overlapping road/shoulder intervals and improved depth precision. Original public racing scene is not switched. Custom curved canopy, varied roof profiles, window recesses, truss supports and fences are generated locally; these are original procedural architecture, not imported building GLBs. Actual device appearance still requires owner review.

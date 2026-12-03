@@ -1,3 +1,4 @@
+import {roadLayout} from '/venueDetails.js';
 // Extracted from the Alpha 1.08 development branch. No production race state or saves.
 import * as THREE from 'three';
 import {decorateTrack3D,buildStripBuildings} from '/world.js';
@@ -24,24 +25,6 @@ export class PreviewScene{
     const courseZ=4-QUARTER_MILE*METERS_TO_WORLD;
     this.groundMaterial=grass;
     const earth=this.object(new THREE.PlaneGeometry(800,1500),grass,0,-.02,-600);earth.rotation.x=-Math.PI/2;
-    const road=this.object(new THREE.PlaneGeometry(12,1260),asphalt,0,.02,-600);road.rotation.x=-Math.PI/2;
-    for(const x of [-5.65,0,5.65]){
-      const line=this.object(new THREE.PlaneGeometry(.22,1260),x===0?gold:white,x,.095,-600);
-      line.rotation.x=-Math.PI/2;
-    }
-    for(let z=5;z>-1220;z-=10){
-      for(const x of [-2.8,2.8]){
-        const marking=this.object(new THREE.PlaneGeometry(.22,3),white,x,.095,z);
-        marking.rotation.x=-Math.PI/2;
-      }
-    }
-    // Start/finish stripes are painted ON the actual road, at real quarter-mile positions.
-    for(const z of [4]){
-      for(let x=-5.5;x<5.5;x+=.55){
-        const check=this.object(new THREE.PlaneGeometry(.55,.55),Math.round((x+5.5)/.55)%2===0?white:asphalt,x,.095,z);
-        check.rotation.x=-Math.PI/2;
-      }
-    }
     // Barriers and visible roadside motion cues.
     for(const x of [-6.2,6.2]){
       this.object(new THREE.BoxGeometry(.17,.2,1260),silver,x,.52,-600);
@@ -55,8 +38,8 @@ export class PreviewScene{
       this.treeBulbs.push(this.object(new THREE.SphereGeometry(.18,14,10),mat,7.35,3.25-n*.55,2.3));
     }
     batchStaticScenery(this.track);
-    this.streetWorld=decorateTrack3D(this.track);
-    const surface=this.streetWorld.getObjectByName('VenueRoadSurface');if(surface)this.track.add(surface);
+    this.streetWorld=decorateTrack3D(this.track,{previewClean:true});
+    const surface=this.streetWorld.getObjectByName('VenueRoadSurface');this.roadMaterial=surface?.material||asphalt;if(surface){surface.removeFromParent();surface.geometry.dispose();}this.road=roadLayout('street',this.roadMaterial);this.track.add(this.road);
     batchStaticScenery(this.streetWorld);
     this.streetBuildings=buildStripBuildings(this.track);batchStaticScenery(this.streetBuildings);
     this.atmosphere=new StreetAtmosphere(this.track,this.scene);
@@ -82,5 +65,5 @@ export class PreviewScene{
 
   }
 
-  setVenue(id){const venue=venueById(id);if(this.venue?.id!==venue.id){disposeVenue(this.venueScenery);this.venueScenery=buildVenue(venue.id);if(this.venueScenery)this.track.add(this.venueScenery);this.venue=venue;}const street=venue.id==='street';if(this.streetWorld)this.streetWorld.visible=street;if(this.streetBuildings)this.streetBuildings.visible=street;if(this.atmosphere?.homes?.homes)this.atmosphere.homes.homes.visible=street;this.groundMaterial?.color.set(venue.ground);const label=document.getElementById?.('race-venue-title');if(label)label.textContent=venue.name;}
+  setVenue(id){const venue=venueById(id);if(this.venue?.id!==venue.id){if(this.road){this.road.removeFromParent();this.road.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.material!==this.roadMaterial)o.material.dispose();}});}this.road=roadLayout(venue.id,this.roadMaterial);this.track.add(this.road);disposeVenue(this.venueScenery);this.venueScenery=buildVenue(venue.id);if(this.venueScenery)this.track.add(this.venueScenery);this.venue=venue;}const street=venue.id==='street';if(this.streetWorld)this.streetWorld.visible=street;if(this.streetBuildings)this.streetBuildings.visible=street;if(this.atmosphere?.homes?.homes)this.atmosphere.homes.homes.visible=street;this.groundMaterial?.color.set(venue.ground);const label=document.getElementById?.('race-venue-title');if(label)label.textContent=venue.name;}
 }
