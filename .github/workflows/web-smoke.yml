@@ -2,7 +2,7 @@ name: Scrapline Web Smoke
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'feature/private-track-polish-01']
+    branches: [main, 'feature/private-scenery-pass-3']
     paths:
       - 'web/**'
       - 'game/assets/**'

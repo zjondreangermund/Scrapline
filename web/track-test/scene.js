@@ -1,3 +1,4 @@
+import {addVariedBuildings} from '/venueArchitecture.js';
 import {roadLayout} from '/venueDetails.js';
 // Extracted from the Alpha 1.08 development branch. No production race state or saves.
 import * as THREE from 'three';
@@ -43,7 +44,7 @@ export class PreviewScene{
     batchStaticScenery(this.streetWorld);
     this.streetBuildings=buildStripBuildings(this.track);batchStaticScenery(this.streetBuildings);
     this.atmosphere=new StreetAtmosphere(this.track,this.scene);
-    batchStaticScenery(this.atmosphere.homes.homes);const lamps=this.track.getObjectByName('StreetLights');if(lamps)batchStaticScenery(lamps);
+    this.atmosphere.homes.homes.visible=false;this.privateHomes=addVariedBuildings(this.track,'street',{street:true});const lamps=this.track.getObjectByName('StreetLights');if(lamps)batchStaticScenery(lamps);
     this.venue=venueById('street');
     this.starter=new RaceStarter(this.track);
     // Active finish gate is movable, so build it after batching static scenery.
@@ -65,5 +66,5 @@ export class PreviewScene{
 
   }
 
-  setVenue(id){const venue=venueById(id);if(this.venue?.id!==venue.id){if(this.road){this.road.removeFromParent();this.road.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.material!==this.roadMaterial)o.material.dispose();}});}this.road=roadLayout(venue.id,this.roadMaterial);this.track.add(this.road);disposeVenue(this.venueScenery);this.venueScenery=buildVenue(venue.id);if(this.venueScenery)this.track.add(this.venueScenery);this.venue=venue;}const street=venue.id==='street';if(this.streetWorld)this.streetWorld.visible=street;if(this.streetBuildings)this.streetBuildings.visible=street;if(this.atmosphere?.homes?.homes)this.atmosphere.homes.homes.visible=street;this.groundMaterial?.color.set(venue.ground);const label=document.getElementById?.('race-venue-title');if(label)label.textContent=venue.name;}
+  setVenue(id){const venue=venueById(id);if(this.venue?.id!==venue.id){if(this.road){this.road.removeFromParent();this.road.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.material!==this.roadMaterial)o.material.dispose();}});}this.road=roadLayout(venue.id,this.roadMaterial);this.track.add(this.road);disposeVenue(this.venueScenery);this.venueScenery=buildVenue(venue.id);if(this.venueScenery)this.track.add(this.venueScenery);this.venue=venue;}const street=venue.id==='street';if(this.streetWorld)this.streetWorld.visible=street;if(this.streetBuildings)this.streetBuildings.visible=street;if(this.atmosphere?.homes?.homes)this.atmosphere.homes.homes.visible=false;if(this.privateHomes)this.privateHomes.visible=street;this.groundMaterial?.color.set(venue.ground);const label=document.getElementById?.('race-venue-title');if(label)label.textContent=venue.name;}
 }
