@@ -7,3 +7,6 @@ export function meetView(raw={}){const a=typeof raw?.azimuth==='number'&&Number.
 export function garageView(raw){const valid=v=>Array.isArray(v)&&v.length===3&&v.every(n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<=20);if(!valid(raw?.position)||!valid(raw?.target))return null;const d=Math.hypot(...raw.position.map((n,i)=>n-raw.target[i]));if(d<2||d>15||raw.position[1]<0)return null;return {position:[...raw.position],target:[...raw.target],view:['front','rear','side','top'].includes(raw.view)?raw.view:''};}
 export const GARAGE_VIEW_KEY='crank-garage-view-v1',RACE_VIEW_KEY='crank-race-view-v1',MEET_VIEW_KEY='crank-meet-view-v1';
 export function restoreGarageView(camera,controls){const view=garageView(readPreference(GARAGE_VIEW_KEY));if(!view)return false;camera.position.fromArray(view.position);controls.target.fromArray(view.target);controls.update();return true;}
+
+export const stableCameraVector=v=>v.toArray().map(n=>Math.round(n*1000)/1000);
+export const cameraPoseKey=(camera,controls)=>JSON.stringify([stableCameraVector(camera.position),stableCameraVector(controls.target)]);

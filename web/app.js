@@ -1,4 +1,4 @@
-import {readPreference,writePreference,garageView,restoreGarageView,GARAGE_VIEW_KEY} from './playerPreferences.js';
+import {readPreference,writePreference,garageView,restoreGarageView,GARAGE_VIEW_KEY,cameraPoseKey,stableCameraVector} from './playerPreferences.js';
 import {makeTune,parseTune,listTunes,saveTune,deleteTune} from './tunePresets.js';
 import {tuneVehicle} from './racePhysics.js';
 import {engineBlown,engineFailureMessage} from './engineFailure.js';
@@ -129,7 +129,9 @@ function init() {
   controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(0, window.innerWidth<700?.65:.75, 0);
   controls.addEventListener('change',()=>{garageDirty=true;});
-  controls.addEventListener('end',()=>{if(!workshopFrame&&race?.phase==='garage'&&!document.body.classList.contains('editor-open'))saveGarageView('');});
+  let orbitStart=null;
+  controls.addEventListener('start',()=>{orbitStart=cameraPoseKey(camera,controls);});
+  controls.addEventListener('end',()=>{const moved=orbitStart!==null&&orbitStart!==cameraPoseKey(camera,controls);orbitStart=null;if(moved&&!workshopFrame&&race?.phase==='garage'&&!document.body.classList.contains('editor-open'))saveGarageView('');});
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
   controls.minDistance = 3.1;
@@ -358,7 +360,7 @@ function updateWorkshopCamera(w=container.clientWidth,h=container.clientHeight){
   camera.clearViewOffset();camera.aspect=Math.max(1,w)/Math.max(1,h);
   camera.zoom=workshopZoom(workshopFrame.height,h,workshopFrame.zoom,fitZoom(camera,corners,.92));camera.updateProjectionMatrix();garageDirty=true;
 }
-function saveGarageView(view=''){if(!camera||!controls||workshopFrame||race?.phase!=='garage')return;const p=garageView({position:camera.position.toArray(),target:controls.target.toArray(),view});if(p)writePreference(GARAGE_VIEW_KEY,p);}
+function saveGarageView(view=''){if(!camera||!controls||workshopFrame||race?.phase!=='garage')return;const p=garageView({position:stableCameraVector(camera.position),target:stableCameraVector(controls.target),view});if(p)writePreference(GARAGE_VIEW_KEY,p);}
 function syncGarageView(){const p=garageView(readPreference(GARAGE_VIEW_KEY));document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('selected',b.dataset.view===p?.view));}
 function beginWorkshopCamera(){
   if(!camera||!currentCar)return;

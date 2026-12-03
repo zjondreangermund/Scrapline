@@ -1,0 +1,9 @@
+# CRANK Alpha 1.06: one-time garage setup and quieter autosave
+
+On first launch, the app shows explicit instructions for copying a private garage code from the original browser (Menu → Settings → Online Garage → Copy My Code) and pasting it into the app. It offers a paste control with a long-press fallback. The original browser shows its current code and copy button. Existing players can keep the garage already remembered on that device; new garages are created only after an explicit new-player choice. Reading a session does not create a garage.
+
+Successful setup is remembered with a secure HttpOnly SameSite cookie bound to the signed-in garage token. Returning to the app skips the guide. The top Online Garage button stays hidden; code recovery and changing garages remain available in Settings and the install panel. Changing garages marks setup complete for the newly selected garage.
+
+Autosaves continue to update the same profile file. Unchanged save requests return the existing revision and timestamp without a disk write. The client filters repeated values and unchanged artwork, discards edits reverted before sending, batches real changes after a two-second idle window (ten-second maximum), and retains retry/keepalive protections. Ordinary touches no longer flash a save indicator at the top; errors remain visible, and detailed status is available in Online Garage. Camera poses are quantized to millimetres and saved only after an actual orbit movement, not a simple tap.
+
+Validation covers first app launch without accidental account creation, linking an existing garage, browser copy instructions, remembered setup, hidden top control and Settings access, unchanged artwork/preferences, reverted edits, camera jitter, no-op server writes and one profile file per garage, plus existing cloud migration/privacy/recovery checks.
