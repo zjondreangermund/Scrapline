@@ -23,3 +23,9 @@ At owner request, the public racing scene and Quick Race interface are restored 
 
 ## Private track inspection link
 Capability-gated `/track-test/` route on the existing service; no public menu or new Railway service. Uses the development scene geometry and shared game physics for an automated Golf test drive; orbit, distance slider, day/night, finish and runout inspections. No multiplayer, garage storage, economy, or career access. The owner link must remain private. It is a visual test, not the full competitive racing UI.
+
+## Private scenery pass 2
+Coastal Circuit uses the arid coastal landscape; Red Ridge uses the green circuit infield. Salt Flats keeps its identity. Coastal and Ironline have a divided road with a 1.24 m median, separate asphalt strips and markings; all preview maps use non-overlapping road/shoulder intervals and improved depth precision. Original public racing scene is not switched. Custom curved canopy, varied roof profiles, window recesses, truss supports and fences are generated locally; these are original procedural architecture, not imported building GLBs. Actual device appearance still requires owner review.
+
+### Spectator pass
+Use existing textured detailed driver (racing outfit) and Meadow Market female starter human rigs. Both baked into standing poses and instanced on the stand walkway, with bounded crowd triangles and slight scale/pose rotation/shade variation. No primitive human placeholders, no new third-party downloads. These are reused prototype figures, not newly scanned casual male/female models; replace with properly licensed casual spectator meshes after visual approval. Use hybrid asset strategy: custom venue-specific infrastructure, licensed and optimized varied architectural and human GLBs where they materially improve realism. Keep provenance and files in Git, not on devices.
