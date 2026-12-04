@@ -292,7 +292,20 @@ function resolveWorldContact(x,z,vx,vz,dt,obstacles){
  return {x,z,vx:hitX?0:vx,vz:hitZ?0:vz,hit:hitX||hitZ||oldX<minX||oldX>maxX||oldZ<minZ||oldZ>maxZ};
 }
 let online=null;
-function drawMap(){ctx.clearRect(0,0,180,180);const px=x=>63+x*.31,pz=z=>car.position.z<-125?90+(z-car.position.z)*.10:90+z*.55;ctx.strokeStyle='#777';ctx.lineWidth=7;ctx.beginPath();for(const x of [-3.3,3.3]){ctx.beginPath();ctx.moveTo(px(x),pz(-1370));ctx.lineTo(px(x),pz(-110));ctx.stroke();}ctx.fillStyle='#475868';ctx.fillRect(px(60),pz(56),82*.31,pz(98)-pz(56));for(const x of [-150,0,150]){ctx.beginPath();ctx.moveTo(px(x),pz(-112));ctx.lineTo(px(x),pz(112));ctx.stroke();}for(const z of [-100,0,100]){ctx.beginPath();ctx.moveTo(px(-163),pz(z));ctx.lineTo(px(163),pz(z));ctx.stroke();}ctx.strokeStyle='#bc8b54';ctx.lineWidth=5;ctx.beginPath();roadPoints.forEach((p,i)=>i?ctx.lineTo(px(p.x),pz(p.z)):ctx.moveTo(px(p.x),pz(p.z)));ctx.stroke();for(const [i,g] of gates.entries()){ctx.fillStyle=g.live?'#e7a44e':'#888';ctx.beginPath();ctx.arc(px(g.x),pz(g.z),6,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 9px system-ui';ctx.textAlign='center';ctx.fillText(['DRAG','DRIFT','SPIN','MEET','SHOP'][i],px(g.x),pz(g.z)-10);}for(const p of online?.peers.values()||[]){ctx.fillStyle='#efb562';ctx.beginPath();ctx.arc(px(p.root.position.x),pz(p.root.position.z),4,0,7);ctx.fill();}ctx.fillStyle='#66e5b1';ctx.beginPath();ctx.arc(px(car.position.x),pz(car.position.z),4,0,7);ctx.fill();}
+let mapLast=-Infinity;
+function drawMap(){
+ const now=performance.now();if(now-mapLast<80)return;mapLast=now;
+ ctx.clearRect(0,0,180,180);const onStrip=car.position.z<-125,scale=onStrip ? .45 : .29;
+ const px=x=>onStrip?90+(x-car.position.x)*scale:66+x*scale,pz=z=>onStrip?90+(z-car.position.z)*scale:90+z*scale;
+ ctx.strokeStyle='#86939c';ctx.lineWidth=onStrip?2.6:4.4;for(const x of [-3.3,3.3]){ctx.beginPath();ctx.moveTo(px(x),pz(-1370));ctx.lineTo(px(x),pz(-110));ctx.stroke();}
+ ctx.fillStyle='#475868';ctx.fillRect(px(60),pz(56),82*scale,42*scale);
+ for(const x of [-150,0,150]){ctx.beginPath();ctx.moveTo(px(x),pz(-112));ctx.lineTo(px(x),pz(112));ctx.stroke();}
+ for(const z of [-100,0,100]){ctx.beginPath();ctx.moveTo(px(-163),pz(z));ctx.lineTo(px(163),pz(z));ctx.stroke();}
+ ctx.strokeStyle='#bc8b54';ctx.lineWidth=4;ctx.beginPath();roadPoints.forEach((p,i)=>i?ctx.lineTo(px(p.x),pz(p.z)):ctx.moveTo(px(p.x),pz(p.z)));ctx.stroke();
+ if(!onStrip)for(const [i,g] of gates.entries()){ctx.fillStyle='#e7a44e';ctx.beginPath();ctx.arc(px(g.x),pz(g.z),4,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillText(['DRAG','DRIFT','SPIN','MEET','SHOP'][i],px(g.x),pz(g.z)-8);}
+ for(const p of online?.peers.values()||[]){const x=px(p.root.position.x),z=pz(p.root.position.z);ctx.fillStyle='#efb562';ctx.beginPath();ctx.arc(x,z,4.5,0,7);ctx.fill();}
+ ctx.save();ctx.translate(px(car.position.x),pz(car.position.z));ctx.rotate(-heading);ctx.fillStyle='#66e5b1';ctx.strokeStyle='#14231f';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(5,6);ctx.lineTo(0,3);ctx.lineTo(-5,6);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+}
 // Share the race's initial camera preferences without overwriting the garage.
 const WORLD_VIEW_KEY='crank-world-view-v2';
 let view=raceView(readPreference(WORLD_VIEW_KEY,{mode:'chase',distance:6.7,height:2.8,yaw:0,pitch:0})),orbitTime=0,cameraSnap=true,cameraAnchor=null,lastOrbit=-Infinity,followYaw=0,followPitch=0;
