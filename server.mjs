@@ -1,3 +1,5 @@
+import {careerRoomClass} from './multiplayer/CareerRoom.js';
+import {careerPreviewAllowed,careerPreviewPage} from './multiplayer/careerPreviewAccess.js';
 import {previewAccess} from './multiplayer/trackPreviewAccess.js';
 import {RankingService} from './multiplayer/rankings.js';
 import {rankingRoomClasses} from './multiplayer/RankedRooms.js';
@@ -18,7 +20,8 @@ const root = resolve(fileURLToPath(new URL(".", import.meta.url)));
 const sdkGzip=gzipSync(readFileSync(resolve(root,"node_modules/@colyseus/sdk/dist/colyseus.js")));
 const port = Number(process.env.PORT || 3000);
 const types = { ".wav":"audio/wav", ".mp3":"audio/mpeg", ".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".css":"text/css; charset=utf-8", ".json":"application/json; charset=utf-8", ".glb":"model/gltf-binary", ".webmanifest":"application/manifest+json; charset=utf-8", ".svg":"image/svg+xml", ".png":"image/png", ".webp":"image/webp", ".jpg":"image/jpeg", ".ico":"image/x-icon", ".apk":"application/vnd.android.package-archive" };
-async function serve(req,res,garageRoute,rankings) {
+async function serve(req,res,garageRoute,rankings,careerPreviewHash) {
+  if(req.url.startsWith('/career-test/')){if(req.method!=='GET'){res.writeHead(405);res.end();return;}careerPreviewPage(req,res,readFileSync(resolve(root,'web/index.html'),'utf8'),careerPreviewHash);return;}
   if(req.url.startsWith("/api/rankings")&&await rankings.route(req,res))return;
   if(req.url.startsWith("/api/garage")&&await garageRoute(req,res))return;
   if(req.url.startsWith("/api/liveries")&&await liveryRoute(req,res))return;
@@ -38,14 +41,16 @@ async function serve(req,res,garageRoute,rankings) {
   res.writeHead(200, { ...(compressed?{"Content-Encoding":"gzip","Vary":"Accept-Encoding"}:{}), ...(pathname.endsWith(".apk")?{"Content-Disposition":"attachment; filename=CRANK.apk"}:{}), "Content-Type":compressed?"model/gltf-binary":types[extname(file).toLowerCase()] || "application/octet-stream", "Cache-Control":file.startsWith(resolve(root,"web/track-test")+sep)?"no-store":pathname.endsWith(".glb") ? "public, max-age=3600" : "no-cache", "X-Content-Type-Options":"nosniff" });
   if(req.method==='HEAD')res.end();else createReadStream(file).pipe(res);
 }
-export async function startServer({listenPort=port,hostname='0.0.0.0',signals=true,careerEnabled=false,garageDirectory=process.env.CRANK_GARAGE_DIR|| (process.env.RAILWAY_VOLUME_MOUNT_PATH?resolve(process.env.RAILWAY_VOLUME_MOUNT_PATH,'garages'):(process.env.NODE_ENV==='production'?null:resolve(root,'builds/garages')))}={}){
+export async function startServer({listenPort=port,hostname='0.0.0.0',signals=true,careerEnabled=false,careerPreviewHash,garageDirectory=process.env.CRANK_GARAGE_DIR|| (process.env.RAILWAY_VOLUME_MOUNT_PATH?resolve(process.env.RAILWAY_VOLUME_MOUNT_PATH,'garages'):(process.env.NODE_ENV==='production'?null:resolve(root,'builds/garages')))}={}){
  const rankings=new RankingService(garageDirectory);
  const {RankingFriendRoom,RankedQuickRoom}=rankingRoomClasses(rankings);
- const garageRoute=createGarageRoute({directory:garageDirectory,careerEnabled});
- const route=(req,res)=>serve(req,res,garageRoute,rankings);
+ const careerRooms=new Map(),allowed=req=>careerEnabled||careerPreviewAllowed(req,careerPreviewHash);
+ const garageRoute=createGarageRoute({directory:garageDirectory,careerEnabled:allowed,careerRooms});
+ const CareerRoom=careerRoomClass({store:garageRoute.store,allowed,rooms:careerRooms});
+ const route=(req,res)=>serve(req,res,garageRoute,rankings,careerPreviewHash);
  const transport=new WebSocketTransport({maxPayload:2048,pingInterval:3000,pingMaxRetries:3,verifyClient:info=>sameOrigin(info.req)});
  const gameServer=new Server({transport,greet:false,gracefullyShutdown:signals,express:app=>{app.get('/',route);app.use(route);}});
- gameServer.define('friend',RankingFriendRoom);gameServer.define('ranked',RankedQuickRoom);gameServer.define('online',onlineRoomClass(rankings));gameServer.define('spectator',SpectatorRoom).filterBy(['watchId']);await gameServer.listen(listenPort,hostname);
+ gameServer.define('career',CareerRoom);gameServer.define('friend',RankingFriendRoom);gameServer.define('ranked',RankedQuickRoom);gameServer.define('online',onlineRoomClass(rankings));gameServer.define('spectator',SpectatorRoom).filterBy(['watchId']);await gameServer.listen(listenPort,hostname);
  const http=transport.server,handlers=http.listeners('request'),guard=requestGuard();http.removeAllListeners('request');
  http.on('request',(req,res)=>{if(guard(req,res))for(const h of handlers)h(req,res);});
  return {gameServer,http,rankings,port:http.address().port};

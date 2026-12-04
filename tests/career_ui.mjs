@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {JSDOM} from 'jsdom';
+import {CareerUI} from '../web/careerUI.js';import {initialCareer,CAREER_EVENTS} from '../web/careerCatalog.js';import {careerAction,settleCareer} from '../multiplayer/careerEconomy.js';
+const dom=new JSDOM(readFileSync('web/index.html','utf8')),doc=dom.window.document;doc.getElementById('career-panel').removeAttribute('inert');let c=initialCareer(),entered,practiced;const requests=[];
+const ui=new CareerUI({doc,request:async(path,options={})=>{requests.push({path,body:options.body});if(options.method==='POST'){c=careerAction(c,path.split('/').pop(),options.body);return {career:c};}return {career:c};},onPractice:d=>practiced=d,onEvent:async run=>entered=run});
+await ui.open();assert.equal(doc.getElementById('career-story').hidden,false);assert.match(doc.getElementById('career-story').textContent,/A key and a chance/);
+await ui.action('story',{scene:'open-garage'});await ui.buy({id:'golf-mk1'});assert.equal(c.credits,9500);assert.equal(doc.getElementById('career-story').querySelector('button').disabled,false,'new story must remain actionable after a purchase');await ui.action('story',{scene:'first-build',choice:'sleeper'});doc.getElementById('career-story').hidden=true;
+const free=[...doc.querySelectorAll('#career-regions button')].filter(b=>b.textContent==='PRACTICE');free[1].click();assert.equal(practiced,800);await ui.open();
+ui.tab='workshop';ui.render();assert.equal(doc.getElementById('career-workshop-view').hidden,false);assert.ok(doc.querySelectorAll('#career-workshop input[type=range]').length>8);assert.ok(doc.getElementById('career-workshop').textContent.includes('ECU tune'));
+await ui.action('part',{car:'golf-mk1',part:'ecu',variant:'sport'});assert.equal(c.builds['golf-mk1'].mods.ecu,'sport');
+ui.tab='events';ui.render();await ui.play(CAREER_EVENTS.find(e=>e.id==='rookie-shakedown'));assert.equal(entered.id,c.active.id);assert.equal(doc.getElementById('career-panel').hidden,true);
+c=settleCareer(c,c.active.id,{won:true,own:13.123,opponent:14,vehicle:{started:true,engineHealth:100}});await ui.open();assert.match(doc.getElementById('career-story').textContent,/The first name on the board/);assert.ok([...doc.querySelectorAll('#career-regions button')].some(b=>!b.disabled&&b.textContent==='RACE · 75 CR'));
+ui.tab='journal';ui.render();assert.match(doc.getElementById('career-journal').textContent,/WIN · First Light/);assert.equal(doc.getElementById('career-journal-view').hidden,false);assert.ok(requests.some(r=>r.path.endsWith('/start')));
+dom.window.close();console.log('CAREER_UI_OK prologue, actionable choice after purchase, practice, owned upgrades, event handoff, post-race story, next event and journal');
