@@ -68,6 +68,7 @@ header small{font-size:9px;letter-spacing:0;text-shadow:0 1px 3px #000;white-spa
 import * as THREE from 'three';
 import {createWorldOnline} from './world-online.js';
 import {createDJ,createFestivalStage,installVehicleLights} from './world-festival.js';
+import {buildLandscape,surfaceTexture,planarUV} from './world-landscape.js';
 import {buildVenue} from '/trackVenues.js';
 import {roadLayout} from '/venueDetails.js';
 import {VenueCrowd} from '/venueCrowd.js';
@@ -117,7 +118,8 @@ const camera=new THREE.PerspectiveCamera(64,innerWidth/innerHeight,.1,1000);
 const sky=new THREE.HemisphereLight(0xe4e9ff,0x82745b,2.5);scene.add(sky);const sun=new THREE.DirectionalLight(0xffe1b2,2.4);sun.position.set(-80,100,-40);scene.add(sun);
 const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
 const asphalt=mat(0x34383c),sand=mat(0x86765f),white=mat(0xd9d7cf),wall=mat(0x555c64),roof=mat(0x272d36),curb=mat(0xb19e86),glass=mat(0x233d50);
-function box(x,y,z,w,h,d,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);scene.add(o);return o;}
+const asphaltMap=surfaceTexture('asphalt'),sandMap=surfaceTexture('sand');asphalt.map=asphaltMap;sand.map=sandMap;
+function box(x,y,z,w,h,d,m){const g=new THREE.BoxGeometry(w,h,d);if(m.map===asphaltMap||m.map===sandMap)planarUV(g,x,z,m.map===sandMap?7:2.8);const o=new THREE.Mesh(g,m);o.position.set(x,y,z);scene.add(o);return o;}
 box(85,-.3,-640,590,.5,1600,sand);
 function road(x,z,w,d){box(x,-.02,z,w,.12,d,asphalt);}
 for(const x of [-150,0,150])road(x,0,16,230);
@@ -129,7 +131,7 @@ function building(x,z,w,d,h){box(x,h/2,z,w,h,d,wall);box(x,h+.2,z,w+.8,.4,d+.8,r
 // Winding test road: continuous tarmac ribbon with rounded switchbacks.
 const driftPath=new THREE.CatmullRomCurve3([[150,100],[193,100],[235,76],[308,65],[332,27],[287,4],[225,17],[197,-20],[246,-47],[319,-37],[336,-77],[285,-104],[220,-100],[150,-100]].map(([x,z])=>new THREE.Vector3(x,.065,z)));
 const roadPoints=driftPath.getPoints(180);
-function ribbon(points,width,material,y){const verts=[],idx=[];for(let i=0;i<points.length;i++){const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)||1;for(const side of [-1,1])verts.push(points[i].x-side*dz/len*width/2,y,points[i].z+side*dx/len*width/2);if(i>0){const j=i*2;idx.push(j-2,j,j-1,j-1,j,j+1);}}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex(idx);geo.computeVertexNormals();material.side=THREE.DoubleSide;scene.add(new THREE.Mesh(geo,material));}
+function ribbon(points,width,material,y){const verts=[],idx=[];for(let i=0;i<points.length;i++){const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)||1;for(const side of [-1,1])verts.push(points[i].x-side*dz/len*width/2,y,points[i].z+side*dx/len*width/2);if(i>0){const j=i*2;idx.push(j-2,j,j-1,j-1,j,j+1);}}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex(idx);geo.computeVertexNormals();planarUV(geo,0,0,2.8);material.side=THREE.DoubleSide;scene.add(new THREE.Mesh(geo,material));}
 ribbon(roadPoints,16,asphalt,.067);
 for(let i=0;i<roadPoints.length-3;i+=5)ribbon(roadPoints.slice(i,i+3),.15,white,.083);
 // Open asphalt spin pad and drift practice apron, no buildings yet.
@@ -151,7 +153,7 @@ for(let i=0;i<16;i++){const z=-1270+i*93;for(const x of [-238,410])hills.push([x
 instance(new THREE.CylinderGeometry(.65,1,1,6),bark,trunks);instance(new THREE.IcosahedronGeometry(1,1),green,crowns);instance(new THREE.IcosahedronGeometry(1,0),stone,rocks);instance(new THREE.IcosahedronGeometry(1,1),stone,hills);
 // Existing calibrated Ironline raceway geometry, reused from track preview.
 const IRON_Z=-140,iron=new THREE.Group();iron.name='Ironline Motorsports Park';iron.position.z=IRON_Z;scene.add(iron);
-const ironScenery=buildVenue('ironline'),ironRoad=roadLayout('ironline',mat(0x252c32));iron.add(ironScenery,ironRoad);
+const ironAsphalt=mat(0x34383c);ironAsphalt.map=asphaltMap;const ironScenery=buildVenue('ironline'),ironRoad=roadLayout('ironline',ironAsphalt);iron.add(ironScenery,ironRoad);iron.updateMatrixWorld(true);ironRoad.traverse(o=>{if(o.isMesh&&o.material===ironAsphalt){const p=o.geometry.attributes.position,uv=new Float32Array(p.count*2),v=new THREE.Vector3();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);uv[i*2]=v.x/2.8;uv[i*2+1]=v.z/2.8;}o.geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2));}});
 const ironCrowd=new VenueCrowd(iron),ironPaddock=new VenuePaddock(iron);
 const raceSign=(title,x,y,z,w=12,h=2)=>{const sign=new THREE.Mesh(new THREE.PlaneGeometry(w,h),label(title));sign.position.set(x,y,z);scene.add(sign);return sign;};
 box(0,-.012,-110,16,.12,22,asphalt);raceSign('IRONLINE MOTORSPORTS PARK',0,5.6,-112,19,2.8);
@@ -173,7 +175,7 @@ for(const [distance,title] of [[201.168,'1/8 MILE'],[402.336,'1/4 MILE'],[800,'8
 }
 road(-61,-200,10,196);road(49,-230,8,230);
 for(const [x,z] of [[-104,100],[0,-100]]){for(let i=0;i<18;i++){const a=i*Math.PI*2/18;const cone=new THREE.Mesh(new THREE.ConeGeometry(.3,.65,8),red);cone.position.set(x+Math.cos(a)*22,.36,z+Math.sin(a)*19);scene.add(cone);}}
-const meet={x:101,z:77,w:82,d:42},meetAsphalt=mat(0x282c34),neonBase=mat(0x262d40);
+const meet={x:101,z:77,w:82,d:42},meetAsphalt=mat(0x34383e),neonBase=mat(0x262d40);meetAsphalt.map=asphaltMap;
 box(meet.x,-.01,meet.z,meet.w,.12,meet.d,meetAsphalt);road(101,103,16,22);
 for(const side of [-1,1])for(let i=0;i<12;i++){
  const x=66+i*6.3,z=77+side*13;box(x-3,.067,z,.12,.024,10,white);box(x+3,.067,z,.12,.024,10,white);box(x,.068,z+side*4.95,6,.026,.12,white);
@@ -201,12 +203,12 @@ function updateWorldLighting(now){
  if(now-lastLight<100)return;lastLight=now;const date=new Date(),hour=(date.getUTCHours()+2+date.getUTCMinutes()/60)%24,auto=clamp(Math.min((hour-5.5)/1.5,(19.5-hour)/1.5),0,1),day=lightingMode==='day'?1:lightingMode==='night'?0:auto,night=1-day;
  duskColor.copy(nightColor).lerp(dayColor,day);scene.background.copy(duskColor);scene.fog.color.copy(duskColor);scene.fog.near=110+70*day;scene.fog.far=480+370*day;sky.intensity=.42+2.08*day;sun.intensity=.10+2.3*day;
  for(const m of pools)m.opacity=night*.65;
- const nearMeet=Math.hypot(car.position.x-meet.x,car.position.z-meet.z)<95;
+ landscape.frame(night);const nearMeet=Math.hypot(car.position.x-meet.x,car.position.z-meet.z)<95;
  for(let i=0;i<disco.length;i++){const d=disco[i];d.mesh.position.x=d.x+Math.sin(now*.0007+i*1.4)*8;d.mesh.position.z=68+Math.cos(now*.0006+i*1.3)*9;d.pool.color.setHSL((i*.25+now*.000025)%1,.8,.58);d.pool.opacity=nearMeet?(.18+night*.45)*(.7+.3*Math.sin(now*.001+i)):0;}
  stageLight.intensity=nearMeet?(20+night*95):0;stageLight.color.setHSL((now*.000025)%1,.8,.58);stageLight.target.position.set(101+Math.sin(now*.00045)*13,0,77);
  streetFill.position.set(car.position.x+4,8,car.position.z-5);streetFill.intensity=night*(nearMeet?125:95);headlight.intensity=lightsOn?35+night*100:0;headlight.position.set(car.position.x-Math.sin(heading)*1.6,.65,car.position.z-Math.cos(heading)*1.6);headlight.target.position.set(car.position.x-Math.sin(heading)*22,.05,car.position.z-Math.cos(heading)*22);
 }
-iron.removeFromParent();batchStaticScenery(scene);scene.add(iron);const festival=createFestivalStage(scene);
+iron.removeFromParent();batchStaticScenery(scene);scene.add(iron);const festival=createFestivalStage(scene),landscape=buildLandscape(scene,obstacles);
 let venuePopulationStarted=false;
 function populateIronline(){if(venuePopulationStarted||car.position.z>-70)return;venuePopulationStarted=true;ironPaddock.show(baySlots).catch(console.warn);ironCrowd.show((ironScenery.userData.crowdSlots||[]).filter((_,i)=>i%4===0),{dense:false}).catch(console.warn);}
 // Pooled tyre smoke: no per-frame meshes or allocations, and no expensive shadows.
