@@ -9,6 +9,7 @@ import {liveryRoute} from './multiplayer/liveries.js';
 import {Server} from '@colyseus/core';
 import {WebSocketTransport} from '@colyseus/ws-transport';
 import {onlineRoomClass} from './multiplayer/OnlineRoom.js';
+import {PrivateWorldRoom} from './multiplayer/PrivateWorldRoom.js';
 import {FriendRoom} from './multiplayer/FriendRoom.js';
 import {requestGuard,sameOrigin} from './multiplayer/security.js';
 import { createReadStream, existsSync, statSync, readFileSync } from "node:fs";
@@ -50,7 +51,7 @@ export async function startServer({listenPort=port,hostname='0.0.0.0',signals=tr
  const route=(req,res)=>serve(req,res,garageRoute,rankings,careerPreviewHash);
  const transport=new WebSocketTransport({maxPayload:2048,pingInterval:3000,pingMaxRetries:3,verifyClient:info=>sameOrigin(info.req)});
  const gameServer=new Server({transport,greet:false,gracefullyShutdown:signals,express:app=>{app.get('/',route);app.use(route);}});
- gameServer.define('career',CareerRoom);gameServer.define('friend',RankingFriendRoom);gameServer.define('ranked',RankedQuickRoom);gameServer.define('online',onlineRoomClass(rankings));gameServer.define('spectator',SpectatorRoom).filterBy(['watchId']);await gameServer.listen(listenPort,hostname);
+ gameServer.define('privateWorld',PrivateWorldRoom);gameServer.define('career',CareerRoom);gameServer.define('friend',RankingFriendRoom);gameServer.define('ranked',RankedQuickRoom);gameServer.define('online',onlineRoomClass(rankings));gameServer.define('spectator',SpectatorRoom).filterBy(['watchId']);await gameServer.listen(listenPort,hostname);
  const http=transport.server,handlers=http.listeners('request'),guard=requestGuard();http.removeAllListeners('request');
  http.on('request',(req,res)=>{if(guard(req,res))for(const h of handlers)h(req,res);});
  return {gameServer,http,rankings,port:http.address().port};
