@@ -16,7 +16,7 @@ function source(id){const g=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxG
 const golf=source('golf-mk1'),before=golf.matrix.toArray(),heard=[];
 const audio=()=>({ctx:{currentTime:1},muted:false,pageActive:true,beginStaging(){},stop(){},unlock(){},tick(...a){heard.push(a)},tyreSqueal(){},launchCalls:[],lockLaunchTone(...a){this.launchCalls.push(a);},gearCalls:[],gearChange(from,to){this.gearCalls.push([from,to]);},outputBus:{gain:{setTargetAtTime(){}}}});
 const r={phase:'garage',track:new THREE.Group(),getCar:()=>golf,ui:{auto:get('auto'),result:get('result'),throttle:get('pedal'),shift:get('shift'),signal:get('signal')},audio:audio(),
- cloneCar:DragRace.prototype.cloneCar,findWheels:DragRace.prototype.findWheels,drivenWheels:()=>new Set(),
+ cloneCar:DragRace.prototype.cloneCar,releaseRaceClone:DragRace.prototype.releaseRaceClone,findWheels:DragRace.prototype.findWheels,drivenWheels:()=>new Set(),
  enter(){this.profile=vehicleProfile(this.getCar().userData.vehicleId);this.player=this.cloneCar(this.getCar(),-2.85);this.aiCar=this.cloneCar(this.getCar(),2.85);this.playerVehicle=newVehicle();this.aiVehicle=newVehicle();this.prepareRivalAudio(this.networkOpponentProfile);this.phase='countdown';},
  prepareRivalAudio(p){this.rivalProfile=p;this.rivalAudio=audio();},exit(){this.phase='garage';},tick(){this.singleTicks=(this.singleTicks||0)+1;},shiftGear(){this.singleShift=true;},presentRivalAudio(){},present(){this.presented=(this.presented||0)+1;this.presentRivalAudio();},showSignal(){}};
 let friend,remote,peerTimer;
