@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';import {join} from 'node:path';import {createHash} from 'node:crypto';import {setTimeout as delay} from 'node:timers/promises';
+import {GarageStore} from '../multiplayer/garageSaves.js';
 import {Client} from '@colyseus/sdk';import {startServer} from '../server.mjs';import {vehicleProfile} from '../web/vehicles.js';import {tuneVehicle} from '../web/racePhysics.js';
 const directory=await mkdtemp(join(tmpdir(),'crank-live-career-')),key='localtestonly1234567890123456789',hash=createHash('sha256').update(key).digest('hex');assert.equal(key.length,32);
 let server=await startServer({listenPort:0,hostname:'127.0.0.1',signals:false,garageDirectory:directory,careerPreviewHash:hash}),base='http://127.0.0.1:'+server.port,room,timer,cookie;
@@ -32,5 +33,11 @@ try{
  room.send('warmup');room.send('ready');room.send('sync');await delay(100);assert.equal(room.snap.phase,'complete');assert.equal((await request('/api/garage/career')).data.career.results.length,1);assert.equal((await (await fetch(base+'/api/rankings?period=all')).json()).total,0);
  await room.leave();room=null;await server.gameServer.gracefullyShutdown(false);server=await startServer({listenPort:0,hostname:'127.0.0.1',signals:false,garageDirectory:directory,careerPreviewHash:hash});base='http://127.0.0.1:'+server.port;
  assert.deepEqual((await request('/api/garage/career')).data.career,c);assert.equal((await request('/api/garage')).data.profile.saves['career-credits'],undefined);
+ // A process restart can leave a claimed record after the old room vanished.
+ let orphan=(await request('/api/garage/career/start','POST',{revision:c.revision,event:'rookie-shakedown',car:c.starter})).data.career;
+ const oldRevision=orphan.revision,store=new GarageStore(directory),garageToken=garageCookie.split('=')[1];
+ orphan=(await store.mutateCareer(garageToken,c=>({status:200,career:{...c,revision:c.revision+1,active:{...c.active,room:'999999'}}}))).career;
+ assert.equal((await request('/api/garage/career/cancel','POST',{revision:oldRevision,id:orphan.active.id})).status,409,'orphan recovery must preserve revision checks');
+ const cancelled=await request('/api/garage/career/cancel','POST',{revision:orphan.revision,id:orphan.active.id});assert.equal(cancelled.status,200);assert.equal(cancelled.data.career.active,null);assert.equal(cancelled.data.career.credits,orphan.credits);
  console.log('CAREER_LIVE_OK private gate, server-owned build, exclusive run claim, real WebSocket race/reconnect, measured receipt, one payout, public rankings isolation and restart persistence');
 }finally{clearInterval(timer);if(room){room.reconnection.enabled=false;await room.leave().catch(()=>{});}await server.gameServer.gracefullyShutdown(false);await rm(directory,{recursive:true,force:true});}
