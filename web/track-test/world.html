@@ -296,7 +296,8 @@ function driveStep(dt){
  }else{drive.gear=1;drive.speed=gas?Math.min(8,drive.speed+3.1*dt):Math.max(0,drive.speed-1.65*dt);drive.rpm=engineRpm(drive.speed,1,gas,drive.tune);}
  if(brake>0)drive.speed=Math.max(0,drive.speed-(3+14*brake)*dt);
  if(hand)drive.speed=Math.max(0,drive.speed-(gas?rearDriven?4.8:6.6:7.5)*dt);
- if(drive.speed<.035)drive.speed=0;
+ // At 120Hz reverse adds only .0258 m/s per step; never erase acceleration under throttle.
+ if(!gas&&drive.speed<.035)drive.speed=0;
  velocity=direction*drive.speed;gear=direction<0?-1:drive.gear;
  const speed=Math.abs(velocity),tire=tyreDynamics({speed,turn,gas,hand,brake,rearDriven,power,slipState,yawVelocity,vx,vz,heading,direction,dt});tire.grip=clamp(tire.grip*(1+.18*tuningAxis(tune,'tyres')),0,1);slipState=tire.slipState;yawVelocity=tire.yawVelocity;
  heading+=yawVelocity*dt;vx+=(-Math.sin(heading)*velocity-vx)*tire.grip;vz+=(-Math.cos(heading)*velocity-vz)*tire.grip;
@@ -315,7 +316,7 @@ function driveStep(dt){
  const desired=gas&&slip>.2?Math.max(drive.rpm,drive.tune.idle+(drive.tune.limiter-drive.tune.idle)*Math.min(.94,.40+slip*.55)):drive.rpm;
  rpm+=(desired-rpm)*(1-Math.exp(-13*dt));
  near=gates.find(g=>Math.hypot(car.position.x-g.x,car.position.z-g.z)<8);if(!near)blocked=null;
- if(near&&!near.passive&&near!==blocked&&Math.hypot(vx,vz)<.4&&drive.speed<.4&&!gas&&!hand){drive.speed=0;velocity=0;vx=0;vz=0;clear();document.querySelector('#gate-name').textContent=near.name;document.querySelector('#gate-desc').textContent=near.desc;document.querySelector('#gate-link').hidden=!near.live;panel.hidden=false;}
+ if(pendingDirection===null&&near&&!near.passive&&near!==blocked&&Math.hypot(vx,vz)<.4&&drive.speed<.4&&!gas&&!hand){drive.speed=0;velocity=0;vx=0;vz=0;clear();document.querySelector('#gate-name').textContent=near.name;document.querySelector('#gate-desc').textContent=near.desc;document.querySelector('#gate-link').hidden=!near.live;panel.hidden=false;}
 }
 function frame(now){requestAnimationFrame(frame);const elapsed=Math.min(.12,Math.max(0,(now-last)/1000));last=now;
  if(ready&&panel.hidden&&!document.hidden){let remaining=elapsed;while(remaining>1e-5&&panel.hidden){const dt=Math.min(1/120,remaining);driveStep(dt);remaining-=dt;}}
