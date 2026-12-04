@@ -17,10 +17,10 @@ export function proximity(local,remote){
 }
 export function createWorldOnline({scene,getPose,getConfig,onSpawn,shareRadioTrack,status,controls}){
  const loader=new GLTFLoader(),peers=new Map(),chunks=new Map(),clock=()=>performance.now();
- let room=null,joining=false,lastSend=0,other=null,pc=null,senders=[],remoteAudio=[],audioCtx=null,mic=null,radioTrack=null,voiceWanted=false,radioWanted=false,listen=true,signalChain=Promise.resolve(),iceQueue=[],generation=0,joinedOnce=false,signalCounter=0;
+ let room=null,joining=false,lastSend=0,other=null,pc=null,senders=[],remoteAudio=[],audioCtx=null,mic=null,radioTrack=null,voiceWanted=false,radioWanted=false,listen=true,signalChain=Promise.resolve(),iceQueue=[],generation=0,joinedOnce=false,signalCounter=0,earlySignals=[],micPending=false;
  const $=id=>document.getElementById(id),join=$('world-join'),voice=$('world-voice'),radio=$('world-share-radio'),hear=$('world-hear');
  function tell(s){status.textContent=s;}
- function buttons(){join.textContent=joining?'CONNECTING…':room?'LEAVE ONLINE':'JOIN ONLINE';join.disabled=joining;voice.disabled=radio.disabled=hear.disabled=!room;voice.textContent=voiceWanted?'MIC ON':'MIC OFF';radio.textContent=radioWanted?'RADIO SHARE ON':'RADIO SHARE OFF';hear.textContent=listen?'HEAR ON':'HEAR OFF';}
+ function buttons(){join.textContent=joining?'CONNECTING…':room?'LEAVE ONLINE':'JOIN ONLINE';join.disabled=joining;voice.disabled=!room||micPending;radio.disabled=hear.disabled=!room;voice.textContent=voiceWanted?'MIC ON':'MIC OFF';radio.textContent=radioWanted?'RADIO SHARE ON':'RADIO SHARE OFF';hear.textContent=listen?'HEAR ON':'HEAR OFF';}
  function unlock(){const Ctor=window.AudioContext||window.webkitAudioContext;if(!Ctor)return;if(!audioCtx)audioCtx=new Ctor();audioCtx.resume().catch(()=>{});}
  function stopMic(){mic?.stop();mic=null;voiceWanted=false;syncTracks();buttons();}
  function stopRadio(){radioTrack?.stop();radioTrack=null;radioWanted=false;syncTracks();buttons();}
@@ -34,6 +34,7 @@ export function createWorldOnline({scene,getPose,getConfig,onSpawn,shareRadioTra
  }
  function sendSignal(payload){if(!room||!other)return;const body=JSON.stringify(payload),id=(++signalCounter).toString(36),n=Math.ceil(body.length/650);if(n>32)return tell('Voice connection could not negotiate.');for(let i=0;i<n;i++)room.send('signal',{to:other,id,i,n,data:body.slice(i*650,(i+1)*650)});}
  function receiveSignal(m){
+  if(room&&m&&!other){if(earlySignals.length<64)earlySignals.push(m);return;}
   if(!room||!m||m.from!==other||!Number.isInteger(m.n)||m.n<1||m.n>32||!Number.isInteger(m.i)||m.i<0||m.i>=m.n||typeof m.data!=='string'||m.data.length>700)return;
   const key=m.from+':'+m.id;let part=chunks.get(key);if(!part){if(chunks.size>=32)return;part={items:new Array(m.n).fill(null),at:clock()};chunks.set(key,part);}if(part.items.length!==m.n)return;part.items[m.i]=m.data;if(part.items.some(x=>x===null))return;chunks.delete(key);
   let data;try{data=JSON.parse(part.items.join(''));}catch{return;}const g=generation;signalChain=signalChain.then(()=>handleSignal(data,g)).catch(e=>{console.warn('World voice signaling',e);tell('Voice connection failed; driving is still online.');});
@@ -72,12 +73,12 @@ export function createWorldOnline({scene,getPose,getConfig,onSpawn,shareRadioTra
  function roster(list){if(!room||!Array.isArray(list))return;const own=list.find(p=>p.id===room.sessionId);if(own&&!joinedOnce){joinedOnce=true;onSpawn(own.pose);}
   const ids=new Set();for(const p of list){if(p.id===room.sessionId)continue;ids.add(p.id);let q=peers.get(p.id);if(!q){createPeer(p);q=peers.get(p.id);}q.pose=p.pose;q.at=clock();}
   for(const [id,p] of peers)if(!ids.has(id)){disposePeer(p);peers.delete(id);}
-  const next=ids.values().next().value||null;if(next!==other){other=next;if(next)makeMedia(next);else disconnectMedia();}
+  const next=ids.values().next().value||null;if(next!==other){other=next;if(next){makeMedia(next);for(const m of earlySignals.splice(0))receiveSignal(m);}else{earlySignals=[];disconnectMedia();}}
  }
- function cleanup(){room=null;other=null;joinedOnce=false;disconnectMedia();stopMic();stopRadio();for(const p of peers.values())disposePeer(p);peers.clear();buttons();}
+ function cleanup(){room=null;other=null;earlySignals=[];joinedOnce=false;disconnectMedia();stopMic();stopRadio();for(const p of peers.values())disposePeer(p);peers.clear();buttons();}
  join.onclick=async()=>{if(joining)return;if(room){const old=room;cleanup();await old.leave().catch(()=>{});tell('Offline practice');return;}
   unlock();joining=true;buttons();try{const key=location.pathname.split('/')[2],client=new window.Colyseus.Client(location.origin),r=await client.joinOrCreate('privateWorld',{key,config:getConfig()});room=r;joinedOnce=false;r.onMessage('worldPlayers',roster);r.onMessage('signal',receiveSignal);r.onLeave(()=>{if(room===r){cleanup();tell('Disconnected · tap Join Online');}});tell('Online · waiting for friend');}catch(e){tell('Could not join private world: '+e.message);}finally{joining=false;buttons();}};
- voice.onclick=async()=>{if(voiceWanted){stopMic();return;}if(!room)return;unlock();const current=room;try{const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});const track=stream.getAudioTracks()[0];if(room!==current||document.hidden){track?.stop();return;}mic=track;mic.enabled=false;voiceWanted=true;syncTracks();buttons();}catch(e){tell('Microphone unavailable or permission denied.');}};
+ voice.onclick=async()=>{if(voiceWanted){stopMic();return;}if(!room||micPending)return;unlock();micPending=true;buttons();const current=room;try{const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});const track=stream.getAudioTracks()[0];if(room!==current||document.hidden){track?.stop();return;}mic=track;mic.enabled=false;voiceWanted=true;syncTracks();buttons();}catch(e){tell('Microphone unavailable or permission denied.');}finally{micPending=false;buttons();}};
  radio.onclick=()=>{if(radioWanted){stopRadio();return;}if(!room)return;if(!confirm('Share your current car radio audio with nearby players? Only share audio you have permission to share.'))return;unlock();try{radioTrack=shareRadioTrack();if(!radioTrack)throw Error();radioTrack.enabled=false;radioWanted=true;syncTracks();buttons();}catch(e){tell('Car radio sharing unavailable in this browser.');}};
  hear.onclick=()=>{unlock();listen=!listen;buttons();};
  function frame(now,dt){
@@ -88,9 +89,9 @@ export function createWorldOnline({scene,getPose,getConfig,onSpawn,shareRadioTra
   const connected=pc?.connectionState==='connected';
   if(mic)mic.enabled=!!(voiceWanted&&connected&&range.voice>0);if(radioTrack)radioTrack.enabled=!!(radioWanted&&connected&&range.radio>0);
   if(audioCtx)for(let i=0;i<2;i++){const a=remoteAudio[i];if(!a)continue;const level=listen&&connected?(i?range.radio*.65:range.voice):0;a.gain.gain.setTargetAtTime(level,audioCtx.currentTime,.08);if(a.pan&&fresh){const dx=peer.pose.x-local.x,dz=peer.pose.z-local.z;const side=dx*Math.cos(local.heading)-dz*Math.sin(local.heading);a.pan.pan.setTargetAtTime(clamp(side/12,-.8,.8),audioCtx.currentTime,.15);}}
-  controls.textContent=peer?'2/2 · '+Math.round(range.distance)+' m · '+(connected?(range.voice>0?'VOICE RANGE':range.radio>0?'RADIO RANGE':'OUT OF RANGE'):'AUDIO '+(pc?.connectionState||'OFF')):'1/2 · waiting for friend';
+  controls.textContent=peer?'2/2 · '+(Number.isFinite(range.distance)?Math.round(range.distance)+' m':'signal lost')+' · '+(connected?(range.voice>0?'VOICE RANGE':range.radio>0?'RADIO RANGE':'OUT OF RANGE'):'AUDIO '+(pc?.connectionState||'OFF')):'1/2 · waiting for friend';
  }
  function silence(){if(mic)mic.enabled=false;if(radioTrack)radioTrack.enabled=false;for(const a of remoteAudio)if(a)a.gain.gain.value=0;}
- document.addEventListener('visibilitychange',()=>{if(document.hidden)silence();});addEventListener('pagehide',()=>{silence();cleanup();});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)silence();});addEventListener('pagehide',()=>{silence();const old=room;cleanup();old?.leave().catch(()=>{});});
  buttons();return {frame,peers,close:cleanup};
 }
