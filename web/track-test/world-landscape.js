@@ -4,7 +4,7 @@ function rng(seed){return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4
 function canvasTexture(draw,size=256){const c=document.createElement('canvas');c.width=c.height=size;draw(c.getContext('2d'),size);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t;}
 export function surfaceTexture(kind){
  const rand=rng(kind==='asphalt'?41:77);
- return canvasTexture((g,n)=>{const image=g.createImageData(n,n);for(let i=0;i<n*n;i++){const v=kind==='asphalt'?105+rand()*33:150+rand()*43;image.data[i*4]=v;image.data[i*4+1]=v*(kind==='asphalt'?1:.94);image.data[i*4+2]=v*(kind==='asphalt'?1:.83);image.data[i*4+3]=255;}g.putImageData(image,0,0);
+ return canvasTexture((g,n)=>{const image=g.createImageData(n,n);for(let i=0;i<n*n;i++){const v=kind==='asphalt'?195+rand()*48:205+rand()*45;image.data[i*4]=v;image.data[i*4+1]=v*(kind==='asphalt'?1:.98);image.data[i*4+2]=v*(kind==='asphalt'?1:.94);image.data[i*4+3]=255;}g.putImageData(image,0,0);
  for(let i=0;i<1800;i++){const x=rand()*n,y=rand()*n,r=.25+rand()*1.1;g.fillStyle=rand()<.5?'rgba(255,255,255,.16)':'rgba(0,0,0,.19)';g.beginPath();g.ellipse(x,y,r,r*.65,rand()*6,0,Math.PI*2);g.fill();}
  },256);
 }
@@ -42,9 +42,9 @@ export function buildLandscape(scene,obstacles){
  // Along the approach, outside the drive lanes; perimeter of the meet, clear of parking aisles.
  for(const z of [-77,-43,24,56,78])for(const x of [-13,13])plant(x,z,.85+rand()*.24);
  for(const x of [59,76,126,141]){plant(x,38,.92+rand()*.25);plant(x,112,.9+rand()*.2);}
- for(const z of [-24,15,34,78])plant(138,z,.8+rand()*.24);
+ for(const z of [-24,15,34])plant(138,z,.8+rand()*.24);
  for(const z of [-205,-280,-355,-430,-505,-580])for(const x of [-42,40])plant(x,z,.8+rand()*.3);
- const trunk=instances(root,geo.trunk,palmMat,palms);const fronds=instances(root,geo.leaves,palmMat,palms);
+ const other=palmGeometry(97),a=palms.filter((_,i)=>i%2===0),b=palms.filter((_,i)=>i%2===1);instances(root,geo.trunk,palmMat,a);instances(root,geo.leaves,palmMat,a);instances(root,other.trunk,palmMat,b);instances(root,other.leaves,palmMat,b);
  // Small landscaped islands at the outer edges, with low stone surrounds.
  for(const [x,z] of [[59,38],[76,38],[126,38],[141,38],[59,112],[76,112],[126,112],[141,112]]){
   beds.push([x,.075,z,3.6,.12,3.6,0]);for(let j=0;j<12;j++){const a=j/12*Math.PI*2;stones.push([x+Math.cos(a)*1.72,.15,z+Math.sin(a)*1.72,.35,.22,.42,a]);}
