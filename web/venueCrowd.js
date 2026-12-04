@@ -1,3 +1,4 @@
+import {sceneryLOD} from './sceneryLOD.js';
 import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js';
 // Reuse the actual textured, rigged human assets already shipped by CRANK.
 // Bake a standing pose once, then render static instanced meshes for mobile.
@@ -23,10 +24,11 @@ export function bakeSpectator(asset,kind,pose=0){
  });
  if(!parts.length||triangles<100)throw Error('Human asset has no mesh');return {parts,triangles,height};
 }
-export function populateCrowd(templates,slots){const group=new T.Group();group.name='TexturedSpectatorCrowd';let people=0,triangles=0;
- const entries=Object.entries(templates).filter(([,t])=>t&&t.triangles>0),counts=entries.map(([,t])=>Math.min(28,Math.max(1,Math.floor(BUDGET/Math.max(1,entries.length)/t.triangles))));const total=Math.min(slots.length,counts.reduce((a,b)=>a+b,0));if(!total)return group;
+function distantTemplate(t){if(t.distant)return t.distant;const parts=t.parts.map(p=>({...p,geo:sceneryLOD(p.geo,Math.max(16,Math.round(1400*(p.geo.index?.count||p.geo.attributes.position.count)/3/t.triangles)))}));const result={...t,parts,triangles:parts.reduce((n,p)=>n+(p.geo.index?.count||p.geo.attributes.position.count)/3,0)};if(t.alternate)result.alternate=distantTemplate(t.alternate);t.distant=result;return result;}
+export function populateCrowd(templates,slots,{dense=false}={}){const group=new T.Group();group.name='TexturedSpectatorCrowd';let people=0,triangles=0;
+ const entries=Object.entries(templates).filter(([,t])=>t&&t.triangles>0).map(([kind,t])=>[kind,dense?distantTemplate(t):t]),budget=dense?700000:BUDGET,counts=entries.map(([,t])=>Math.min(dense?160:28,Math.max(1,Math.floor(budget/Math.max(1,entries.length)/t.triangles))));const total=Math.min(slots.length,counts.reduce((a,b)=>a+b,0));if(!total)return group;
  // Spread both model types throughout every stand, never put them in the lanes.
- const picks=Array.from({length:total},(_,i)=>slots[Math.floor((i+.5)*slots.length/total)]),assigned=entries.map(()=>[]);
+ const priority=slots.filter(s=>s.priority).slice(0,total),seats=slots.filter(s=>!s.priority),remaining=total-priority.length;const picks=[...priority,...Array.from({length:remaining},(_,i)=>seats[Math.floor((i+.5)*seats.length/Math.max(1,remaining))])],assigned=entries.map(()=>[]);
  for(let i=0;i<picks.length;i++){let k=i%entries.length;if(assigned[k].length>=counts[k])k=assigned.findIndex((a,j)=>a.length<counts[j]);if(k>=0)assigned[k].push(picks[i]);}
  for(let k=0;k<entries.length;k++){const [kind,t]=entries[k],list=assigned[k];if(!list.length)continue;people+=list.length;triangles+=list.length*t.triangles;
   const variants=t.alternate?[{template:t,slots:list.filter((_,i)=>i%4!==2)},{template:t.alternate,slots:list.filter((_,i)=>i%4===2)}]:[{template:t,slots:list}];
@@ -37,5 +39,5 @@ export function populateCrowd(templates,slots){const group=new T.Group();group.n
 export class VenueCrowd{
  constructor(track){this.track=track;this.epoch=0;this.group=null;this.loading=null;}
  async load(){if(this.loading)return this.loading;this.loading=Promise.allSettled(Object.entries(CROWD_SOURCES).map(async([kind,url])=>{const res=await fetch(url);if(!res.ok)throw Error('Human model not available');let bytes=await res.arrayBuffer();if(kind==='male')bytes=normalizeDriverGLB(bytes);const asset=await new GLTFLoader().parseAsync(bytes,'/');const alternate=bakeSpectator({scene:cloneRig(asset.scene),animations:asset.animations},kind,1),base=bakeSpectator(asset,kind);return [kind,{...base,alternate}];})).then(results=>Object.fromEntries(results.filter(r=>r.status==='fulfilled').map(r=>r.value)));return this.loading;}
- async show(slots=[]){const epoch=++this.epoch;if(this.group){this.group.removeFromParent();this.group.traverse(o=>{if(o.isInstancedMesh)o.dispose();});this.group=null;}if(!slots.length)return 0;const templates=await this.load();if(epoch!==this.epoch)return 0;this.group=populateCrowd(templates,slots);this.track.add(this.group);return this.group.userData.people||0;}
+ async show(slots=[],options={}){const epoch=++this.epoch;if(this.group){this.group.removeFromParent();this.group.traverse(o=>{if(o.isInstancedMesh)o.dispose();});this.group=null;}if(!slots.length)return 0;const templates=await this.load();if(epoch!==this.epoch)return 0;this.group=populateCrowd(templates,slots,options);this.track.add(this.group);return this.group.userData.people||0;}
 }

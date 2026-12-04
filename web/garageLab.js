@@ -151,5 +151,5 @@ export function createGarageLab({doc,scene,getCar,getBuild,getRace,canWork,getSe
  $('engine-isolate').onchange=()=>{if(mode!=='stand'||!permitted())return;stopTest();inspectEnginePart(getCar(),$('engine-isolate').value);sync();onDirty();};
  $('workshop-lab-close').onclick=()=>close();$('workshop-test-start').onclick=start;$('workshop-test-stop').onclick=stopTest;
  for(const id of Object.keys(SERVICE_PARTS))$('service-'+id).onclick=()=>{if(!permitted()||test||engineBayStatus(getCar()).transferring)return;const next=repairService(getService(),getBuild().mods,id);if(next){setService(next);notice(next.repairDebt?'Service completed · '+next.repairDebt+' CR will be repaid from future race earnings.':'Service completed.');sync();}};
- return {sync,transfer,showStand,showDyno,showInstalled,stopTest,close,tick,get focusObject(){return mode==='stand'?stand:mode==='transfer'?viewCar:mode==='dyno'||mode==='installed'?viewCar:null;},get mode(){return mode;}};
+ return {sync,transfer,showStand,showDyno,showInstalled,stopTest,close,tick,get focusObject(){return mode==='stand'?stand:mode==='transfer'?viewCar:mode==='dyno'||mode==='installed'?viewCar:null;},get mode(){return mode;},get running(){return !!test;}};
 }

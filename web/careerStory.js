@@ -3,12 +3,12 @@ import {careerWins} from './careerCatalog.js';
 // Authored story beats. Eligibility comes from server-owned purchases and wins.
 // Choices change later dialogue; racing, repairs and rewards stay measurable.
 export const STORY_CHARACTERS=Object.freeze({
- mara:{name:'Mara',role:'Mechanic · The Workshop',initials:'MA'},
- rook:{name:'Rook',role:'Local racer',initials:'RO'},
- sparky:{name:'Sparky',role:'Rival turned friend',initials:'SP'},
- vex:{name:'Vex',role:'Coastal organiser',initials:'VX'},
- ghost:{name:'Ghost',role:'Salt Flats regular',initials:'GH'},
- phantom:{name:'Phantom',role:'Ironline champion',initials:'PH'}
+ mara:{portrait:0,name:'Mara',role:'Mechanic · The Workshop',initials:'MA'},
+ rook:{portrait:1,name:'Rook',role:'Local racer',initials:'RO'},
+ sparky:{portrait:2,name:'Sparky',role:'Rival turned friend',initials:'SP'},
+ vex:{portrait:3,name:'Vex',role:'Coastal organiser',initials:'VX'},
+ ghost:{portrait:4,name:'Ghost',role:'Salt Flats regular',initials:'GH'},
+ phantom:{portrait:5,name:'Phantom',role:'Ironline champion',initials:'PH'}
 });
 export const STORY_SCENES=Object.freeze([
  {id:'open-garage',chapter:1,title:'A key and a chance',speaker:'mara',when:c=>!c.starter,

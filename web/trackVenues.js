@@ -1,3 +1,4 @@
+import {paddockSlots} from './venuePaddock.js';
 import {architecture,standDetail} from './venueDetails.js';
 import * as T from 'three';
 import {batchStaticScenery} from './staticBatching.js';
@@ -6,7 +7,7 @@ export const VENUES=Object.freeze([
  {id:'red-ridge',name:'Red Ridge Raceway',ground:'#687b58',description:'Green infield, circuit clubhouse and covered stands.'},
  {id:'coastal-circuit',name:'Coastal Circuit',ground:'#a38a64',description:'Arid coastal hills, divided strip, paddock and covered stands.'},
  {id:'salt-flats',name:'Salt Flats Dragway',ground:'#c5bba3',description:'Open desert flats, distant ridges and timing shelters.'},
- {id:'ironline',name:'Ironline Motorsports Park',ground:'#606c66',description:'Permanent grandstands, tower and pit facilities.'}
+ {id:'ironline',name:'Ironline Motorsports Park',ground:'#606c66',description:'Dedicated drag strip, packed stands, race paddock and parked enthusiast cars.'}
 ].map(Object.freeze));
 export const venueById=id=>VENUES.find(v=>v.id===id)||VENUES[0];
 export const VENUE_KEY='crank-quick-venue-v1';
@@ -24,7 +25,7 @@ export function buildVenue(id){const venue=venueById(id);if(venue.id==='street')
  if(venue.id==='red-ridge'){for(const side of [-1,1])ridge(g,side,118,140,1120,8,mat('#647651'),side+4);shrubs(g,141,mat('#4c694a'));pits(g,-1,0,5,white,dark,steel,glass);grandstand(g,1,-23,5,42,steel,concrete,seat,dark);tower(g,-24,17,concrete,glass,dark);}
  if(venue.id==='coastal-circuit'){for(const side of [-1,1])ridge(g,side,120,124,1180,24,mat('#8d7254'),side+3);shrubs(g,919,mat('#766c44'));pits(g,-1,0,8,white,dark,steel,glass);grandstand(g,1,-27,7,58,steel,concrete,seat,dark);tower(g,-24,17,concrete,glass,dark);plane(g,8,220,31,-170,dark,.085);}
  if(venue.id==='salt-flats'){for(const side of [-1,1])ridge(g,side,146,90,1200,13,mat('#ab987c'),side+7);for(const side of [-1,1]){box(g,[4,.18,7],[side*17,3.1,-6],white,'ShadeRoof');for(const end of [-1,1])box(g,[.12,3,.12],[side*17,1.5,-6+end*3],steel,'ShelterPost');}tower(g,20,-3,white,glass,dark);}
- if(venue.id==='ironline'){pits(g,-1,3,10,concrete,dark,steel,glass);for(let i=0;i<3;i++)grandstand(g,1,-30-i*65,8,56,steel,concrete,seat,dark);tower(g,-23,19,white,glass,dark);tower(g,24,-410,concrete,glass,dark);}
+ if(venue.id==='ironline'){pits(g,-1,3,10,concrete,dark,steel,glass);for(let i=0;i<6;i++)grandstand(g,1,-30-i*65,7,56,steel,concrete,seat,dark);for(let i=0;i<3;i++)grandstand(g,-1,-160-i*70,5,54,steel,concrete,seat,dark);g.userData.paddockSlots=paddockSlots();g.userData.denseCrowd=true;for(const s of g.userData.paddockSlots)g.userData.crowdSlots.push({x:s.x+3.2,y:.08,z:s.z+1.2,side:s.x<0?-1:1,priority:true});plane(g,26,210,-44,-105,dark,.07);plane(g,18,200,43,-120,dark,.07);for(const s of g.userData.paddockSlots){for(const offset of [-2.3,2.3])plane(g,6.4,.09,s.x,s.z+offset,white,.083);plane(g,.09,4.6,s.x+(s.x<0?-3.2:3.2),s.z,white,.083);}tower(g,-23,19,white,glass,dark);tower(g,24,-410,concrete,glass,dark);}
  // Every track uses the same calibrated racing lanes, tree, timing gates and runout.
  architecture(g,venue.id);batchStaticScenery(g);return g;
 }

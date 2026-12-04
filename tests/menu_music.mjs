@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';import {MenuMusic,MENU_SCORE,MUSIC_KEY,musicPreferences} from '../web/menuMusic.js';import {cloudSaveKey} from '../web/cloudSaveSchema.js';
+assert.equal(cloudSaveKey(MUSIC_KEY),true);assert.equal(MENU_SCORE.chords.length,8);assert.deepEqual(musicPreferences({volume:3}),{enabled:true,volume:1});
+const callbacks=new Map(),voices=[],saved=new Map();let id=0;
+const param=()=>({value:0,setValueAtTime(){},setTargetAtTime(){},exponentialRampToValueAtTime(){},cancelScheduledValues(){}}),ctx={currentTime:0,destination:{},resume:async()=>{},createGain:()=>({gain:param(),connect(){},disconnect(){}}),createOscillator:()=>{const o={frequency:param(),connect(){},disconnect(){},start(at){this.started=at;},stop(at){this.stopped=at;}};voices.push(o);return o;},close(){this.closed=true;}};
+const music=new MenuMusic({contextFactory:()=>ctx,storage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)},timers:{setInterval:fn=>{callbacks.set(++id,fn);return id;},clearInterval:id=>callbacks.delete(id)}});
+music.context({});assert.equal(music.playing,false);await music.unlock();assert.equal(music.playing,true);assert.ok(voices.length>0);assert.equal(callbacks.size,1);
+for(let step=1;step<200;step++){ctx.currentTime=step*.1;for(const voice of [...music.voices])if(voice.stopped<=ctx.currentTime)voice.onended();for(const fn of callbacks.values())fn();assert.ok(music.voices.size<=48);}
+music.context({racing:true});assert.equal(music.playing,false);assert.equal(callbacks.size,0);assert.ok([...music.voices].every(v=>v.stopped<=ctx.currentTime+.061));for(const voice of [...music.voices])voice.onended();music.context({});assert.equal(music.playing,true);
+for(const state of [{engineTest:true},{muted:true},{visible:false},{focused:false}]){music.context(state);assert.equal(music.playing,false);for(const voice of [...music.voices])voice.onended();music.context({});assert.equal(music.playing,true);}
+music.setVolume(0);assert.equal(music.playing,false);music.setVolume(.4);assert.equal(music.playing,true);music.setEnabled(false);assert.equal(music.playing,false);assert.equal(JSON.parse(saved.get(MUSIC_KEY)).enabled,false);music.destroy();assert.equal(ctx.closed,true);
+console.log('MENU_MUSIC_OK original synthesis, gesture unlock, bounded voices, race/dyno/mute/background pause and saved independent volume');

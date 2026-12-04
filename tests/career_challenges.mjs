@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {challengePeriods,challengeBoard,recordChallengeRace,claimChallenge} from '../web/careerChallenges.js';
+import {initialCareer} from '../web/careerCatalog.js';import {careerAction,settleCareer} from '../multiplayer/careerEconomy.js';
+const now=Date.parse('2026-12-06T21:59:59Z'),after=now+1000;
+assert.equal(challengePeriods(now).daily.id,'day:2026-12-06');assert.equal(challengePeriods(after).daily.id,'day:2026-12-07');assert.equal(challengePeriods(now).weekly.id,'week:2026-11-30');assert.equal(challengePeriods(after).weekly.id,'week:2026-12-07');assert.equal(challengePeriods(now).weekly.resetAt,after);assert.equal(challengePeriods(after).daily.resetAt,Date.parse('2026-12-07T22:00:00Z'));
+let c=careerAction(initialCareer(),'starter',{car:'golf-mk1'}),vehicle={started:true,engineHealth:100,stats:{finished:true,launch:'perfect',shifts:[{quality:'perfect'},{quality:'late'}]}};
+const input={type:'daily',challenge:'daily-win',period:challengePeriods(now).daily.id};
+assert.throws(()=>claimChallenge(c,{...input,progress:99999},now),/Finish/);
+const before=c.credits;
+c=careerAction(c,'start',{event:'rookie-shakedown',car:'golf-mk1'},{now});const run=c.active.id;c=settleCareer(c,run,{won:true,own:13,opponent:14,vehicle},{now});
+assert.equal(challengeBoard(c,now).daily.cards[1].progress,1);assert.equal(challengeBoard(c,now).weekly.cards[2].progress,1);
+const first=c;c=settleCareer(c,run,{won:true,own:13,opponent:14,vehicle},{now});assert.equal(c,first,'replayed settlement is idempotent');assert.deepEqual(recordChallengeRace(c,c.results.at(-1),vehicle,now),c.challenges);
+const balance=c.credits;c=claimChallenge({...c,repairDebt:100},input,now);assert.equal(c.credits,balance+300);assert.equal(c.repairDebt,0);assert.equal(c.challengeClaims,1);assert.equal(claimChallenge(c,input,now),c,'repeat claim cannot pay twice');assert.ok(challengeBoard(c,now).daily.cards[1].claimed);
+assert.throws(()=>claimChallenge(c,input,after),/reset/);assert.equal(challengeBoard(c,after).daily.cards[1].progress,0);assert.equal(challengeBoard(c,after).weekly.cards[1].progress,0);assert.throws(()=>claimChallenge(c,{...input,type:'__proto__'},now),/Choose/);
+assert.deepEqual(recordChallengeRace(c,{id:'dnf',won:false,own:null},vehicle,now),c.challenges);assert.deepEqual(recordChallengeRace(c,{id:'fake',won:true,own:12},{stats:{finished:false}},now),c.challenges);
+const oldWeekly=c.challenges.weekly;const next=recordChallengeRace(c,{id:'new-day',won:true,own:12},vehicle,Date.parse('2026-12-06T20:00:00Z'));assert.equal(next.weekly.id,oldWeekly.id);
+assert.ok(c.credits>=before);console.log('CAREER_CHALLENGES_OK Namibia day/week boundaries, verified race progress, no DNF progress, forged claims denied and exactly-once rewards');
