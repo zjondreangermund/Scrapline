@@ -1,5 +1,6 @@
 import {careerRoomClass} from './multiplayer/CareerRoom.js';
 import {CAREER_PREVIEW_HASH,careerPreviewAllowed,careerPreviewPage} from './multiplayer/careerPreviewAccess.js';
+import {djRoute} from './multiplayer/worldDJ.js';
 import {previewAccess} from './multiplayer/trackPreviewAccess.js';
 import {RankingService} from './multiplayer/rankings.js';
 import {rankingRoomClasses} from './multiplayer/RankedRooms.js';
@@ -22,6 +23,7 @@ const sdkGzip=gzipSync(readFileSync(resolve(root,"node_modules/@colyseus/sdk/dis
 const port = Number(process.env.PORT || 3000);
 const types = { ".wav":"audio/wav", ".mp3":"audio/mpeg", ".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".css":"text/css; charset=utf-8", ".json":"application/json; charset=utf-8", ".glb":"model/gltf-binary", ".webmanifest":"application/manifest+json; charset=utf-8", ".svg":"image/svg+xml", ".png":"image/png", ".webp":"image/webp", ".jpg":"image/jpeg", ".ico":"image/x-icon", ".apk":"application/vnd.android.package-archive" };
 async function serve(req,res,garageRoute,rankings,careerPreviewHash) {
+  if(/^\/track-test\/[^/]+\/dj\//.test(req.url)){await djRoute(req,res);return;}
   if(req.url.startsWith('/career-test/')){if(req.method!=='GET'){res.writeHead(405);res.end();return;}careerPreviewPage(req,res,readFileSync(resolve(root,'web/index.html'),'utf8'),careerPreviewHash);return;}
   if(req.url.startsWith("/api/rankings")&&await rankings.route(req,res))return;
   if(req.url.startsWith("/api/garage")&&await garageRoute(req,res))return;
