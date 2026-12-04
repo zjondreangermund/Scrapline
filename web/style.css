@@ -723,3 +723,11 @@ body:not(.in-race) #garage-catalog #vehicle-picker{min-width:0;max-width:100%;wi
 .stereo-options{display:grid;grid-template-columns:1fr 1fr;gap:5px}#quick-stereo button:disabled{opacity:.45;cursor:default}#quick-stereo button[aria-pressed=true]{border-color:#83dfd7;color:#83dfd7}.stereo-popup{max-height:calc(100dvh - 125px);overflow:auto}
 
 .music-seek-label{display:grid;gap:4px;margin:6px 0;font-size:10px;color:#d1e3e9}.music-seek-label input{width:100%;accent-color:#80dfd7;touch-action:pan-y}.music-seek-label span{text-align:right;font-variant-numeric:tabular-nums;color:#a8b9c7}.music-seek-label input:disabled{opacity:.45}
+
+/* Persistent, prominent unread counts; do not animate continuously during a race. */
+body.car-meet-open #community-chat.meet-chat-collapsed{overflow:visible}
+#meet-chat-toggle{position:relative;min-height:36px}
+#community-unread,#opponent-chat-unread{position:absolute;right:-5px;top:-7px;display:grid;place-items:center;min-width:20px;height:20px;padding:0 4px;border:2px solid #101820;border-radius:12px;background:#ee304d;color:#fff;font:900 11px/1 system-ui,sans-serif;letter-spacing:0;box-shadow:0 0 8px #ee304d88;pointer-events:none;z-index:2}
+#community-unread.mention-unread{background:#ffbc62;color:#15212e;box-shadow:0 0 8px #ffbc6288}
+#community-unread[hidden],#opponent-chat-unread[hidden]{display:none!important}
+#meet-chat-toggle.chat-has-unread,#opponent-chat-toggle.chat-has-unread{border-color:#ff5067;box-shadow:0 0 0 1px #ff5067,0 0 8px #ff506750}
