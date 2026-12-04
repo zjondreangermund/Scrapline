@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=5">
   <meta name="theme-color" content="#091018"><meta name="description" content="CRANK - mobile 3D garage study for a customizable Volkswagen-inspired drag racer">
   <title>CRANK | Street Racing</title><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CRANK"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="icon" href="/icon-192.png" type="image/png"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./style.css?v=117">
+  <link rel="icon" href="/icon-192.png" type="image/png"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./style.css?v=118">
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -14,7 +14,7 @@
     <header class="top">
       <div class="brand"><img class="crank-brand-photo" src="/icon-192.png" alt=""><span><b class="crank-wordmark">CRANK</b><small>BUILT AFTER DARK</small></span></div>
       <button id="cloud-garage-open" type="button" hidden>ONLINE GARAGE</button><span id="cloud-garage-status" role="status" hidden>Connecting…</span><button id="fullscreen-garage" class="fullscreen-toggle" type="button" aria-pressed="false">⛶ FULLSCREEN</button><button id="landscape-start" type="button" aria-label="Enter landscape full screen">LANDSCAPE ↔</button>
-      <div class="build-tag"><span class="live-dot"></span>PLAYABLE BUILD <span class="build-version">• ALPHA 1.17</span></div>
+      <div class="build-tag"><span class="live-dot"></span>PLAYABLE BUILD <span class="build-version">• ALPHA 1.18</span></div>
     </header>
     <div id="garage-ui"><div class="car-label"><span class="eyebrow">THE GARAGE / 001</span><h1 id="car-heading">GOLF <em>MK1</em></h1><p id="model-tag">Loading 3D model…</p></div>
 
@@ -36,7 +36,7 @@
  <footer id="career-status" role="status">Loading career…</footer>
  <div id="career-story" class="career-dialog" role="dialog" aria-modal="true" aria-label="Career story" hidden></div>
 </section>
-<section id="lobby-settings" hidden aria-label="Game settings"><div class="showroom-head"><h2>Settings</h2><button id="lobby-settings-close" type="button">×</button></div><div id="lobby-graphics"></div><button id="lobby-sound" type="button">SOUND ON</button><section class="menu-music-settings" aria-label="Menu music"><h3>BACKGROUND MUSIC</h3><button id="menu-music-toggle" type="button" aria-pressed="true">MUSIC ON</button><label>Music volume<input id="menu-music-volume" type="range" min="0" max="100" value="25" aria-label="Music volume"></label><small id="menu-music-status" role="status">Original CRANK menu theme</small></section><button id="lobby-fullscreen" type="button">FULLSCREEN</button><button id="lobby-landscape" type="button">LANDSCAPE</button><button id="settings-cloud-garage" type="button">ONLINE GARAGE / OPEN MY CODE</button></section>
+<section id="lobby-settings" hidden aria-label="Game settings"><div class="showroom-head"><h2>Settings</h2><button id="lobby-settings-close" type="button">×</button></div><div id="lobby-graphics"></div><button id="lobby-sound" type="button">SOUND ON</button><button id="lobby-fullscreen" type="button">FULLSCREEN</button><button id="lobby-landscape" type="button">LANDSCAPE</button><button id="settings-cloud-garage" type="button">ONLINE GARAGE / OPEN MY CODE</button></section>
     <div class="hint" id="hint">DRAG TO ROTATE <span>•</span> PINCH TO ZOOM</div>
 
     <section id="customization" class="editor" aria-label="Vehicle customization">
@@ -142,7 +142,7 @@
   <p class="asset-credit"><a id="asset-model-link" href="https://sketchfab.com/3d-models/volkswagen-golf-mk1-tuning-191d4905f1274cee8539a39a0a672fd9" target="_blank" rel="noopener">Golf Mk1 by Black Snow</a> · <a id="asset-license-link" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · optimized for CRANK</p>
 </main>
   <script src="/vendor/colyseus.js?v=0.18.10"></script>
-  <script type="module" src="./bootstrap.js?v=117"></script>
+  <script type="module" src="./bootstrap.js?v=118"></script>
 
   <aside id="opponent-chat" hidden aria-label="Opponent chat">
     <p id="opponent-chat-toast" role="status" hidden></p><div id="emoji-balloons" role="status" aria-live="polite"></div>
