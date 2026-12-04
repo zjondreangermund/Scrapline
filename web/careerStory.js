@@ -56,7 +56,7 @@ export const STORY_SCENES=Object.freeze([
    '“I remember my first car,” he says. “Keep the keys. You will forget the numbers before you forget how you got here.”',
    'Back home, the workshop shutter rattles open again. Mara has cleared a space on the wall. Sparky is already asking for a rematch.']}
 ]);
-export function availableStory(c){const wins=careerWins(c);return STORY_SCENES.filter(s=>s.win?!!wins[s.win]:s.when(c));}
+export function availableStory(c){const wins=careerWins(c);return STORY_SCENES.filter(s=>(c.story?.seen||[]).includes(s.id)||(s.win?!!wins[s.win]:s.when(c)));}
 export function nextStory(c){return availableStory(c).find(s=>!(c.story?.seen||[]).includes(s.id))||null;}
 export function storyLines(scene,c){const lines=[...scene.lines];if(scene.id==='coastal-invitation'&&c.story?.choice==='sleeper')lines.push('Mara smiles. “They underestimated us once. Let the car keep speaking.”');if(scene.id==='road-to-legend'&&c.story?.choice==='steady')lines.push('Mara taps the first slip. “Every step. Just like you said.”');return lines;}
 export function advanceStory(c,input){const scene=availableStory(c).find(s=>s.id===input.scene);if(!scene)throw Error('This story has not happened yet.');const seen=c.story?.seen||[];if(seen.includes(scene.id))return c;const choices=scene.choices||[];if(choices.length&&!choices.some(v=>v.id===input.choice))throw Error('Choose your reply.');return {...c,revision:c.revision+1,story:{...c.story,seen:[...seen,scene.id],...(choices.length?{choice:input.choice}:{})}};}
