@@ -12,15 +12,15 @@ export function worldPose(m){
 }
 export function signalPart(m){return !!m&&typeof m.to==='string'&&m.to.length<=64&&typeof m.id==='string'&&/^[a-z0-9-]{1,40}$/.test(m.id)&&Number.isInteger(m.i)&&Number.isInteger(m.n)&&m.n>=1&&m.n<=32&&m.i>=0&&m.i<m.n&&typeof m.data==='string'&&m.data.length<=700;}
 export class PrivateWorldRoom extends Room{
- maxClients=2;patchRate=null;maxMessagesPerSecond=80;
+ maxClients=2;patchRate=null;maxMessagesPerSecond=120;
  onCreate(options){
   if(!validPreviewKey(options?.key,WORLD_HASH))throw new ServerError(403,'Private world invite required.');
   if(activeRoom)throw new ServerError(409,'Private world already has a room; retry when a seat is free.');
   activeRoom=this;this.people=new Map();
-  this.onMessage('pose',(c,m)=>{const p=this.people.get(c.sessionId),pose=worldPose(m),now=Date.now();if(!p||!pose||now-p.last<35)return;p.pose=pose;p.last=now;});
+  this.onMessage('pose',(c,m)=>{const p=this.people.get(c.sessionId),pose=worldPose(m),now=Date.now();if(!p||!p.connected||!pose||now-p.last<70)return;p.pose=pose;p.last=now;});
   this.onMessage('signal',(c,m)=>{const p=this.people.get(c.sessionId);if(!p||!signalPart(m)||m.to===c.sessionId||!this.people.has(m.to))return;const now=Date.now();if(now-p.signalAt>1000){p.signalAt=now;p.signalCount=0;}if(++p.signalCount>48)return;this.clients.find(x=>x.sessionId===m.to)?.send('signal',{from:c.sessionId,id:m.id,i:m.i,n:m.n,data:m.data});});
   // Relay only short transient audio frames between the two nearby opted-in players.
-  this.onMessage('audioFrame',(c,m)=>{const p=this.people.get(c.sessionId),q=[...this.people.values()].find(x=>x.id!==c.sessionId),now=Date.now();if(!p||!q||!m||now-p.last>700||now-q.last>700)return;
+  this.onMessage('audioFrame',(c,m)=>{const p=this.people.get(c.sessionId),q=[...this.people.values()].find(x=>x.id!==c.sessionId),now=Date.now();if(!p?.connected||!q?.connected||!m||now-p.last>700||now-q.last>700)return;
    const voice=m.kind==='voice',radio=m.kind==='radio';if(!voice&&!radio)return;const a=p.pose,b=q.pose,dist=Math.hypot(a.x-b.x,a.z-b.z);if(voice?(!a.micOn||a.speed>=1.5||b.speed>=1.5||dist>=12):(!a.radioOn||dist>=22))return;
    const length=voice?856:1708;if(typeof m.data!=='string'||m.data.length!==length||!/^[A-Za-z0-9+/]+={0,2}$/.test(m.data))return;
    const bucket=voice?'voiceBucket':'radioBucket',rate=voice?28:15;let times=p[bucket]||[];times=times.filter(t=>now-t<1000);if(times.length>=rate)return;times.push(now);p[bucket]=times;
@@ -34,10 +34,12 @@ export class PrivateWorldRoom extends Room{
  onJoin(c,m,auth){
   const slot=[...this.people.values()].some(p=>p.slot===0)?1:0,config=auth.config;
   const {name,car,paint,wheelDark,rimStyle,bonnetStyle,interiorStyle,modular,fourLights,engineMods}=config;
-  const p={id:c.sessionId,slot,config:{name,car,paint,wheelDark,rimStyle,bonnetStyle,interiorStyle,modular,fourLights,engineMods:{swap:engineMods?.swap}},pose:{x:slot?4:0,z:72,heading:0,speed:0,steer:0,direction:1},last:Date.now(),signalAt:0,signalCount:0};
+  const p={id:c.sessionId,slot,config:{name,car,paint,wheelDark,rimStyle,bonnetStyle,interiorStyle,modular,fourLights,engineMods:{swap:engineMods?.swap}},pose:{x:slot?4:0,z:72,heading:0,speed:0,steer:0,direction:1},last:Date.now(),connected:true,signalAt:0,signalCount:0};
   this.people.set(c.sessionId,p);this.publish();
  }
- publish(){this.broadcast('worldPlayers',[...this.people.values()].filter(p=>Date.now()-p.last<5000).map(({id,slot,config,pose})=>({id,slot,config,pose,audioEpoch:this.audioEpoch})));}
+ publish(){const now=Date.now();this.broadcast('worldPlayers',[...this.people.values()].map(({id,slot,config,pose,connected,last})=>({id,slot,config,pose,connected,fresh:connected&&now-last<700})));}
+ async onDrop(c){const p=this.people.get(c.sessionId);if(!p)return;p.connected=false;p.pose={...p.pose,speed:0,throttle:0,micOn:false,radioOn:false};this.publish();try{await this.allowReconnection(c,60);}catch{/* onLeave frees the reserved seat */}}
+ onReconnect(c){const p=this.people.get(c.sessionId);if(!p)return;p.connected=true;p.last=Date.now();p.voiceBucket=[];p.radioBucket=[];this.publish();}
  onLeave(c){this.people.delete(c.sessionId);this.publish();}
  onDispose(){if(activeRoom===this)activeRoom=null;}
 }
