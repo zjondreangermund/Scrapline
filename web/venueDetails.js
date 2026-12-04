@@ -16,7 +16,7 @@ export function roadLayout(id,asphalt){const split=dividedVenue(id),g=new T.Grou
  for(const [a,b] of laneRanges)for(let x=a+.12,i=0;x+.45<=b-.08;x+=.5,i++)plane(g,.45,.45,x,4,.074,i%2?gold:paint);
  batchStaticScenery(g);return g;}
 export function architecture(g,id){if(!['ironline','coastal-circuit','red-ridge'].includes(id))return;const coast=id==='coastal-circuit',iron=id==='ironline',wall=mat(coast?'#e2d9c7':'#e0dfd3'),stone=mat('#a79e8a'),roof=mat(coast?'#805b48':'#34454c',.65,.2),steel=mat('#5f6c70',.65,.45),glass=mat('#385b71',.24,.12),dark=mat('#303a3b'),accent=mat(iron?'#a13730':'#246477'),paving=mat('#aaa99e');
- const buildings=addVariedBuildings(g,id);g.userData.buildingStyles=buildings.userData.styles;
+ if(id!=='ironline'){const buildings=addVariedBuildings(g,id);g.userData.buildingStyles=buildings.userData.styles;}else g.userData.buildingStyles=[];
  // A genuine curved extruded canopy over paddock entry, with a truss and narrow steel columns.
  const curve=new T.Shape();curve.moveTo(-6,0);curve.quadraticCurveTo(0,3,6,0);curve.lineTo(6,-.15);curve.quadraticCurveTo(0,2.85,-6,-.15);curve.closePath();const canopy=new T.Mesh(new T.ExtrudeGeometry(curve,{depth:18,bevelEnabled:false,curveSegments:16}),roof);canopy.position.set(-30,3.6,5);canopy.name='CurvedPaddockCanopy';g.add(canopy);
  for(const x of [-36,-24])for(const z of [6,22])beam(g,[x,0,z],[x,3.6,z],.10,steel);

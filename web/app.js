@@ -1,3 +1,4 @@
+import {bindMenuMusic} from './menuMusic.js';
 import {CareerUI} from './careerUI.js';
 import {Rankings} from './rankings.js';
 import {AI_RIVALS,chooseRival,rivalBuild} from './aiRivals.js';
@@ -195,6 +196,7 @@ function init() {
     const dt=Math.max(0,(now-previousFrame)/1000);previousFrame=now;
     if(document.hidden)return;
     if (race) race.tick(dt);
+    menuMusic.update();
     if(race?.phase==='garage')garageLab?.tick(dt);
     const showEngine=race?.phase==='garage'&&document.body.classList.contains('editor-open')&&!document.body.classList.contains('airbrush-open')&&!engineBayStatus(currentCar).transferring&&garageLab?.mode!=='dyno'&&(bonnetOpen||garageLab?.mode==='stand');if(engineHighlights.update(showEngine?currentCar?.getObjectByName('EngineAssembly'):null))garageDirty=true;
     if(!race || race.phase==="garage") controls.update(dt);
@@ -543,6 +545,7 @@ let quickRaceLoading=false;
 async function publishRankingThumbnail(){try{if(!renderer||!scene||!camera||!currentCar)return;renderer.render(scene,camera);const source=renderer.domElement,canvas=document.createElement('canvas');canvas.width=256;canvas.height=160;const h=Math.min(source.height,source.width*.625);canvas.getContext('2d').drawImage(source,0,(source.height-h)/2,source.width,h,0,0,256,160);await fetch('/api/rankings/thumbnail',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CRANK-Garage':'1'},body:JSON.stringify({car:currentCar.userData.vehicleId||'golf-mk1',image:canvas.toDataURL('image/webp',.75)}),signal:AbortSignal.timeout(2500)});}catch{/* A thumbnail must never block a race. */}}
 async function startQuickRace(){if(quickRaceLoading||!currentCar||race?.phase!=='garage'||friends?.session?.room||friends?.connecting||friends?.spectator?.busy)return;const source=currentCar;if(source.userData.engineRemoved){message('Install the engine before racing.');return;}if(engineBlown(serviceCondition(garageService,engineMods,source.userData.vehicleId))){message(engineFailureMessage(serviceCondition(garageService,engineMods,source.userData.vehicleId)));return;}const rival=chooseRival($('quick-rival').value),build=rivalBuild(rival);quickRaceLoading=true;$('race-start').disabled=true;setLoading('Preparing '+rival.name+' · '+build.profile.name);let model;try{model=await loadFriendCar({car:rival.car,paint:rival.paint,wheelDark:false,rimStyle:'original',bonnetStyle:'original',interiorStyle:'original',modular:stockSetup(),fourLights:true,gearbox:build.gearbox,engineMods:build.mods,tuning:build.tuning});if(source!==currentCar||race.phase!=='garage'||friends?.session?.room||friends?.connecting||friends?.spectator?.busy){disposeCar(model);model=null;return;}race.clearQuickRival();race.quickRival={rival,build,model,dispose:disposeCar};model=null;race.enter();if(race.phase==='garage')race.clearQuickRival();}catch(e){if(model)disposeCar(model);if(race?.phase==='garage')race.clearQuickRival();message('Could not prepare opponent: '+e.message);}finally{quickRaceLoading=false;$('race-start').disabled=false;clearLoading();}}
 
+const menuMusic=bindMenuMusic({getState:()=>({racing:!!race&&race.phase!=='garage',engineTest:!!garageLab?.running,muted:!!race?.audio?.muted})});
 const careerPreview=!!document.querySelector('meta[name=crank-career-preview]');
 const career=careerPreview?new CareerUI({onPractice:distance=>{if(distance){$('race-distance-choice').value=String(distance);$('distance-quarter').setAttribute('aria-pressed',String(distance<500));$('distance-long').setAttribute('aria-pressed',String(distance>=500));}startQuickRace();},selectCar:selectVehicle,onEvent:async run=>{if(!friends)throw Error('Online racing unavailable.');await friends.startCareer(run);}}):null;
 if(careerPreview){const button=document.querySelector('[data-lobby=career]');button.disabled=false;button.removeAttribute('aria-disabled');button.textContent='Story Career · Private test';$('career-panel').removeAttribute('inert');}
