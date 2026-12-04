@@ -6,6 +6,7 @@ import {catalogVehicle} from '/vehicleCatalog.js';
 import {vehicleProfile} from '/vehicles.js';
 import {drivingAudioProfile} from '/drivingAudio.js';
 import {WorldPeerEngine,createRelayCapture,createRelayOutput} from './world-audio.js';
+import {installVehicleLights} from './world-festival.js';
 import {enhanceMaterials} from '/world.js';
 import {rigWheels,groundVehicle,prepareFrontSteering,setFrontSteering,spinWheel} from '/carDetails.js';
 import {applyRims,tintRims} from '/customRims.js';
@@ -27,7 +28,7 @@ export function createWorldOnline({scene,getPose,getConfig,onSpawn,shareRadioTra
  function unlock(){const Ctor=window.AudioContext||window.webkitAudioContext;if(!Ctor)return;if(!audioCtx)audioCtx=new Ctor();audioCtx.resume().catch(()=>{});if(!relayOutput)relayOutput=createRelayOutput(audioCtx);}
  function stopMic(){captureVoice?.();captureVoice=null;mic?.stop();mic=null;voiceWanted=false;buttons();}
  function stopRadio(){captureRadio?.();captureRadio=null;radioTrack?.stop();radioTrack=null;radioWanted=false;buttons();}
- function disposePeer(p){p.model?.removeFromParent();p.root.removeFromParent();p.label?.material.map.dispose();p.label?.material.dispose();p.model?.traverse(o=>{if(o.isMesh){o.geometry?.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m?.dispose();}});}
+ function disposePeer(p){p.lamps?.dispose();p.model?.removeFromParent();p.root.removeFromParent();p.label?.material.map.dispose();p.label?.material.dispose();p.model?.traverse(o=>{if(o.isMesh){o.geometry?.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m?.dispose();}});}
  function createPeer(p){
   const root=new THREE.Group();root.position.set(p.pose.x,.07,p.pose.z);root.rotation.y=p.pose.heading;scene.add(root);
   const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.fillStyle='#111b23dd';x.fillRect(0,0,256,64);x.fillStyle='#e9c27d';x.font='bold 25px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText(p.config.name||'Racer',128,32,240);const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const label=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false}));label.position.y=2.7;label.scale.set(3.8,.95,1);root.add(label);
@@ -35,11 +36,11 @@ export function createWorldOnline({scene,getPose,getConfig,onSpawn,shareRadioTra
   loader.load(entry.path,g=>{if(peers.get(p.id)!==q)return;try{const model=g.scene,prepared=model.getObjectByName('ScraplinePreparedVehicle')||model.getObjectByName('GolfMk1BlackSnow');if(prepared)Object.assign(model.userData,prepared.userData);model.userData.vehicleId=p.config.car;enhanceMaterials(model);let b=new THREE.Box3().setFromObject(model),s=b.getSize(new THREE.Vector3());model.scale.multiplyScalar(entry.length/Math.max(.01,s.x,s.z));b=new THREE.Box3().setFromObject(model);const center=b.getCenter(new THREE.Vector3());model.position.set(-center.x,-b.min.y,-center.z);rigWheels(model);groundVehicle(model,.006);const paint=p.config.paint;
   model.traverse(o=>{if(o.isMesh){for(const m of Array.isArray(o.material)?o.material:[o.material])if(/bodypaint|body.paint|carpaint/i.test(m.name||''))m.color?.set(paint);}const n=o.name.toLowerCase();if(n.startsWith('headlights2_')||n.startsWith('headlights4_'))o.visible=n.startsWith('headlights4_')?p.config.fourLights:!p.config.fourLights;});
   applyRims(model,p.config.rimStyle,p.config.wheelDark);tintRims(model,p.config.wheelDark);applyGolfParts(model,p.config.bonnetStyle,p.config.interiorStyle,paint);applyModular(model,p.config.modular,paint);
-  const pivot=new THREE.Group();pivot.rotation.y=Math.PI;pivot.add(model);root.add(pivot);q.model=model;root.traverse(o=>{if(o.name.startsWith('WheelSpin_'))q.wheels.push(o);});groundVehicle(root,.07);prepareFrontSteering(root,q.wheels);
+  const pivot=new THREE.Group();pivot.rotation.y=Math.PI;pivot.add(model);root.add(pivot);q.model=model;root.traverse(o=>{if(o.name.startsWith('WheelSpin_'))q.wheels.push(o);});groundVehicle(root,.07);prepareFrontSteering(root,q.wheels);q.lamps=installVehicleLights(root,model,entry.length);q.lamps.set(q.pose.lightsOn!==false);
   }catch(e){console.warn('Peer car unavailable',e);}},undefined,()=>tell('Other car asset unavailable.'));
  }
  function roster(list){if(!room||dropped||!Array.isArray(list))return;lastSnapshotAt=clock();const own=list.find(p=>p.id===room.sessionId);if(own&&!joinedOnce){joinedOnce=true;onSpawn(own.pose);sendPose(true);}
-  const ids=new Set();for(const p of list){if(p.id===room.sessionId)continue;ids.add(p.id);let q=peers.get(p.id);if(!q){createPeer(p);q=peers.get(p.id);}q.pose=p.pose;q.connected=p.connected!==false;q.fresh=p.fresh!==false;if(q.connected&&q.fresh)q.at=clock();}
+  const ids=new Set();for(const p of list){if(p.id===room.sessionId)continue;ids.add(p.id);let q=peers.get(p.id);if(!q){createPeer(p);q=peers.get(p.id);}q.pose=p.pose;q.lamps?.set(p.pose.lightsOn!==false);q.connected=p.connected!==false;q.fresh=p.fresh!==false;if(q.connected&&q.fresh)q.at=clock();}
   for(const [id,p] of peers)if(!ids.has(id)){disposePeer(p);peers.delete(id);}
   const next=ids.values().next().value||null;if(next!==other){peerEngine?.clearEngine();peerEngine=null;remoteEngineId=null;other=next;if(next){tell('Nearby audio connected via game server.');}else{relayOutput?.levels(0,0,0);relayRange={voice:0,radio:0};}buttons();}
  }
