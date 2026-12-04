@@ -2,7 +2,7 @@ import {Room,ServerError} from '@colyseus/core';
 import {validPreviewKey} from './trackPreviewAccess.js';
 import {selection} from './RaceSimulation.js';
 // One two-seat room, reachable only with the current world-preview capability.
-// Neither microphone nor radio bytes pass through this server.
+// Nearby opted-in media frames are forwarded transiently, never persisted.
 const WORLD_HASH='3511617db9c695f7814969dafe8f94ff040ffad94b0100e30410fb6282ac6d4d';
 let activeRoom=null;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -12,13 +12,20 @@ export function worldPose(m){
 }
 export function signalPart(m){return !!m&&typeof m.to==='string'&&m.to.length<=64&&typeof m.id==='string'&&/^[a-z0-9-]{1,40}$/.test(m.id)&&Number.isInteger(m.i)&&Number.isInteger(m.n)&&m.n>=1&&m.n<=32&&m.i>=0&&m.i<m.n&&typeof m.data==='string'&&m.data.length<=700;}
 export class PrivateWorldRoom extends Room{
- maxClients=2;patchRate=null;maxMessagesPerSecond=60;
+ maxClients=2;patchRate=null;maxMessagesPerSecond=80;
  onCreate(options){
   if(!validPreviewKey(options?.key,WORLD_HASH))throw new ServerError(403,'Private world invite required.');
   if(activeRoom)throw new ServerError(409,'Private world already has a room; retry when a seat is free.');
   activeRoom=this;this.people=new Map();
   this.onMessage('pose',(c,m)=>{const p=this.people.get(c.sessionId),pose=worldPose(m),now=Date.now();if(!p||!pose||now-p.last<35)return;p.pose=pose;p.last=now;});
   this.onMessage('signal',(c,m)=>{const p=this.people.get(c.sessionId);if(!p||!signalPart(m)||m.to===c.sessionId||!this.people.has(m.to))return;const now=Date.now();if(now-p.signalAt>1000){p.signalAt=now;p.signalCount=0;}if(++p.signalCount>48)return;this.clients.find(x=>x.sessionId===m.to)?.send('signal',{from:c.sessionId,id:m.id,i:m.i,n:m.n,data:m.data});});
+  // Relay only short transient audio frames between the two nearby opted-in players.
+  this.onMessage('audioFrame',(c,m)=>{const p=this.people.get(c.sessionId),q=[...this.people.values()].find(x=>x.id!==c.sessionId),now=Date.now();if(!p||!q||!m||now-p.last>700||now-q.last>700)return;
+   const voice=m.kind==='voice',radio=m.kind==='radio';if(!voice&&!radio)return;const a=p.pose,b=q.pose,dist=Math.hypot(a.x-b.x,a.z-b.z);if(voice?(!a.micOn||a.speed>=1.5||b.speed>=1.5||dist>=12):(!a.radioOn||dist>=22))return;
+   const length=voice?856:1708;if(typeof m.data!=='string'||m.data.length!==length||!/^[A-Za-z0-9+/]+={0,2}$/.test(m.data))return;
+   const bucket=voice?'voiceBucket':'radioBucket',rate=voice?28:15;let times=p[bucket]||[];times=times.filter(t=>now-t<1000);if(times.length>=rate)return;times.push(now);p[bucket]=times;
+   this.clients.find(x=>x.sessionId===q.id)?.send('audioFrame',{from:p.id,kind:m.kind,data:m.data});
+  });
   this.lastAudioRetry=0;this.audioEpoch=0;
   this.onMessage('audioRetry',c=>{const now=Date.now();if(!this.people.has(c.sessionId)||this.people.size!==2||now-this.lastAudioRetry<2500)return;this.lastAudioRetry=now;this.broadcast('audioRetry',{epoch:++this.audioEpoch});});
   this.clock.setInterval(()=>this.publish(),100);

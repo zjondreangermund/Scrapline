@@ -170,7 +170,20 @@ addEventListener('blur',clear);document.addEventListener('visibilitychange',clea
 const active=k=>keys.has(k)||[...held.values()].includes(k);
 function reset(){cameraSnap=true;clear();velocity=0;vx=0;vz=0;heading=0;steerActual=0;slip=0;frontSlip=0;rearSlip=0;slipState=0;yawVelocity=0;driftAngle=0;tyreAudioLevel=0;tyreAudioActive=false;engine.stopBurnout();load=0;for(const p of smokePool)p.sprite.visible=false;drive=freshDrive();panel.hidden=true;selectDirection(1);rpm=drive.tune.idle;car.rotation.y=0;setFrontSteering(car,0);car.position.set(0,.07,72);blocked=null;near=null;}
 document.querySelector('#reset').onclick=reset;document.querySelector('#continue').onclick=()=>{blocked=near;panel.hidden=true;clear();};
-function allowed(x,z){return x>-195&&x<365&&z>-1270&&z<145&&!obstacles.some(b=>Math.abs(x-b.x)<b.w/2+1.7&&Math.abs(z-b.z)<b.d/2+1.7);}
+// Resolve overlaps, then sweep each axis against expanded obstacles.
+// A small clearance lets the next throttle/reverse step move away immediately.
+function resolveWorldContact(x,z,vx,vz,dt,obstacles){
+ const margin=1.7,skin=.08,minX=-194.9,maxX=364.9,minZ=-1269.9,maxZ=144.9;
+ let hitX=false,hitZ=false;
+ const oldX=x,oldZ=z;x=clamp(x,minX,maxX);z=clamp(z,minZ,maxZ);
+ for(let pass=0;pass<4;pass++){let moved=false;for(const b of obstacles){const l=b.x-b.w/2-margin,r=b.x+b.w/2+margin,t=b.z-b.d/2-margin,d=b.z+b.d/2+margin;if(x>l&&x<r&&z>t&&z<d){const distances=[x-l,r-x,z-t,d-z],i=distances.indexOf(Math.min(...distances));if(i===0){x=l-skin;hitX=true;}else if(i===1){x=r+skin;hitX=true;}else if(i===2){z=t-skin;hitZ=true;}else{z=d+skin;hitZ=true;}moved=true;}}if(!moved)break;}
+ let nx=clamp(x+vx*dt,minX,maxX);if(nx!==x+vx*dt)hitX=true;
+ for(const b of obstacles){const l=b.x-b.w/2-margin,r=b.x+b.w/2+margin,t=b.z-b.d/2-margin,d=b.z+b.d/2+margin;if(z<=t||z>=d)continue;if(vx>0&&x<=l&&nx>=l){nx=Math.min(nx,l-skin);hitX=true;}else if(vx<0&&x>=r&&nx<=r){nx=Math.max(nx,r+skin);hitX=true;}}
+ x=clamp(nx,minX,maxX);let nz=clamp(z+vz*dt,minZ,maxZ);if(nz!==z+vz*dt)hitZ=true;
+ for(const b of obstacles){const l=b.x-b.w/2-margin,r=b.x+b.w/2+margin,t=b.z-b.d/2-margin,d=b.z+b.d/2+margin;if(x<=l||x>=r)continue;if(vz>0&&z<=t&&nz>=t){nz=Math.min(nz,t-skin);hitZ=true;}else if(vz<0&&z>=d&&nz<=d){nz=Math.max(nz,d+skin);hitZ=true;}}
+ z=clamp(nz,minZ,maxZ);
+ return {x,z,vx:hitX?0:vx,vz:hitZ?0:vz,hit:hitX||hitZ||oldX<minX||oldX>maxX||oldZ<minZ||oldZ>maxZ};
+}
 let online=null;
 function drawMap(){ctx.clearRect(0,0,180,180);const px=x=>63+x*.31,pz=z=>car.position.z<-125?90+(z-car.position.z)*.10:90+z*.55;ctx.strokeStyle='#777';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(px(0),pz(-1270));ctx.lineTo(px(0),pz(-100));ctx.stroke();for(const x of [-150,0,150]){ctx.beginPath();ctx.moveTo(px(x),pz(-112));ctx.lineTo(px(x),pz(112));ctx.stroke();}for(const z of [-100,0,100]){ctx.beginPath();ctx.moveTo(px(-163),pz(z));ctx.lineTo(px(163),pz(z));ctx.stroke();}ctx.strokeStyle='#bc8b54';ctx.lineWidth=5;ctx.beginPath();roadPoints.forEach((p,i)=>i?ctx.lineTo(px(p.x),pz(p.z)):ctx.moveTo(px(p.x),pz(p.z)));ctx.stroke();for(const [i,g] of gates.entries()){ctx.fillStyle=g.live?'#e7a44e':'#888';ctx.beginPath();ctx.arc(px(g.x),pz(g.z),6,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 9px system-ui';ctx.textAlign='center';ctx.fillText(['DRAG','DRIFT','SPIN','MEET','SHOP'][i],px(g.x),pz(g.z)-10);}for(const p of online?.peers.values()||[]){ctx.fillStyle='#efb562';ctx.beginPath();ctx.arc(px(p.root.position.x),pz(p.root.position.z),4,0,7);ctx.fill();}ctx.fillStyle='#66e5b1';ctx.beginPath();ctx.arc(px(car.position.x),pz(car.position.z),4,0,7);ctx.fill();}
 // Share the race's initial camera preferences without overwriting the garage.
@@ -235,8 +248,9 @@ function driveStep(dt){
  frontSlip=clamp(Math.max(scrub*.45,!rearDriven&&gas&&hand?(.45+Math.min(.35,power*.15)):0),0,1);
  rearSlip=clamp(Math.max(scrub*.85,rearLock*.72,rearDriven?slipState*.9:0),0,1);slip=Math.max(frontSlip,rearSlip);
  if(engineBlown(drive)&&road<.5){frontSlip=0;rearSlip=0;slip=0;}
- const x=car.position.x+vx*dt,z=car.position.z+vz*dt;
- if(allowed(x,z)){car.position.x=x;car.position.z=z;}else{drive.speed=0;velocity=0;vx=0;vz=0;slip=0;frontSlip=0;rearSlip=0;slipState=0;yawVelocity=0;}
+ const contact=resolveWorldContact(car.position.x,car.position.z,vx,vz,dt,obstacles);
+ car.position.x=contact.x;car.position.z=contact.z;vx=contact.vx;vz=contact.vz;
+ if(contact.hit){drive.speed=Math.min(drive.speed,Math.hypot(vx,vz));velocity=direction*drive.speed;slip=0;frontSlip=0;rearSlip=0;slipState*=.3;if(drive.speed<.5){drive.speed=0;velocity=0;vx=0;vz=0;drive.gear=1;drive.shiftBlend=0;drive.shiftPenalty=0;if(gas&&Math.abs(turn)>.1)heading+=turn*direction*.8*dt;}}
  car.rotation.y=heading;setFrontSteering(car,turn*.48);
  for(const wheel of wheels){const front=wheel.parent?.name==='FrontSteeringPivot',driven=allDriven||(rearDriven?!front:front),amount=front?frontSlip:rearSlip;spinWheel(wheel,direction*Math.hypot(vx,vz)*dt*(hand&&!front ? .12 : 1),driven&&gas&&(!hand||front)?direction*amount*18*dt:0);}
  const desired=gas&&slip>.2?Math.max(drive.rpm,drive.tune.idle+(drive.tune.limiter-drive.tune.idle)*Math.min(.94,.40+slip*.55)):drive.rpm;
