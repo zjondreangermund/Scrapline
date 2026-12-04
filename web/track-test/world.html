@@ -69,6 +69,7 @@ import * as THREE from 'three';
 import {createWorldOnline} from './world-online.js';
 import {createDJ,createFestivalStage,installVehicleLights} from './world-festival.js';
 import {buildLandscape,surfaceTexture,planarUV} from './world-landscape.js';
+import {buildDunes,sandArea,terrainHeight,terrainSlope,terrainPose,offroadSetup,sandDrive,OFFROAD_FLAGS} from './world-offroad.js';
 import {buildVenue} from '/trackVenues.js';
 import {roadLayout} from '/venueDetails.js';
 import {VenueCrowd} from '/venueCrowd.js';
@@ -110,7 +111,7 @@ let releaseDrivingInputs=()=>{};function setMenu(open){menu.hidden=!open;menuTog
 menuToggle.onclick=()=>setMenu(menu.hidden);document.getElementById('dj-quick').onclick=()=>{setMenu(true);document.getElementById('dj-panel').scrollIntoView({block:'nearest'});};document.getElementById('reset').addEventListener('click',()=>setMenu(false));
 document.querySelector('#controls').addEventListener('pointerdown',()=>{if(!menu.hidden)setMenu(false);},{capture:true});document.querySelector('#view').addEventListener('pointerdown',e=>{if(!menu.hidden){setMenu(false);e.stopPropagation();}},{capture:true});
 const onlineCount=document.getElementById('world-online-count');function compactOnline(){const v=onlineCount.textContent;onlineIndicator.textContent=/RECONNECT|WEAK CONNECTION/i.test(v)?'RECONNECTING…':/^2\/2/.test(v)?v.split(' · ').slice(0,2).join(' · '):/^1\/2/.test(v)?'ONLINE · 1/2':'OFFLINE';}new MutationObserver(compactOnline).observe(onlineCount,{childList:true,characterData:true,subtree:true});compactOnline();
-const gates=[{name:'IRONLINE MOTORSPORTS PARK',x:0,z:-106,desc:'Drive directly into the dedicated Ironline raceway.',live:false,passive:true},{name:'DRIFT PARK',x:150,z:-100,desc:'Practice on the winding road using steering, throttle and a quick handbrake tap. Select the rear-wheel-drive BMW E36 for power oversteer. Competitions are not yet connected.'},{name:'SPIN CITY',x:-150,z:100,desc:'Use the open asphalt pad for donuts and figure eights with the rear-wheel-drive BMW E36. Hold throttle and steer; use short opposite steering inputs to transition. Scoring is not yet connected.'},{name:'CRANK NIGHT MEET',x:105,z:100,desc:'Park in a numbered bay and chat with nearby drivers.',live:false,passive:true},{name:'WORKSHOP & DYNO',x:0,z:0,desc:'Existing workshop and dyno are available from the main game.',live:true}];
+const gates=[{name:'IRONLINE MOTORSPORTS PARK',x:0,z:-106,desc:'Drive directly into the dedicated Ironline raceway.',live:false,passive:true},{name:'DRIFT PARK',x:150,z:-100,desc:'Practice on the winding road using steering, throttle and a quick handbrake tap. Select the rear-wheel-drive BMW E36 for power oversteer. Competitions are not yet connected.'},{name:'SPIN CITY',x:-150,z:100,desc:'Use the open asphalt pad for donuts and figure eights with the rear-wheel-drive BMW E36. Hold throttle and steer; use short opposite steering inputs to transition. Scoring is not yet connected.'},{name:'CRANK NIGHT MEET',x:105,z:100,desc:'Park in a numbered bay and chat with nearby drivers.',live:false,passive:true},{name:'WORKSHOP & DYNO',x:0,z:0,desc:'Existing workshop and dyno are available from the main game.',live:true},{name:'DUNE & VASBYT PARK',x:-190,z:0,desc:'Drive west to the sand climbs and technical off-road course.',live:false,passive:true}];
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xb6c5ce);scene.fog=new THREE.Fog(0xb6c5ce,180,850);
 let renderer;try{renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});}catch(e){status.textContent='WebGL unavailable on this device. Return to garage.';throw e;}
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);document.querySelector('#view').append(renderer.domElement);
@@ -120,7 +121,7 @@ const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
 const asphalt=mat(0x34383c),sand=mat(0x86765f),white=mat(0xd9d7cf),wall=mat(0x555c64),roof=mat(0x272d36),curb=mat(0xb19e86),glass=mat(0x233d50);
 const asphaltMap=surfaceTexture('asphalt'),sandMap=surfaceTexture('sand');asphalt.map=asphaltMap;sand.map=sandMap;
 function box(x,y,z,w,h,d,m){const g=new THREE.BoxGeometry(w,h,d);if(m.map===asphaltMap||m.map===sandMap)planarUV(g,x,z,m.map===sandMap?7:2.8);const o=new THREE.Mesh(g,m);o.position.set(x,y,z);scene.add(o);return o;}
-box(85,-.3,-640,590,.5,1600,sand);
+box(-147.5,-.3,-640,1055,.5,1600,sand);road(-177,0,55,16);
 function road(x,z,w,d){box(x,-.02,z,w,.12,d,asphalt);}
 for(const x of [-150,0,150])road(x,0,16,230);
 for(const z of [-100,0,100])box(0,-.016,z,326,.12,16,asphalt);
@@ -149,7 +150,7 @@ for(const side of [-1,1]){const edge=roadPoints.map((p,i)=>{const a=roadPoints[M
 function instance(geo,material,items){const o=new THREE.InstancedMesh(geo,material,items.length),dummy=new THREE.Object3D();items.forEach(([x,y,z,sx,sy,sz,r],i)=>{dummy.position.set(x,y,z);dummy.scale.set(sx,sy,sz);dummy.rotation.set(0,r||0,0);dummy.updateMatrix();o.setMatrixAt(i,dummy.matrix);});scene.add(o);}
 const trunks=[],crowns=[],rocks=[],hills=[];let seed=21;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 for(let i=0;i<112;i++){const z=-1240+rand()*1350,x=(i%2?1:-1)*(30+rand()*110),h=1.8+rand()*2.4;if(z<-110&&Math.abs(x)<95)continue;if(z>35&&x>44&&x<150)continue;if(z>-120&&([-150,0,150].some(q=>Math.abs(x-q)<24)||[-100,0,100].some(q=>Math.abs(z-q)<28)))continue;trunks.push([x,h*.42,z,.13,h*.84,.13,rand()]);crowns.push([x,h,z,1.2+rand(),.7+rand(),1.2+rand(),rand()*6]);rocks.push([x+3,.35,z+2,.7,.45,.5,rand()*6]);}
-for(let i=0;i<16;i++){const z=-1270+i*93;for(const x of [-238,410])hills.push([x,-7,z,60+rand()*25,26+rand()*28,55+rand()*45,rand()*6]);}
+for(let i=0;i<16;i++){const z=-1270+i*93;for(const x of [-238,410]){if(x<0&&z>-215)continue;hills.push([x,-7,z,60+rand()*25,26+rand()*28,55+rand()*45,rand()*6]);}}
 instance(new THREE.CylinderGeometry(.65,1,1,6),bark,trunks);instance(new THREE.IcosahedronGeometry(1,1),green,crowns);instance(new THREE.IcosahedronGeometry(1,0),stone,rocks);instance(new THREE.IcosahedronGeometry(1,1),stone,hills);
 // Existing calibrated Ironline raceway geometry, reused from track preview.
 const IRON_Z=-140,iron=new THREE.Group();iron.name='Ironline Motorsports Park';iron.position.z=IRON_Z;scene.add(iron);
@@ -206,9 +207,9 @@ function updateWorldLighting(now){
  landscape.frame(night);const nearMeet=Math.hypot(car.position.x-meet.x,car.position.z-meet.z)<95;
  for(let i=0;i<disco.length;i++){const d=disco[i];d.mesh.position.x=d.x+Math.sin(now*.0007+i*1.4)*8;d.mesh.position.z=68+Math.cos(now*.0006+i*1.3)*9;d.pool.color.setHSL((i*.25+now*.000025)%1,.8,.58);d.pool.opacity=nearMeet?(.18+night*.45)*(.7+.3*Math.sin(now*.001+i)):0;}
  stageLight.intensity=nearMeet?(20+night*95):0;stageLight.color.setHSL((now*.000025)%1,.8,.58);stageLight.target.position.set(101+Math.sin(now*.00045)*13,0,77);
- streetFill.position.set(car.position.x+4,8,car.position.z-5);streetFill.intensity=night*(nearMeet?125:95);headlight.intensity=lightsOn?35+night*100:0;headlight.position.set(car.position.x-Math.sin(heading)*1.6,.65,car.position.z-Math.cos(heading)*1.6);headlight.target.position.set(car.position.x-Math.sin(heading)*22,.05,car.position.z-Math.cos(heading)*22);
+ streetFill.position.set(car.position.x+4,car.position.y+8,car.position.z-5);streetFill.intensity=night*(nearMeet?125:95);headlight.intensity=lightsOn?35+night*100:0;headlight.position.set(car.position.x-Math.sin(heading)*1.6,car.position.y+.6,car.position.z-Math.cos(heading)*1.6);const hx=car.position.x-Math.sin(heading)*22,hz=car.position.z-Math.cos(heading)*22;headlight.target.position.set(hx,terrainHeight(hx,hz)+.05,hz);
 }
-iron.removeFromParent();batchStaticScenery(scene);scene.add(iron);const festival=createFestivalStage(scene),landscape=buildLandscape(scene,obstacles);
+iron.removeFromParent();batchStaticScenery(scene);scene.add(iron);const festival=createFestivalStage(scene),landscape=buildLandscape(scene,obstacles),duneTerrain=buildDunes(scene);const duneSign=new THREE.Mesh(new THREE.PlaneGeometry(17,2.5),label('CRANK DUNES & VASBYT'));duneSign.position.set(-190,4.9,-10);scene.add(duneSign);
 let venuePopulationStarted=false;
 function populateIronline(){if(venuePopulationStarted||car.position.z>-70)return;venuePopulationStarted=true;ironPaddock.show(baySlots).catch(console.warn);ironCrowd.show((ironScenery.userData.crowdSlots||[]).filter((_,i)=>i%4===0),{dense:false}).catch(console.warn);}
 // Pooled tyre smoke: no per-frame meshes or allocations, and no expensive shadows.
@@ -223,7 +224,7 @@ function updateSmoke(dt,frontSlip,rearSlip){
  }
  for(const p of smokePool){if(!p.sprite.visible)continue;p.age+=dt;if(p.age>2.15){p.sprite.visible=false;continue;}p.sprite.position.x+=dt*p.windX;p.sprite.position.z+=dt*p.windZ;p.sprite.position.y+=dt*.56;p.sprite.scale.setScalar(.65+p.age*2.25);p.sprite.material.opacity=Math.min(.52,p.age*4)*(1-p.age/2.15)*p.intensity;}
 }
-function emitSmoke(x,z,amount){const p=smokePool[smokeIndex++%smokePool.length];p.age=0;p.intensity=amount;p.windX=.28+vx*.035;p.windZ=.12+vz*.035;p.sprite.position.set(x,.20,z);p.sprite.scale.setScalar(.65);p.sprite.material.opacity=0;p.sprite.visible=true;}
+function emitSmoke(x,z,amount){const p=smokePool[smokeIndex++%smokePool.length];p.age=0;p.intensity=amount;p.windX=.28+vx*.035;p.windZ=.12+vz*.035;p.sprite.material.color.set(sandArea(x,z)?0xcda36a:0xffffff);p.sprite.position.set(x,terrainHeight(x,z)+.20,z);p.sprite.scale.setScalar(.65);p.sprite.material.opacity=0;p.sprite.visible=true;}
 const car=new THREE.Group();scene.add(car);let carLamps=null,lightsOn=true;try{lightsOn=localStorage.getItem('crank-world-lights')!=='off';}catch{}const lightsButton=document.getElementById('lights-toggle');function syncLights(){lightsButton.setAttribute('aria-pressed',String(lightsOn));lightsButton.textContent=lightsOn?'💡':'○';lightsButton.title=lightsOn?'Lights on':'Lights off';carLamps?.set(lightsOn);lastLight=-Infinity;}lightsButton.onclick=()=>{lightsOn=!lightsOn;try{localStorage.setItem('crank-world-lights',lightsOn?'on':'off');}catch{}syncLights();};syncLights();let ready=false,heading=0,velocity=0,vx=0,vz=0,wheels=[],steerActual=0,engineStarted=false;car.position.set(0,.07,72);const dj=createDJ({getPosition:()=>car.position,section:document.getElementById('dj-panel')});
 // Cloud garage is authoritative: the main app migrates local saves out of native storage.
 const buildSource=document.querySelector('#build-source');let cloud=null,cloudError=false;
@@ -233,7 +234,7 @@ const requestedCar=new URL(location.href).searchParams.get('car'),activeCar=stor
 carMenu.replaceChildren(...VEHICLE_CATALOG.map(e=>{const option=document.createElement('option');option.value=e.id;option.textContent=e.title+' · '+({front:'FWD',rear:'RWD',all:'AWD'}[vehicleProfile(e.id).traction?.drivenAxle]||'');return option;}));carMenu.value=carId;carMenu.disabled=false;
 carMenu.onchange=()=>{if(Math.hypot(vx,vz)>.6||Math.abs(velocity)>.6){carMenu.value=carId;return;}const next=new URL(location.href);next.searchParams.set('car',carMenu.value);location.replace(next.href);};
 let saved={},rawBuild=null;try{rawBuild=storage.getItem('scrapline-garage-preferences-'+carId)||(carId==='golf-mk1'?storage.getItem('scrapline-garage-preferences'):null);saved=JSON.parse(rawBuild||'{}')||{};}catch{}
-const mods=engineSetup(saved.engineMods,carId),stockProfile=vehicleProfile(carId),profile=vehicleProfile(carId,mods,readGearbox(stockProfile,storage)),tune=tuningSetup(saved.tuning),condition=serviceCondition(saved.garageService,mods,carId),engine=new RaceAudio();engine.setProfile(drivingAudioProfile(profile));
+const mods=engineSetup(saved.engineMods,carId),stockProfile=vehicleProfile(carId),profile=vehicleProfile(carId,mods,readGearbox(stockProfile,storage)),tune=tuningSetup(saved.tuning),condition=serviceCondition(saved.garageService,mods,carId),engine=new RaceAudio();engine.setProfile(drivingAudioProfile(profile));const sandSetup=offroadSetup(carId,profile.traction?.drivenAxle,tuningAxis(tune,'tyres'));let sandSpin=0,sandGrade=0,sandStall=false;
 buildSource.textContent=(cloud?'ONLINE GARAGE':cloudError?'OFFLINE FALLBACK':'DEVICE GARAGE')+' · '+(rawBuild?'SAVED BUILD':'STOCK');buildSource.title=cloudError?'Could not read online garage. Reopen main garage and retry.':(ENGINE_SWAPS[mods.swap]?.name||'Stock engine')+' · '+profile.gearboxLabel;document.querySelector('#build-details').textContent=(ENGINE_SWAPS[mods.swap]?.name||'Stock engine')+' · '+profile.gearboxLabel;
 function freshDrive(){const v=newVehicle(enginePower(profile,mods),profile.drivetrain,tune);Object.assign(v,condition);v.started=true;v.launchAge=1;return v;}
 let drive=freshDrive();
@@ -281,12 +282,12 @@ pedal.addEventListener('pointermove',e=>{if(pointer?.id!==e.pointerId)return;e.p
 for(const event of ['pointerup','pointercancel','lostpointercapture'])pedal.addEventListener(event,e=>{if(pointer?.id===e.pointerId)releasePedal();});
 addEventListener('blur',clear);document.addEventListener('visibilitychange',clear);
 const active=k=>keys.has(k)||[...held.values()].includes(k);
-function reset(){cameraSnap=true;clear();velocity=0;vx=0;vz=0;heading=0;steerActual=0;slip=0;frontSlip=0;rearSlip=0;slipState=0;yawVelocity=0;driftAngle=0;tyreAudioLevel=0;tyreAudioActive=false;engine.stopBurnout();load=0;for(const p of smokePool)p.sprite.visible=false;drive=freshDrive();panel.hidden=true;selectDirection(1);rpm=drive.tune.idle;car.rotation.y=0;setFrontSteering(car,0);car.position.set(0,.07,72);blocked=null;near=null;}
+function reset(){cameraSnap=true;clear();velocity=0;vx=0;vz=0;heading=0;steerActual=0;slip=0;frontSlip=0;rearSlip=0;slipState=0;yawVelocity=0;driftAngle=0;tyreAudioLevel=0;tyreAudioActive=false;engine.stopBurnout();load=0;for(const p of smokePool)p.sprite.visible=false;drive=freshDrive();panel.hidden=true;selectDirection(1);rpm=drive.tune.idle;car.rotation.set(0,0,0,'YXZ');sandSpin=0;sandStall=false;setFrontSteering(car,0);car.position.set(0,.07,72);blocked=null;near=null;}
 document.querySelector('#reset').onclick=reset;document.querySelector('#continue').onclick=()=>{blocked=near;panel.hidden=true;clear();};
 // Resolve overlaps, then sweep each axis against expanded obstacles.
 // A small clearance lets the next throttle/reverse step move away immediately.
 function resolveWorldContact(x,z,vx,vz,dt,obstacles){
- const skin=.08,minX=-194.9,maxX=364.9,minZ=-1399.9,maxZ=144.9;
+ const skin=.08,minX=-654.9,maxX=364.9,minZ=-1399.9,maxZ=144.9;
  let hitX=false,hitZ=false;
  const oldX=x,oldZ=z;x=clamp(x,minX,maxX);z=clamp(z,minZ,maxZ);
  for(let pass=0;pass<4;pass++){let moved=false;for(const b of obstacles){const margin=b.margin??1.7,l=b.x-b.w/2-margin,r=b.x+b.w/2+margin,t=b.z-b.d/2-margin,d=b.z+b.d/2+margin;if(x>l&&x<r&&z>t&&z<d){const distances=[x-l,r-x,z-t,d-z],i=distances.indexOf(Math.min(...distances));if(i===0){x=l-skin;hitX=true;}else if(i===1){x=r+skin;hitX=true;}else if(i===2){z=t-skin;hitZ=true;}else{z=d+skin;hitZ=true;}moved=true;}}if(!moved)break;}
@@ -301,14 +302,14 @@ let online=null;
 let mapLast=-Infinity;
 function drawMap(){
  const now=performance.now();if(now-mapLast<80)return;mapLast=now;
- ctx.clearRect(0,0,180,180);const onStrip=car.position.z<-125,scale=onStrip ? .45 : .29;
- const px=x=>onStrip?90+(x-car.position.x)*scale:66+x*scale,pz=z=>onStrip?90+(z-car.position.z)*scale:90+z*scale;
+ ctx.clearRect(0,0,180,180);const offroad=car.position.x<-180,onStrip=car.position.z<-125&&!offroad,scale=offroad ? .28 : onStrip ? .45 : .29;
+ const px=x=>onStrip||offroad?90+(x-car.position.x)*scale:66+x*scale,pz=z=>onStrip||offroad?90+(z-car.position.z)*scale:90+z*scale;ctx.fillStyle='#9e794b55';ctx.fillRect(px(-655),pz(-135),450*scale,280*scale);ctx.strokeStyle='#e1ba79';ctx.lineWidth=2;for(const z of [52,-72]){ctx.beginPath();ctx.moveTo(px(-241),pz(z));ctx.lineTo(px(-580),pz(z));ctx.stroke();}if(offroad)for(const f of OFFROAD_FLAGS){ctx.fillStyle='#f0bd68';ctx.beginPath();ctx.arc(px(f.x),pz(f.z),3,0,7);ctx.fill();}
  ctx.strokeStyle='#86939c';ctx.lineWidth=onStrip?2.6:4.4;for(const x of [-3.3,3.3]){ctx.beginPath();ctx.moveTo(px(x),pz(-1370));ctx.lineTo(px(x),pz(-110));ctx.stroke();}
  ctx.fillStyle='#475868';ctx.fillRect(px(60),pz(56),82*scale,42*scale);
  for(const x of [-150,0,150]){ctx.beginPath();ctx.moveTo(px(x),pz(-112));ctx.lineTo(px(x),pz(112));ctx.stroke();}
  for(const z of [-100,0,100]){ctx.beginPath();ctx.moveTo(px(-163),pz(z));ctx.lineTo(px(163),pz(z));ctx.stroke();}
  ctx.strokeStyle='#bc8b54';ctx.lineWidth=4;ctx.beginPath();roadPoints.forEach((p,i)=>i?ctx.lineTo(px(p.x),pz(p.z)):ctx.moveTo(px(p.x),pz(p.z)));ctx.stroke();
- if(!onStrip)for(const [i,g] of gates.entries()){ctx.fillStyle='#e7a44e';ctx.beginPath();ctx.arc(px(g.x),pz(g.z),4,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillText(['DRAG','DRIFT','SPIN','MEET','SHOP'][i],px(g.x),pz(g.z)-8);}
+ if(!onStrip)for(const [i,g] of gates.entries()){ctx.fillStyle='#e7a44e';ctx.beginPath();ctx.arc(px(g.x),pz(g.z),4,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillText(['DRAG','DRIFT','SPIN','MEET','SHOP','DUNES'][i],px(g.x),pz(g.z)-8);}
  for(const p of online?.peers.values()||[]){const x=px(p.root.position.x),z=pz(p.root.position.z);ctx.fillStyle='#efb562';ctx.beginPath();ctx.arc(x,z,4.5,0,7);ctx.fill();}
  ctx.save();ctx.translate(px(car.position.x),pz(car.position.z));ctx.rotate(-heading);ctx.fillStyle='#66e5b1';ctx.strokeStyle='#14231f';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(5,6);ctx.lineTo(0,3);ctx.lineTo(-5,6);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
 }
@@ -342,10 +343,10 @@ function worldCamera(dt){
  const p=drivingCameraPose({mode,distance:view.distance,height:view.height,yaw:followYaw,pitch:followPitch,speed,reverse:direction<0,portrait:innerHeight>innerWidth,orbit:orbitTime});
  cameraOffset.fromArray(p.offset);cameraLook.fromArray(p.look);
  const c=Math.cos(heading),q=Math.sin(heading),x=car.position.x,z=car.position.z;
- cam.set(x+c*cameraOffset.x+q*cameraOffset.z,cameraOffset.y,z-q*cameraOffset.x+c*cameraOffset.z);
- target.set(x+c*cameraLook.x+q*cameraLook.z,cameraLook.y,z-q*cameraLook.x+c*cameraLook.z);
+ cam.set(x+c*cameraOffset.x+q*cameraOffset.z,car.position.y-.07+cameraOffset.y,z-q*cameraOffset.x+c*cameraOffset.z);cam.y=Math.max(cam.y,terrainHeight(cam.x,cam.z)+1.25);
+ target.set(x+c*cameraLook.x+q*cameraLook.z,car.position.y-.07+cameraLook.y,z-q*cameraLook.x+c*cameraLook.z);target.y=Math.max(target.y,terrainHeight(target.x,target.z)+.7);
  if(cameraAnchor&&!cameraSnap){camera.position.x+=x-cameraAnchor.x;camera.position.z+=z-cameraAnchor.z;}cameraAnchor={x,z};
- const alpha=cameraSnap||mode==='hood'?1:1-Math.exp(-dt*9);camera.position.lerp(cam,alpha);camera.lookAt(target);cameraSnap=false;
+ const alpha=cameraSnap||mode==='hood'?1:1-Math.exp(-dt*9);camera.position.lerp(cam,alpha);camera.position.y=Math.max(camera.position.y,terrainHeight(camera.position.x,camera.position.z)+1.25);camera.lookAt(target);cameraSnap=false;
  camera.fov+=(p.fov-camera.fov)*alpha;camera.updateProjectionMatrix();
 }
 // Arcade tyre model: RWD power oversteer sustains after the handbrake is released;
@@ -364,30 +365,29 @@ function tyreDynamics({speed,turn,gas,hand,brake,rearDriven,power,slipState,yawV
 function driveStep(dt){
  handPulse=Math.max(0,handPulse-dt);if(pendingDirection!==null&&Math.max(drive.speed,Math.hypot(vx,vz))<=.65)selectDirection(pendingDirection);const brake=Math.max(Number(active('brake')),pedalBrake,pendingDirection!==null?1:0,!menu.hidden ? .65 : 0),gas=(pointer!==null||active('gas'))&&brake===0&&!engineBlown(drive)?1:0,hand=active('handbrake')||pedalHand||handPulse>0,requested=Number(active('left'))-Number(active('right'));
  steerActual+=(requested-steerActual)*(1-Math.exp(-(requested===0?15:9)*dt));const turn=steerActual;
- const was=drive.speed;load=gas;const axle=profile.traction?.drivenAxle,rearDriven=axle==='rear',allDriven=axle==='all',power=drive.power;
+ const was=drive.speed;load=gas;const onSand=sandArea(car.position.x,car.position.z),slope=onSand?terrainSlope(car.position.x,car.position.z):{x:0,z:0},fx=-Math.sin(heading)*direction,fz=-Math.cos(heading)*direction,grade=slope.x*fx+slope.z*fz,cross=slope.x*fz-slope.z*fx;let rollback=0;const axle=profile.traction?.drivenAxle,rearDriven=axle==='rear',allDriven=axle==='all',power=drive.power;
  if(direction>0){
   const t=drive.tune;
   if(drive.gear>1&&drive.shiftBlend<=0&&engineRpm(drive.speed,drive.gear,0,t)<t.idle+(t.rpmAtTop-t.idle)*.42&&engineRpm(drive.speed,drive.gear-1,0,t)<t.shiftAt*.9){drive.shiftFromRpm=drive.rpm;drive.gear--;drive.shiftBlend=t.shiftSeconds;}
   advanceVehicle(drive,dt,gas,true);
  }else{drive.gear=1;drive.speed=gas?Math.min(8,drive.speed+3.1*dt):Math.max(0,drive.speed-1.65*dt);drive.rpm=engineRpm(drive.speed,1,gas,drive.tune);}
- if(brake>0)drive.speed=Math.max(0,drive.speed-(3+14*brake)*dt);
- if(hand)drive.speed=Math.max(0,drive.speed-(gas?rearDriven?4.8:6.6:7.5)*dt);
+ if(onSand){const effort=gas?Math.max(0,(drive.speed-was)/dt+.17+.001*was*was):0,rough=car.position.z<-22?Math.abs(cross)*.8+Math.abs(grade)*.45:0;const result=sandDrive({speed:was,effort,grade,cross,gas,brake,hand,setup:sandSetup,dt,rough});drive.speed=result.speed;sandSpin=result.spin;rollback=result.rollback;sandGrade=Math.atan(grade)*180/Math.PI;sandStall=gas&&drive.speed<.5&&grade>.18;}else{sandSpin=0;sandGrade=0;sandStall=false;if(brake>0)drive.speed=Math.max(0,drive.speed-(3+14*brake)*dt);if(hand)drive.speed=Math.max(0,drive.speed-(gas?rearDriven?4.8:6.6:7.5)*dt);}
  // At 120Hz reverse adds only .0258 m/s per step; never erase acceleration under throttle.
  if(!gas&&drive.speed<.035)drive.speed=0;
  velocity=direction*drive.speed;gear=direction<0?-1:drive.gear;
- const speed=Math.abs(velocity),tire=tyreDynamics({speed,turn,gas,hand,brake,rearDriven,power,slipState,yawVelocity,vx,vz,heading,direction,dt});tire.grip=clamp(tire.grip*(1+.18*tuningAxis(tune,'tyres')),0,1);slipState=tire.slipState;yawVelocity=tire.yawVelocity;
+ const speed=Math.abs(velocity),tire=tyreDynamics({speed,turn,gas,hand,brake,rearDriven,power,slipState,yawVelocity,vx,vz,heading,direction,dt});tire.grip=clamp(tire.grip*(1+.18*tuningAxis(tune,'tyres')),0,1);if(onSand)tire.grip*=sandSetup.truck ? .72 : .52;slipState=tire.slipState;yawVelocity=tire.yawVelocity;
  heading+=yawVelocity*dt;vx+=(-Math.sin(heading)*velocity-vx)*tire.grip;vz+=(-Math.cos(heading)*velocity-vz)*tire.grip;
- if(drive.speed===0&&Math.hypot(vx,vz)<.12){vx=0;vz=0;}
+ if(rollback>0){const n=Math.hypot(slope.x,slope.z)||1;vx+=(-slope.x/n*rollback-vx)*Math.min(1,dt*3);vz+=(-slope.z/n*rollback-vz)*Math.min(1,dt*3);}else if(drive.speed===0&&Math.hypot(vx,vz)<.12){vx=0;vz=0;}
  const lateral=Math.abs(vx*Math.cos(heading)-vz*Math.sin(heading)),road=Math.hypot(vx,vz);
  driftAngle=road>1.5?Math.atan2(lateral,Math.abs(-vx*Math.sin(heading)-vz*Math.cos(heading)))*180/Math.PI:0;
  const scrub=clamp((lateral-.4)/8,0,1),rearLock=hand?clamp(speed/7,0,1):0;
  frontSlip=clamp(Math.max(scrub*.45,!rearDriven&&gas&&hand?(.45+Math.min(.35,power*.15)):0),0,1);
- rearSlip=clamp(Math.max(scrub*.85,rearLock*.72,rearDriven?slipState*.9:0),0,1);slip=Math.max(frontSlip,rearSlip);
+ rearSlip=clamp(Math.max(scrub*.85,rearLock*.72,rearDriven?slipState*.9:0),0,1);if(onSand){if(!rearDriven||allDriven)frontSlip=Math.max(frontSlip,sandSpin);if(rearDriven||allDriven)rearSlip=Math.max(rearSlip,sandSpin);}slip=Math.max(frontSlip,rearSlip);
  if(engineBlown(drive)&&road<.5){frontSlip=0;rearSlip=0;slip=0;}
  const contact=resolveWorldContact(car.position.x,car.position.z,vx,vz,dt,obstacles);
  car.position.x=contact.x;car.position.z=contact.z;vx=contact.vx;vz=contact.vz;
  if(contact.hit){drive.speed=Math.min(drive.speed,Math.hypot(vx,vz));velocity=direction*drive.speed;slip=0;frontSlip=0;rearSlip=0;slipState*=.3;if(drive.speed<.5){drive.speed=0;velocity=0;vx=0;vz=0;drive.gear=1;drive.shiftBlend=0;drive.shiftPenalty=0;if(gas&&Math.abs(turn)>.1)heading+=turn*direction*.8*dt;}}
- car.rotation.y=heading;setFrontSteering(car,turn*.48);
+ const pose=terrainPose(car.position.x,car.position.z,heading,entry.length);car.position.y=pose.y;car.rotation.set(pose.pitch,heading,pose.roll,'YXZ');setFrontSteering(car,turn*.48);
  for(const wheel of wheels){const front=wheel.parent?.name==='FrontSteeringPivot',driven=allDriven||(rearDriven?!front:front),amount=front?frontSlip:rearSlip;spinWheel(wheel,direction*Math.hypot(vx,vz)*dt*(hand&&!front ? .12 : 1),driven&&gas&&(!hand||front)?direction*amount*18*dt:0);}
  const desired=gas&&slip>.2?Math.max(drive.rpm,drive.tune.idle+(drive.tune.limiter-drive.tune.idle)*Math.min(.94,.40+slip*.55)):drive.rpm;
  rpm+=(desired-rpm)*(1-Math.exp(-13*dt));
@@ -397,12 +397,12 @@ function driveStep(dt){
 function frame(now){requestAnimationFrame(frame);const elapsed=Math.min(.12,Math.max(0,(now-last)/1000));last=now;
  if(ready&&panel.hidden&&!document.hidden){let remaining=elapsed;while(remaining>1e-5&&panel.hidden){const dt=Math.min(1/120,remaining);driveStep(dt);remaining-=dt;}}
  else{load=0;slip=0;frontSlip=0;rearSlip=0;}
- if(ready)status.textContent=engineBlown(drive)?'ENGINE FAILED · REPAIR IN GARAGE':near?near.name:pendingDirection!==null?'BRAKING · SELECTING '+(pendingDirection<0?'R':'D'):car.position.z<-110&&Math.abs(car.position.x)<85?'IRONLINE MOTORSPORTS PARK':Math.abs(car.position.x-meet.x)<meet.w/2&&Math.abs(car.position.z-meet.z)<meet.d/2?'CRANK NIGHT MEET · PARK & CHAT':entry.title+' · Free roam';
+ if(ready)status.textContent=engineBlown(drive)?'ENGINE FAILED · REPAIR IN GARAGE':sandArea(car.position.x,car.position.z)?(car.position.z<-22?'VASBYT':'DUNE CLIMB')+' · '+Math.round(sandGrade)+'°'+(sandStall?' · LOSING TRACTION':''):near?near.name:pendingDirection!==null?'BRAKING · SELECTING '+(pendingDirection<0?'R':'D'):car.position.z<-110&&Math.abs(car.position.x)<85?'IRONLINE MOTORSPORTS PARK':Math.abs(car.position.x-meet.x)<meet.w/2&&Math.abs(car.position.z-meet.z)<meet.d/2?'CRANK NIGHT MEET · PARK & CHAT':entry.title+' · Free roam';
  const dt=elapsed;worldCamera(dt);updateWorldLighting(now);populateIronline();dj.frame(now);const nearFestival=Math.hypot(car.position.x-meet.x,car.position.z-meet.z)<115;festival.frame(now,clamp(1-(sky.intensity-.42)/2.08,0,1),nearFestival,dj.beat(),Math.hypot(car.position.x-meet.x,car.position.z-meet.z)<65);document.getElementById('dj-quick').hidden=!nearFestival||!menu.hidden;
  speedEl.firstChild.nodeValue=String(Math.round(Math.hypot(vx,vz)*3.6));gearDisplay.textContent=(gear<0?'R':'D'+gear)+' · '+Math.round(rpm/50)*50+' RPM';
  if(engineStarted&&!engine.muted){if(gear!==previousGear&&gear>0&&previousGear>0)engine.gearChange(drive.shiftFromRpm||engine.lastPitch,drive.rpm,false);engine.tick(rpm,load,ready&&!document.hidden&&!engineBlown(drive),Math.hypot(vx,vz));tyreAudioLevel+=(slip-tyreAudioLevel)*(1-Math.exp(-(slip>tyreAudioLevel?12:5)*dt));tyreAudioActive=panel.hidden&&!document.hidden&&(tyreAudioActive?tyreAudioLevel>.035:tyreAudioLevel>.12);engine.updateBurnout({burnoutSpin:tyreAudioLevel*55,smokeLevel:tyreAudioLevel,tyreSpinLeft:tyreAudioActive?1:0},tyreAudioActive);}
  if(engine.muted||document.hidden||!panel.hidden){tyreAudioActive=false;tyreAudioLevel=0;}previousGear=gear;updateSmoke(dt,panel.hidden?frontSlip:0,panel.hidden?rearSlip:0);document.querySelector('#practice-readout').textContent=(slip>.35?(drive.speed<7&&Math.abs(yawVelocity)>.65?'SPIN':'SLIDE'):'GRIP')+' · '+Math.round(driftAngle)+'°';if(radioPan&&radioContext.state==='running')radioPan.pan.setTargetAtTime(-steerActual*.09,radioContext.currentTime,.12);online?.frame(now,dt);drawMap();renderer.render(scene,camera);
 }
-online=createWorldOnline({scene,engineOwner:engine,onAudioWake:wakeAudio,getPose:()=>({x:car.position.x,z:car.position.z,heading,speed:Math.hypot(vx,vz),steer:steerActual,direction,rpm,throttle:load,engineRunning:!engineBlown(drive),lightsOn}),getConfig:()=>({car:carId,engineMods:{swap:mods.swap},name:storage.getItem('scrapline-racer-name')||'Racer',paint:saved.paintColor,wheelDark:!!saved.wheelDark,rimStyle:saved.rimStyle,bonnetStyle:saved.bonnetStyle,interiorStyle:saved.interiorStyle,modular:saved.modular,fourLights:saved.fourLights!==false}),onSpawn:p=>{reset();car.position.set(p.x,.07,p.z);heading=p.heading;car.rotation.y=heading;},shareRadioTrack:()=>{initRadio();if(!radioContext||!radioShareSource)return null;radioContext.resume().catch(()=>{});if(!radioShareDestination){radioShareDestination=radioContext.createMediaStreamDestination();radioShareSource.connect(radioShareDestination);}return radioShareDestination.stream.getAudioTracks()[0]?.clone()||null;},status:document.querySelector('#world-online-status'),controls:document.querySelector('#world-online-count')});
+online=createWorldOnline({scene,engineOwner:engine,onAudioWake:wakeAudio,getPose:()=>({x:car.position.x,z:car.position.z,heading,speed:Math.hypot(vx,vz),steer:steerActual,direction,rpm,throttle:load,engineRunning:!engineBlown(drive),lightsOn}),getConfig:()=>({car:carId,engineMods:{swap:mods.swap},name:storage.getItem('scrapline-racer-name')||'Racer',paint:saved.paintColor,wheelDark:!!saved.wheelDark,rimStyle:saved.rimStyle,bonnetStyle:saved.bonnetStyle,interiorStyle:saved.interiorStyle,modular:saved.modular,fourLights:saved.fourLights!==false}),onSpawn:p=>{reset();heading=p.heading;const ground=terrainPose(p.x,p.z,heading,entry.length);car.position.set(p.x,ground.y,p.z);car.rotation.set(ground.pitch,heading,ground.roll,'YXZ');},shareRadioTrack:()=>{initRadio();if(!radioContext||!radioShareSource)return null;radioContext.resume().catch(()=>{});if(!radioShareDestination){radioShareDestination=radioContext.createMediaStreamDestination();radioShareSource.connect(radioShareDestination);}return radioShareDestination.stream.getAudioTracks()[0]?.clone()||null;},status:document.querySelector('#world-online-status'),controls:document.querySelector('#world-online-count')});
 camera.position.set(0,5,80);requestAnimationFrame(frame);addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
 </script></body></html>
