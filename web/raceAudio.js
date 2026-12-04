@@ -99,9 +99,8 @@ export class RaceAudio {
       this.stopEngineStart();const generation=this.startGeneration,version=this.engineLoadVersion,profile=this.profile;
       this.loadSample().then(()=>{if(this.startGeneration===generation&&this.engineLoadVersion===version&&this.profile===profile&&this.pageActive)this.startEngine(idle);});return;
     }
-    this.stopEngineStart();const recorded=this.recordedLayers?new RecordedEngine(this.ctx.sampleRate,this.recordedLayers,this.profile.cylinders):null;
-    const pcm=engineStartPcm(this.ctx.sampleRate,this.profile?.synthesis,idle,recorded);if(!pcm)return;
-    const buffer=this.ctx.createBuffer(1,pcm.length,this.ctx.sampleRate);buffer.getChannelData(0).set(pcm);const source=this.ctx.createBufferSource();source.buffer=buffer;source.connect(this.ctx.destination);this.startSource=source;this.engineStartUntil=this.ctx.currentTime+buffer.duration;source.onended=()=>{source.disconnect();if(this.startSource===source)this.startSource=null;};source.start();
+    this.stopEngineStart();const key=JSON.stringify([this.ctx.sampleRate,this.profile?.synthesis,idle,this.profile?.recordedBank||null]);const cache=this.startBuffers||=new Map();let buffer=cache.get(key);
+    if(!buffer){const recorded=this.recordedLayers?new RecordedEngine(this.ctx.sampleRate,this.recordedLayers,this.profile.cylinders):null;const pcm=engineStartPcm(this.ctx.sampleRate,this.profile?.synthesis,idle,recorded);if(!pcm)return;buffer=this.ctx.createBuffer(1,pcm.length,this.ctx.sampleRate);buffer.getChannelData(0).set(pcm);if(cache.size>=4)cache.delete(cache.keys().next().value);cache.set(key,buffer);}const source=this.ctx.createBufferSource();source.buffer=buffer;source.connect(this.ctx.destination);this.startSource=source;this.engineStartUntil=this.ctx.currentTime+buffer.duration;source.onended=()=>{source.disconnect();if(this.startSource===source)this.startSource=null;};source.start();
   }
   stopEngineStart(){this.startGeneration=(this.startGeneration||0)+1;if(this.startSource){try{this.startSource.stop();}catch{}this.startSource.disconnect();this.startSource=null;}this.engineStartUntil=0;}
   beginStaging(){this.stopBurnout();this.launchTone=null;this.shiftState=null;this.shiftUntil=0;}

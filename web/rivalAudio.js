@@ -20,7 +20,7 @@ export class RivalAudio {
   finally{this.loading=false;}
  }
  beginStaging(){this.shiftUntil=0;this.prepare();}
- tick(rpm,throttle,active,speed=0,separation=0){
+ tick(rpm,throttle,active,speed=0,separation=0,position=null){
   if(!this.node){if(active)this.prepare();return;}
   const now=this.ctx.currentTime,live=active&&this.pageActive&&!this.muted&&!this.owner.muted&&this.owner.pageActive;
   const torque=1; // Shift timing lives on the audio thread, as for the player.
@@ -28,7 +28,9 @@ export class RivalAudio {
   this.node.parameters.get('rpm').setTargetAtTime(Math.max(0,rpm||0),now,.10);
   this.node.parameters.get('throttle').setTargetAtTime(Math.max(0,Math.min(1,throttle||0))*torque,now,.08);
   this.node.parameters.get('level').setTargetAtTime(level,now,.06);
-  this.outputBus.gain.setTargetAtTime(live?.28/(1+Math.abs(separation)/30):0,now,.22);
+  const spatial=rivalSpatial(position,separation);
+  this.pan?.pan.setTargetAtTime(spatial.pan,now,.09);
+  this.outputBus.gain.setTargetAtTime(live?.28*spatial.gain:0,now,.12);
  }
  gearChange(from,to,fast=false){
   if(!this.node||this.muted||!this.pageActive||this.owner.muted||!this.owner.pageActive)return;
@@ -43,3 +45,6 @@ export class RivalAudio {
  stop(){if(this.node)this.tick(1100,0,false);if(this.click){try{this.click.stop();}catch{}this.click=null;}}
  clearEngine(){this.generation++;this.stop();if(this.click){try{this.click.stop();}catch{}this.click=null;}this.node?.port.postMessage({type:'dispose'});this.node?.disconnect();this.node?.port.close?.();this.outputBus?.disconnect();this.pan?.disconnect();this.node=this.outputBus=this.pan=null;}
 }
+
+// Camera-relative stereo positioning with smooth distance falloff; preserves the approved player engine mix.
+export function rivalSpatial(position,separation=0){if(!position||![position.x,position.y,position.z].every(Number.isFinite))return {pan:.45,gain:1/(1+Math.abs(separation)/30)};const distance=Math.hypot(position.x,position.y,position.z);return {pan:Math.max(-1,Math.min(1,position.x/Math.max(4,Math.hypot(position.x,position.z)))),gain:1/(1+distance/30)};}

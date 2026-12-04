@@ -46,6 +46,7 @@ import {MODULAR_OPTIONS,modularSetup,stockSetup} from "./modularStyles.js";
 import {applyModular,supportsModular} from "./modularGolf.js";
 import { installWindowSeals } from "./windowSeals.js";
 import { DragRace } from "./race.js";
+import {installPhonePlaylist} from "./phonePlaylist.js";
 
 import { batchStaticScenery } from "./staticBatching.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
@@ -182,6 +183,7 @@ function init() {
   resize();
   const qualitySelect=$('render-quality');qualitySelect.value=qualityMode;
   qualitySelect.addEventListener('change',()=>{qualityMode=qualitySelect.value;try{localStorage.setItem('scrapline-render-quality',qualityMode);}catch{}message(qualityMode==='sharp'?'Sharp garage; race graphics adjust for smoothness.':qualityMode==='smooth'?'Smoother performance selected.':'Automatic graphics selected.');});
+  const phonePlaylist=installPhonePlaylist(document);
   let previousFrame = performance.now(),wasRacing=false;
   document.addEventListener("visibilitychange",()=>{
     previousFrame=performance.now();race?.clock.reset();if(race)race.greenShownAt=null;
@@ -195,6 +197,7 @@ function init() {
     const dt=Math.max(0,(now-previousFrame)/1000);previousFrame=now;
     if(document.hidden)return;
     if (race) race.tick(dt);
+    phonePlaylist?.update({racing:race?.phase!=='garage',testing:!!garageLab?.running,muted:!!race?.audio?.muted,hidden:document.hidden});
     if(race?.phase==='garage')garageLab?.tick(dt);
     const showEngine=race?.phase==='garage'&&document.body.classList.contains('editor-open')&&!document.body.classList.contains('airbrush-open')&&!engineBayStatus(currentCar).transferring&&garageLab?.mode!=='dyno'&&(bonnetOpen||garageLab?.mode==='stand');if(engineHighlights.update(showEngine?currentCar?.getObjectByName('EngineAssembly'):null))garageDirty=true;
     if(!race || race.phase==="garage") controls.update(dt);

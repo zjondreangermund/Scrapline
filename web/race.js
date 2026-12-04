@@ -1,7 +1,7 @@
 import {rivalDriving} from './aiRivals.js';
 import {readPreference,writePreference,raceView,restoreGarageView,RACE_VIEW_KEY} from './playerPreferences.js';
 import {engineBlown,engineFailureMessage} from './engineFailure.js';
-import {EngineFailureFx} from './engineFailureFx.js';
+import {EngineFailureFx,failureBuffer} from './engineFailureFx.js';
 import {isRacerResource} from './racerResources.js';
 import {advanceWarmup,warmupShift} from './staging.js';
 import {tuningSetup,tuningKey,onlineTuning} from './raceTuning.js';
@@ -262,7 +262,8 @@ export class DragRace {
     if(profile?.synthesis&&this.audio?.ctx){this.rivalAudio=new RivalAudio(this.audio,profile);this.rivalAudio.prepare();}
   }
   setAudioActive(active){if(!active){this.rivalAudio?.stop();this.engineFailureFX?.forEach(fx=>fx.stopSound());}this.audio.setPageActive(active);if(this.rivalAudio)this.rivalAudio.pageActive=active;}
-  presentRivalAudio(){const a=this.aiVehicle;if(!a||!this.rivalAudio)return;this.rivalAudio.muted=this.audio.muted;this.rivalAudio.pageActive=this.audio.pageActive;this.rivalAudio.tick(a.rpm,this.aiFinishTime||this.phase==='warmup'?0:a.started?1:this.aiStageThrottle??.55,!engineBlown(a)&&!this.networkPaused&&(this.phase==='warmup'||this.phase==='countdown'||this.phase==='running')&&(!this.aiFinishTime||a.speed>0),a.speed,a.distance-this.playerVehicle.distance);}
+  presentRivalAudio(){const a=this.aiVehicle;if(!a||!this.rivalAudio)return;this.rivalAudio.muted=this.audio.muted;this.rivalAudio.pageActive=this.audio.pageActive;this.rivalAudio.tick(a.rpm,this.aiFinishTime||this.phase==='warmup'?0:a.started?1:this.aiStageThrottle??.55,!engineBlown(a)&&!this.networkPaused&&(this.phase==='warmup'||this.phase==='countdown'||this.phase==='running')&&(!this.aiFinishTime||a.speed>0),a.speed,a.distance-this.playerVehicle.distance,this.rivalListenerPosition());}
+  rivalListenerPosition(){if(!this.camera||!this.aiCar)return null;const p=this.rivalListenerVector||=(new THREE.Vector3());p.copy(this.aiCar.position);return this.camera.worldToLocal(p);}
   pinchDistance() {
     const p=[...this.contacts.values()];
     return p.length===2?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):0;
@@ -276,7 +277,8 @@ export class DragRace {
     this.best=time;try{localStorage.setItem(this.bestKey(),String(time))}catch{}
     this.renderBest();
   }
-  clearQuickRival(){const q=this.quickRival;if(!q)return;this.quickRival=null;if(this.aiCar){this.track.remove(this.aiCar);this.aiCar.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])m?.dispose();});this.aiCar=null;}q.dispose(q.model);}
+  clearQuickRival(){const q=this.quickRival;if(!q)return;this.quickRival=null;this.releaseRaceClone(this.aiCar);this.aiCar=null;q.dispose(q.model);}
+  releaseRaceClone(car){if(!car)return;car.removeFromParent();for(const m of car.userData?.raceOwnedMaterials||[])m.dispose();car.userData?.raceOwnedMaterials?.clear();const shadow=car.userData?.raceShadow;if(shadow){shadow.geometry.dispose();shadow.material.dispose();car.userData.raceShadow=null;}}
   enter() {
     if(this.networkDistance)this.clearQuickRival();
     const quick=this.networkDistance?null:this.quickRival;
@@ -305,9 +307,10 @@ export class DragRace {
     document.body.classList.remove("camera-locked","driving");
     this.clearReplayPresentation();
     this.skidMarks?.breakPaths();
-    if(this.player) {this.track.remove(this.player);if(this.aiCar){this.track.remove(this.aiCar);if(quick)this.aiCar.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])m?.dispose();});}}
+    this.releaseRaceClone(this.player);this.releaseRaceClone(this.aiCar);
     this.player=this.cloneCar(source,-2.85);
     this.aiCar=this.cloneCar(quick?.model||source,2.85);trimOpponentInterior(this.aiCar);
+    this.engineFailureFX?.[0]?.prepare(this.player);this.engineFailureFX?.[1]?.prepare(this.aiCar);if(this.audio.ctx)failureBuffer(this.audio.ctx);
     this.playerWheels=this.findWheels(this.player);
     this.aiWheels=this.findWheels(this.aiCar);
     this.playerDrivenWheels=this.drivenWheels(this.playerWheels);this.aiDrivenWheels=this.drivenWheels(this.aiWheels,this.aiProfile);
@@ -318,6 +321,7 @@ export class DragRace {
       const m2=materials.map(m=>{
         if(!m)return m;
         const cloned=m.clone();
+        (this.aiCar.userData.raceOwnedMaterials||=new Set()).add(cloned);
         if(!isRacerResource(obj)&&cloned.color && /bodypaint|carpaint|metal|paint/i.test(m.name||""))
           cloned.color.set(quick?.rival.paint||"#b82036");
         return cloned;
@@ -379,7 +383,7 @@ export class DragRace {
     const shadow=new THREE.Mesh(new THREE.CircleGeometry(1,28),new THREE.MeshBasicMaterial({
       color:0x101319,transparent:true,opacity:.42,depthWrite:false}));
     shadow.rotation.x=-Math.PI/2;shadow.scale.set(1.2,2.5,1);
-    shadow.position.y=.08;car.add(shadow);
+    shadow.position.y=.08;car.add(shadow);car.userData.raceShadow=shadow;
     car.position.set(x,0,4);this.track.add(car);
     groundVehicle(car,.06);
     shadow.position.y=.054-car.position.y;
@@ -405,7 +409,7 @@ export class DragRace {
     document.getElementById?.('warmup-controls')?.setAttribute('hidden','');document.getElementById?.('tyre-heat-meter')?.setAttribute('hidden','');this.warmingBurnout=false;
     this.phase="garage";this.throttle=false;this.steerInput=0;this.finishReplay=null;this.contacts.clear();this.rivalAudio?.stop();this.rivalAudio?.clearEngine();this.rivalAudio=null;
     this.ui.race.hidden=true;document.body.classList.remove("in-race","driving","camera-locked","perfect-shift-window");
-    this.track.visible=false;this.audio.stop();
+    this.track.visible=false;this.audio.stop();this.releaseRaceClone(this.player);this.releaseRaceClone(this.aiCar);this.player=this.aiCar=null;
     if(this.previousFog)this.scene.fog=this.previousFog;
     if(this.previousBackground)this.scene.background=this.previousBackground;
     if(this.previousEnvironmentIntensity!=null)this.scene.environmentIntensity=this.previousEnvironmentIntensity;
