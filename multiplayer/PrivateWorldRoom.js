@@ -8,7 +8,7 @@ let activeRoom=null;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function worldPose(m){
  if(!m||!['x','z','heading','speed'].every(k=>typeof m[k]==='number'&&Number.isFinite(m[k])))return null;
- return {x:clamp(m.x,-195,365),z:clamp(m.z,-1400,145),heading:Math.atan2(Math.sin(m.heading),Math.cos(m.heading)),speed:clamp(m.speed,0,150),steer:clamp(Number.isFinite(m.steer)?m.steer:0,-1,1),direction:m.direction===-1?-1:1,rpm:clamp(Number.isFinite(m.rpm)?m.rpm:900,0,12000),throttle:clamp(Number.isFinite(m.throttle)?m.throttle:0,0,1),engineRunning:m.engineRunning!==false,micOn:m.micOn===true,radioOn:m.radioOn===true};
+ return {x:clamp(m.x,-195,365),z:clamp(m.z,-1400,145),heading:Math.atan2(Math.sin(m.heading),Math.cos(m.heading)),speed:clamp(m.speed,0,150),steer:clamp(Number.isFinite(m.steer)?m.steer:0,-1,1),direction:m.direction===-1?-1:1,rpm:clamp(Number.isFinite(m.rpm)?m.rpm:900,0,12000),throttle:clamp(Number.isFinite(m.throttle)?m.throttle:0,0,1),engineRunning:m.engineRunning!==false,micOn:m.micOn===true,radioOn:m.radioOn===true,lightsOn:m.lightsOn!==false};
 }
 export function signalPart(m){return !!m&&typeof m.to==='string'&&m.to.length<=64&&typeof m.id==='string'&&/^[a-z0-9-]{1,40}$/.test(m.id)&&Number.isInteger(m.i)&&Number.isInteger(m.n)&&m.n>=1&&m.n<=32&&m.i>=0&&m.i<m.n&&typeof m.data==='string'&&m.data.length<=700;}
 export class PrivateWorldRoom extends Room{
