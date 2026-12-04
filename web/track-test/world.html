@@ -79,6 +79,11 @@ for(let z=-1230;z<-130;z+=75)for(const x of [-12,12]){box(x,3,z,.16,6,.16,pole);
 for(const [x,z] of [[-104,100],[0,-100]]){for(let i=0;i<18;i++){const a=i*Math.PI*2/18;const cone=new THREE.Mesh(new THREE.ConeGeometry(.3,.65,8),red);cone.position.set(x+Math.cos(a)*22,.36,z+Math.sin(a)*19);scene.add(cone);}}
 const sign=new THREE.Mesh(new THREE.PlaneGeometry(14,2.2),label('CRANK · HIGH SPEED STRAIGHT'));sign.position.set(0,5,-140);scene.add(sign);
 batchStaticScenery(scene);
+// Pooled tyre smoke: no per-frame meshes or allocations, and no expensive shadows.
+const smokeCanvas=document.createElement('canvas');smokeCanvas.width=64;smokeCanvas.height=64;const smokeCtx=smokeCanvas.getContext('2d'),gradient=smokeCtx.createRadialGradient(32,32,0,32,32,32);gradient.addColorStop(0,'rgba(225,225,220,.85)');gradient.addColorStop(.45,'rgba(220,220,215,.45)');gradient.addColorStop(1,'rgba(220,220,215,0)');smokeCtx.fillStyle=gradient;smokeCtx.fillRect(0,0,64,64);const smokeTexture=new THREE.CanvasTexture(smokeCanvas),smokePool=[];
+for(let i=0;i<36;i++){const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTexture,transparent:true,depthWrite:false,opacity:0}));sprite.visible=false;scene.add(sprite);smokePool.push({sprite,age:3});}
+let smokeClock=0,smokeIndex=0;
+function updateSmoke(dt,intensity){smokeClock+=dt;if(intensity>.18&&smokeClock>.055){smokeClock=0;const p=smokePool[smokeIndex++%smokePool.length],side=smokeIndex%2?1:-1;p.age=0;p.intensity=intensity;p.sprite.position.set(car.position.x+Math.cos(heading)*side*.75+Math.sin(heading)*1.25,.35,car.position.z-Math.sin(heading)*side*.75+Math.cos(heading)*1.25);p.sprite.visible=true;}for(const p of smokePool){if(!p.sprite.visible)continue;p.age+=dt;if(p.age>1.6){p.sprite.visible=false;continue;}p.sprite.position.y+=dt*.42;p.sprite.scale.setScalar(.5+p.age*2.4);p.sprite.material.opacity=(1-p.age/1.6)*.5*p.intensity;}}
 const car=new THREE.Group();scene.add(car);let ready=false,heading=0,velocity=0,vx=0,vz=0,wheels=[],steerActual=0,engineStarted=false;car.position.set(0,.07,72);
 let saved={};try{saved=JSON.parse(localStorage.getItem('scrapline-garage-preferences-golf-mk1')||localStorage.getItem('scrapline-garage-preferences')||'{}')||{};}catch{}
 const mods=engineSetup(saved.engineMods,'golf-mk1'),stockProfile=vehicleProfile('golf-mk1'),profile=vehicleProfile('golf-mk1',mods,readGearbox(stockProfile,localStorage)),engine=new RaceAudio();engine.setProfile(drivingAudioProfile(profile));
@@ -102,7 +107,7 @@ function pedalState(){pedal.dataset.mode=pointer===null?'idle':pedalBrake>0?'bra
 function releasePedal(){const id=pointer?.id;pointer=null;pedalBrake=0;if(id!==undefined&&pedal.hasPointerCapture(id))pedal.releasePointerCapture(id);pedalState();}
 function clear(){keys.clear();held.clear();for(const id of ['steer-left','steer-right','handbrake'])document.getElementById(id).dataset.held='false';releasePedal();}
 function selectDirection(next){if(!panel.hidden||Math.max(Math.abs(velocity),Math.hypot(vx,vz))>.6)return false;direction=next;velocity=0;vx=0;vz=0;drive.speed=0;drive.gear=1;drive.shiftBlend=0;drive.shiftPenalty=0;gear=next<0?-1:1;previousGear=gear;directionButton.textContent=next<0?'R · TAP FOR D':'D · TAP FOR R';pedalState();return true;}
-directionButton.onclick=()=>selectDirection(-direction);
+directionButton.onclick=()=>{if(!selectDirection(-direction)){directionButton.textContent='STOP TO SELECT';}else wakeAudio();};
 function bindHeld(id,key){const el=document.getElementById(id);el.addEventListener('pointerdown',e=>{if(!ready||!panel.hidden)return;e.preventDefault();wakeAudio();el.setPointerCapture(e.pointerId);held.set(e.pointerId,key);el.dataset.held='true';});for(const event of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(event,e=>{held.delete(e.pointerId);el.dataset.held=[...held.values()].includes(key)?'true':'false';});}
 bindHeld('steer-left','left');bindHeld('steer-right','right');bindHeld('handbrake','handbrake');
 addEventListener('keydown',e=>{if(e.key==='r'){if(!e.repeat)selectDirection(-direction);return;}const k=bindings[e.key];if(k){e.preventDefault();keys.add(k);if(!e.repeat)wakeAudio();}});addEventListener('keyup',e=>keys.delete(bindings[e.key]));
@@ -136,11 +141,11 @@ function driveStep(dt){
  vx+=(-Math.sin(heading)*velocity-vx)*grip;vz+=(-Math.cos(heading)*velocity-vz)*grip;
  if(drive.speed===0&&Math.hypot(vx,vz)<.12){vx=0;vz=0;}
  const lateral=Math.abs(vx*Math.cos(heading)-vz*Math.sin(heading));
- slip=sliding?clamp(.25+lateral/9,0,1):clamp(lateral/14,0,.65);
+ slip=sliding?clamp(.25+lateral/9,0,1):hand&&gas?clamp(.3+Math.abs(turn)*.25,0,1):clamp(lateral/14,0,.65);
  const x=car.position.x+vx*dt,z=car.position.z+vz*dt;
  if(allowed(x,z)){car.position.x=x;car.position.z=z;}else{drive.speed=0;velocity=0;vx=0;vz=0;slip=0;}
  car.rotation.y=heading;setFrontSteering(car,turn*.48);
- for(const wheel of wheels)spinWheel(wheel,direction*Math.hypot(vx,vz)*dt,hand&&gas&&speed<4?dt*2:0);
+ for(const wheel of wheels){const front=wheel.parent?.name==='FrontSteeringPivot';spinWheel(wheel,direction*Math.hypot(vx,vz)*dt*(hand&&!front ? .18 : 1),hand&&gas&&front&&speed<4?dt*2:0);}
  const desired=hand&&gas?Math.max(drive.rpm,drive.tune.idle+(drive.tune.limiter-drive.tune.idle)*.56):drive.rpm;
  rpm+=(desired-rpm)*(1-Math.exp(-13*dt));
  near=gates.find(g=>Math.hypot(car.position.x-g.x,car.position.z-g.z)<8);if(!near)blocked=null;
@@ -153,7 +158,7 @@ function frame(now){requestAnimationFrame(frame);const elapsed=Math.min(.12,Math
  const dt=elapsed,dist=8+Math.min(4,drive.speed*.08);cam.set(car.position.x+Math.sin(heading)*dist,4.6+Math.min(1.2,drive.speed*.025),car.position.z+Math.cos(heading)*dist);camera.position.lerp(cam,1-Math.exp(-7*dt));target.set(car.position.x-Math.sin(heading)*6,1.2,car.position.z-Math.cos(heading)*6);camera.lookAt(target);
  speedEl.firstChild.nodeValue=String(Math.round(Math.hypot(vx,vz)*3.6));gearDisplay.textContent=(gear<0?'R':'D'+gear)+' · '+Math.round(rpm/50)*50+' RPM';
  if(engineStarted&&!engine.muted){if(gear!==previousGear&&gear>0&&previousGear>0)engine.gearChange(drive.shiftFromRpm||engine.lastPitch,drive.rpm,false);engine.tick(rpm,load,ready&&!document.hidden&&!engineBlown(drive),Math.hypot(vx,vz));engine.updateBurnout({burnoutSpin:slip*55,smokeLevel:slip,tyreSpinLeft:slip>.08?1:0},panel.hidden&&slip>.08);}
- previousGear=gear;if(radioPan&&radioContext.state==='running')radioPan.pan.setTargetAtTime(-steerActual*.09,radioContext.currentTime,.12);drawMap();renderer.render(scene,camera);
+ previousGear=gear;if(Math.max(Math.abs(velocity),Math.hypot(vx,vz))<=.6&&directionButton.textContent==='STOP TO SELECT')directionButton.textContent=direction<0?'R · TAP FOR D':'D · TAP FOR R';updateSmoke(dt,panel.hidden?slip:0);if(radioPan&&radioContext.state==='running')radioPan.pan.setTargetAtTime(-steerActual*.09,radioContext.currentTime,.12);drawMap();renderer.render(scene,camera);
 }
 camera.position.set(0,5,80);requestAnimationFrame(frame);addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
 </script></body></html>
