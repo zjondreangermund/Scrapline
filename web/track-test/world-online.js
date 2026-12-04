@@ -7,6 +7,7 @@ import {vehicleProfile} from '/vehicles.js';
 import {drivingAudioProfile} from '/drivingAudio.js';
 import {WorldPeerEngine,createRelayCapture,createRelayOutput} from './world-audio.js';
 import {installVehicleLights} from './world-festival.js';
+import {terrainPose} from './world-offroad.js';
 import {enhanceMaterials} from '/world.js';
 import {rigWheels,groundVehicle,prepareFrontSteering,setFrontSteering,spinWheel} from '/carDetails.js';
 import {applyRims,tintRims} from '/customRims.js';
@@ -83,7 +84,7 @@ export function createWorldOnline({scene,getPose,getConfig,onSpawn,shareRadioTra
  hear.onclick=()=>{unlock();listen=!listen;buttons();};retry.onclick=()=>{unlock();onAudioWake?.();if(room&&other){peerEngine?.clearEngine();peerEngine=null;remoteEngineId=null;relayOutput?.dispose();relayOutput=createRelayOutput(audioCtx);tell('Audio output restarted · check microphone permissions.');}};
  function frame(now,dt){
   if(!room||dropped)return;const local=getPose();sendPose();if(now-lastSnapshotAt>2500){silence();controls.textContent='WEAK CONNECTION · recovering automatically';}
-  for(const p of peers.values()){const elapsed=p.connected&&p.fresh?clamp((now-p.at)/1000,0,.12):0,t=p.pose,alpha=1-Math.exp(-dt*13);p.root.position.x+=(t.x-Math.sin(t.heading)*t.speed*t.direction*elapsed-p.root.position.x)*alpha;p.root.position.z+=(t.z-Math.cos(t.heading)*t.speed*t.direction*elapsed-p.root.position.z)*alpha;const angle=Math.atan2(Math.sin(t.heading-p.root.rotation.y),Math.cos(t.heading-p.root.rotation.y));p.root.rotation.y+=angle*alpha;setFrontSteering(p.root,t.steer*.48);for(const w of p.wheels)spinWheel(w,t.speed*t.direction*dt);}
+  for(const p of peers.values()){const elapsed=p.connected&&p.fresh?clamp((now-p.at)/1000,0,.12):0,t=p.pose,alpha=1-Math.exp(-dt*13);p.root.position.x+=(t.x-Math.sin(t.heading)*t.speed*t.direction*elapsed-p.root.position.x)*alpha;p.root.position.z+=(t.z-Math.cos(t.heading)*t.speed*t.direction*elapsed-p.root.position.z)*alpha;const angle=Math.atan2(Math.sin(t.heading-p.root.rotation.y),Math.cos(t.heading-p.root.rotation.y));const yaw=p.root.rotation.y+angle*alpha,ground=terrainPose(p.root.position.x,p.root.position.z,yaw,catalogVehicle(p.config.car)?.length||4.2);p.root.position.y=ground.y;p.root.rotation.set(ground.pitch,yaw,ground.roll,'YXZ');setFrontSteering(p.root,t.steer*.48);for(const w of p.wheels)spinWheel(w,t.speed*t.direction*dt);}
   const peer=peers.get(other),fresh=peer&&peer.connected&&peer.fresh&&now-peer.at<700&&!document.hidden,range=fresh?proximity(local,peer.pose):{distance:Infinity,voice:0,radio:0};
   const connected=!!room&&!!peer&&fresh&&now-lastSnapshotAt<2500;relayRange=range;
   if(mic)mic.enabled=!!(voiceWanted&&connected&&range.voice>0);if(radioTrack)radioTrack.enabled=!!(radioWanted&&connected&&range.radio>0);
