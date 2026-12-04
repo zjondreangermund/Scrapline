@@ -14,8 +14,9 @@ export class RivalAudio {
    if(!this.owner.synthNode)await ctx.audioWorklet.addModule(new URL('./combustionWorklet.js',import.meta.url));
    if(version!==this.generation)return;
    const node=new AudioWorkletNode(ctx,'scrapline-combustion',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[1],processorOptions:{config:this.profile.synthesis}});
-   const gain=ctx.createGain();gain.gain.value=0;const pan=ctx.createStereoPanner?.();node.connect(gain);if(pan){gain.connect(pan);pan.connect(ctx.destination);pan.pan.value=.45;}else gain.connect(ctx.destination);
-   this.node=node;this.outputBus=gain;this.pan=pan;
+   const gain=ctx.createGain();gain.gain.value=0;let spatial=null;try{if(ctx.createPanner){spatial=ctx.createPanner();spatial.panningModel='HRTF';spatial.rolloffFactor=0;spatial.positionX.value=1;spatial.positionZ.value=-2;}}catch{spatial=null;}
+   const pan=spatial?null:ctx.createStereoPanner?.();node.connect(gain);const output=spatial||pan;if(output){gain.connect(output);output.connect(ctx.destination);if(pan)pan.pan.value=.45;}else gain.connect(ctx.destination);
+   this.node=node;this.outputBus=gain;this.pan=pan;this.spatial=spatial;
   }catch{this.failed=true; /* unsupported audio: preserve player engine */ }
   finally{this.loading=false;}
  }
@@ -29,7 +30,7 @@ export class RivalAudio {
   this.node.parameters.get('throttle').setTargetAtTime(Math.max(0,Math.min(1,throttle||0))*torque,now,.08);
   this.node.parameters.get('level').setTargetAtTime(level,now,.06);
   const spatial=rivalSpatial(position,separation);
-  this.pan?.pan.setTargetAtTime(spatial.pan,now,.09);
+  if(this.spatial){const p=position&&[position.x,position.y,position.z].every(Number.isFinite)?position:{x:1,y:0,z:-2};this.spatial.positionX.setTargetAtTime(p.x,now,.09);this.spatial.positionY.setTargetAtTime(p.y,now,.09);this.spatial.positionZ.setTargetAtTime(p.z,now,.09);}else this.pan?.pan.setTargetAtTime?.(spatial.pan,now,.09);
   this.outputBus.gain.setTargetAtTime(live?.28*spatial.gain:0,now,.12);
  }
  gearChange(from,to,fast=false){
@@ -43,7 +44,7 @@ export class RivalAudio {
  }
  tyreSqueal(){} // never duplicate the player's tyre/wind loops
  stop(){if(this.node)this.tick(1100,0,false);if(this.click){try{this.click.stop();}catch{}this.click=null;}}
- clearEngine(){this.generation++;this.stop();if(this.click){try{this.click.stop();}catch{}this.click=null;}this.node?.port.postMessage({type:'dispose'});this.node?.disconnect();this.node?.port.close?.();this.outputBus?.disconnect();this.pan?.disconnect();this.node=this.outputBus=this.pan=null;}
+ clearEngine(){this.generation++;this.stop();if(this.click){try{this.click.stop();}catch{}this.click=null;}this.node?.port.postMessage({type:'dispose'});this.node?.disconnect();this.node?.port.close?.();this.outputBus?.disconnect();this.pan?.disconnect();this.spatial?.disconnect();this.node=this.outputBus=this.pan=this.spatial=null;}
 }
 
 // Camera-relative stereo positioning with smooth distance falloff; preserves the approved player engine mix.
