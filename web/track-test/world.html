@@ -102,9 +102,9 @@ function menuSection(title,ids){const section=document.createElement('div');sect
 menuSection('Multiplayer',['world-online']);menuSection('Car radio',['radio-bar','sound-toggle']);menuSection('Camera & lighting',['world-camera']);menuSection('Garage build',['practice-hud']);
 const footer=document.createElement('div');footer.className='menu-footer';footer.append(document.getElementById('reset'));const back=document.createElement('a');back.href='./';back.textContent='TRACK TEST';footer.append(back);menu.append(footer);
 const menuToggle=document.getElementById('menu-toggle'),quickCamera=document.getElementById('quick-camera'),onlineIndicator=document.getElementById('online-indicator');
-function setMenu(open){menu.hidden=!open;menuToggle.setAttribute('aria-expanded',String(open));menuToggle.textContent=open?'✕ CLOSE':'☰ MENU';if(open&&typeof clear==='function')clear();}
+let releaseDrivingInputs=()=>{};function setMenu(open){menu.hidden=!open;menuToggle.setAttribute('aria-expanded',String(open));menuToggle.textContent=open?'✕ CLOSE':'☰ MENU';if(open)releaseDrivingInputs();}
 menuToggle.onclick=()=>setMenu(menu.hidden);document.getElementById('reset').addEventListener('click',()=>setMenu(false));
-document.querySelector('#controls').addEventListener('pointerdown',()=>{if(!menu.hidden)setMenu(false);},{capture:true});
+document.querySelector('#controls').addEventListener('pointerdown',()=>{if(!menu.hidden)setMenu(false);},{capture:true});document.querySelector('#view').addEventListener('pointerdown',e=>{if(!menu.hidden){setMenu(false);e.stopPropagation();}},{capture:true});
 const onlineCount=document.getElementById('world-online-count');function compactOnline(){const v=onlineCount.textContent;onlineIndicator.textContent=/RECONNECT|WEAK CONNECTION/i.test(v)?'RECONNECTING…':/^2\/2/.test(v)?v.split(' · ').slice(0,2).join(' · '):/^1\/2/.test(v)?'ONLINE · 1/2':'OFFLINE';}new MutationObserver(compactOnline).observe(onlineCount,{childList:true,characterData:true,subtree:true});compactOnline();
 const gates=[{name:'IRONLINE MOTORSPORTS PARK',x:0,z:-106,desc:'Drive directly into the dedicated Ironline raceway.',live:false,passive:true},{name:'DRIFT PARK',x:150,z:-100,desc:'Practice on the winding road using steering, throttle and a quick handbrake tap. Select the rear-wheel-drive BMW E36 for power oversteer. Competitions are not yet connected.'},{name:'SPIN CITY',x:-150,z:100,desc:'Use the open asphalt pad for donuts and figure eights with the rear-wheel-drive BMW E36. Hold throttle and steer; use short opposite steering inputs to transition. Scoring is not yet connected.'},{name:'CRANK NIGHT MEET',x:105,z:100,desc:'Park in a numbered bay and chat with nearby drivers.',live:false,passive:true},{name:'WORKSHOP & DYNO',x:0,z:0,desc:'Existing workshop and dyno are available from the main game.',live:true}];
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xb6c5ce);scene.fog=new THREE.Fog(0xb6c5ce,180,850);
@@ -262,6 +262,7 @@ function brakeGesture(dy){return clamp((dy-12)/48,0,1);}
 function pedalState(){pedal.dataset.hand=String(pedalHand);pedal.dataset.mode=pointer===null?'idle':pedalBrake>0?'brake':'gas';pedalLabel.textContent=pedalBrake>0?'BRAKE':direction<0?'REVERSE':'THROTTLE';}
 function releasePedal(){const id=pointer?.id;pointer=null;pedalBrake=0;pedalHand=false;if(id!==undefined&&pedal.hasPointerCapture(id))pedal.releasePointerCapture(id);pedalState();}
 function clear(){keys.clear();held.clear();handPulse=0;for(const id of ['steer-left','steer-right','handbrake'])document.getElementById(id).dataset.held='false';releasePedal();}
+releaseDrivingInputs=clear;
 function showDirection(){driveButton.setAttribute('aria-pressed',String(direction===1));reverseButton.setAttribute('aria-pressed',String(direction===-1));driveButton.dataset.pending=String(pendingDirection===1);reverseButton.dataset.pending=String(pendingDirection===-1);pedalState();}
 function selectDirection(next){if(!panel.hidden)return false;pendingDirection=null;direction=next;velocity=0;vx=0;vz=0;drive.speed=0;drive.gear=1;drive.shiftBlend=0;drive.shiftPenalty=0;drive.spinLeft=0;drive.started=true;steerActual=0;slipState=0;yawVelocity=0;gear=next<0?-1:1;previousGear=gear;showDirection();return true;}
 function requestDirection(next){if(!ready)return;wakeAudio();if(!panel.hidden){blocked=near;panel.hidden=true;}releasePedal();held.clear();keys.clear();handPulse=0;for(const id of ['steer-left','steer-right','handbrake'])document.getElementById(id).dataset.held='false';if(next===direction){pendingDirection=null;showDirection();return;}if(Math.max(drive.speed,Math.hypot(vx,vz))<=.65)selectDirection(next);else{pendingDirection=next;showDirection();}}
@@ -342,7 +343,7 @@ function tyreDynamics({speed,turn,gas,hand,brake,rearDriven,power,slipState,yawV
  return {slipState:next,yawVelocity:yaw,grip};
 }
 function driveStep(dt){
- handPulse=Math.max(0,handPulse-dt);if(pendingDirection!==null&&Math.max(drive.speed,Math.hypot(vx,vz))<=.65)selectDirection(pendingDirection);const brake=Math.max(Number(active('brake')),pedalBrake,pendingDirection!==null?1:0),gas=(pointer!==null||active('gas'))&&brake===0&&!engineBlown(drive)?1:0,hand=active('handbrake')||pedalHand||handPulse>0,requested=Number(active('left'))-Number(active('right'));
+ handPulse=Math.max(0,handPulse-dt);if(pendingDirection!==null&&Math.max(drive.speed,Math.hypot(vx,vz))<=.65)selectDirection(pendingDirection);const brake=Math.max(Number(active('brake')),pedalBrake,pendingDirection!==null?1:0,!menu.hidden ? .65 : 0),gas=(pointer!==null||active('gas'))&&brake===0&&!engineBlown(drive)?1:0,hand=active('handbrake')||pedalHand||handPulse>0,requested=Number(active('left'))-Number(active('right'));
  steerActual+=(requested-steerActual)*(1-Math.exp(-(requested===0?15:9)*dt));const turn=steerActual;
  const was=drive.speed;load=gas;const axle=profile.traction?.drivenAxle,rearDriven=axle==='rear',allDriven=axle==='all',power=drive.power;
  if(direction>0){
@@ -372,10 +373,10 @@ function driveStep(dt){
  const desired=gas&&slip>.2?Math.max(drive.rpm,drive.tune.idle+(drive.tune.limiter-drive.tune.idle)*Math.min(.94,.40+slip*.55)):drive.rpm;
  rpm+=(desired-rpm)*(1-Math.exp(-13*dt));
  near=gates.find(g=>Math.hypot(car.position.x-g.x,car.position.z-g.z)<8);if(!near)blocked=null;
- if(pendingDirection===null&&near&&!near.passive&&near!==blocked&&Math.hypot(vx,vz)<.4&&drive.speed<.4&&!gas&&!hand){drive.speed=0;velocity=0;vx=0;vz=0;clear();document.querySelector('#gate-name').textContent=near.name;document.querySelector('#gate-desc').textContent=near.desc;document.querySelector('#gate-link').hidden=!near.live;panel.hidden=false;}
+ if(menu.hidden&&pendingDirection===null&&near&&!near.passive&&near!==blocked&&Math.hypot(vx,vz)<.4&&drive.speed<.4&&!gas&&!hand){drive.speed=0;velocity=0;vx=0;vz=0;clear();document.querySelector('#gate-name').textContent=near.name;document.querySelector('#gate-desc').textContent=near.desc;document.querySelector('#gate-link').hidden=!near.live;panel.hidden=false;}
 }
 function frame(now){requestAnimationFrame(frame);const elapsed=Math.min(.12,Math.max(0,(now-last)/1000));last=now;
- if(ready&&panel.hidden&&menu.hidden&&!document.hidden){let remaining=elapsed;while(remaining>1e-5&&panel.hidden){const dt=Math.min(1/120,remaining);driveStep(dt);remaining-=dt;}}
+ if(ready&&panel.hidden&&!document.hidden){let remaining=elapsed;while(remaining>1e-5&&panel.hidden){const dt=Math.min(1/120,remaining);driveStep(dt);remaining-=dt;}}
  else{load=0;slip=0;frontSlip=0;rearSlip=0;}
  if(ready)status.textContent=engineBlown(drive)?'ENGINE FAILED · REPAIR IN GARAGE':near?near.name:pendingDirection!==null?'BRAKING · SELECTING '+(pendingDirection<0?'R':'D'):car.position.z<-110&&Math.abs(car.position.x)<85?'IRONLINE MOTORSPORTS PARK':Math.abs(car.position.x-meet.x)<meet.w/2&&Math.abs(car.position.z-meet.z)<meet.d/2?'CRANK NIGHT MEET · PARK & CHAT':entry.title+' · Free roam';
  const dt=elapsed;worldCamera(dt);updateWorldLighting(now);populateIronline();
