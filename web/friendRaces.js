@@ -68,7 +68,7 @@ export class FriendRaces{
    this.race.networkOpponentProfile=drivingAudioProfile(vehicleProfile(other.config.car,other.config.engineMods,other.config.gearbox));
    // Use the same server-confirmed build for both physics and offline audio setup.
    Object.assign(local.userData,{vehicleId:own.config.car,engineMods:own.config.engineMods,tuning:own.config.tuning,gearbox:own.config.gearbox});
-   const getCar=this.race.getCar;try{this.race.getCar=()=>local;this.original.enter();}finally{this.race.getCar=getCar;}
+   const getCar=this.race.getCar;try{this.race.getCar=()=>local;this.original.enter();}finally{this.race.getCar=getCar;}if(ownSource)ownSource.visible=false;
    const discarded=this.race.aiCar;this.race.track.remove(discarded);const unused=new Set();discarded.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])unused.add(m)});unused.forEach(m=>m.dispose());
    this.race.aiCar=this.race.cloneCar(remote,2.85);trimOpponentInterior(this.race.aiCar);this.race.aiWheels=this.race.findWheels(this.race.aiCar);
    const profile=this.race.profile;this.race.profile=vehicleProfile(other.config.car,other.config.engineMods,other.config.gearbox);this.race.aiDrivenWheels=this.race.drivenWheels(this.race.aiWheels);this.race.profile=profile;

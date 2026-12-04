@@ -12,11 +12,11 @@ export class CareerUI{
  constructor({doc=document,request=garageRequest,onPractice=()=>{},selectCar=async()=>{},onEvent=async()=>{},onClose=()=>{}}){
   Object.assign(this,{doc,request,onPractice,selectCar,onEvent,onClose,career:null,busy:false,epoch:0,tab:'events'});this.$=id=>doc.getElementById(id);
   this.$('career-close').onclick=()=>this.close();this.$('career-refresh').onclick=()=>this.refresh();this.$('career-use-starter').onclick=()=>this.useStarter();this.$('career-quick-race').onclick=()=>this.practice(null);
-  for(const b of doc.querySelectorAll('[data-career-tab]'))b.onclick=()=>{this.tab=b.dataset.careerTab;this.render();};
+  for(const b of doc.querySelectorAll('[data-career-tab]'))b.onclick=()=>{this.tab=b.dataset.careerTab;this.render();this.$('career-panel').scrollTop=0;};
   this.$('career-car').onchange=e=>{this.car=e.target.value;this.render();};
  }
  close(){this.epoch++;this.$('career-panel').hidden=true;this.onClose();}
- async open(){this.$('career-panel').hidden=false;await this.refresh();}
+ async open(){this.tab='events';this.$('career-panel').hidden=false;this.$('career-panel').scrollTop=0;await this.refresh();}
  notice(text){this.$('career-status').textContent=text;}
  async refresh(){if(this.busy)return;const epoch=++this.epoch;this.notice('Loading your career…');try{const {career}=await this.request('/api/garage/career');if(epoch!==this.epoch)return;this.career=career;this.render();this.notice(career.active?'Event in progress. Resume it or return to the workshop.':'Career saved online.');this.offerStory();}catch(e){if(epoch===this.epoch)this.notice(e.message);}}
  button(text,fn,disabled=false){const b=this.doc.createElement('button');b.type='button';b.textContent=text;b.disabled=disabled||this.busy;b.onclick=fn;return b;}
