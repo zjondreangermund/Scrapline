@@ -20,7 +20,7 @@ export function proximity(local,remote){
 }
 export function createWorldOnline({scene,getPose,getConfig,onSpawn,shareRadioTrack,status,controls,engineOwner,onAudioWake}){
  const loader=new GLTFLoader(),peers=new Map(),clock=()=>performance.now();
- let room=null,joining=false,lastSend=0,other=null,audioCtx=null,mic=null,radioTrack=null,voiceWanted=false,radioWanted=false,listen=true,joinedOnce=false,micPending=false,peerEngine=null,remoteEngineId=null,lastAudioUi=0,relayOutput=null,captureVoice=null,captureRadio=null,relayRange={voice:0,radio:0},lastVoiceAt=-Infinity,lastRadioAt=-Infinity,wantsOnline=false,dropped=false,rejoinTimer=null,attempt=0,connectionGeneration=0,lastPoseAt=-Infinity,lastSnapshotAt=-Infinity;
+ let room=null,joining=false,other=null,audioCtx=null,mic=null,radioTrack=null,voiceWanted=false,radioWanted=false,listen=true,joinedOnce=false,micPending=false,peerEngine=null,remoteEngineId=null,lastAudioUi=0,relayOutput=null,captureVoice=null,captureRadio=null,relayRange={voice:0,radio:0},lastVoiceAt=-Infinity,lastRadioAt=-Infinity,wantsOnline=false,dropped=false,rejoinTimer=null,attempt=0,connectionGeneration=0,lastPoseAt=-Infinity,lastSnapshotAt=-Infinity;
  const $=id=>document.getElementById(id),join=$('world-join'),voice=$('world-voice'),radio=$('world-share-radio'),hear=$('world-hear'),retry=$('world-audio-retry');
  function tell(s){status.textContent=s;}
  function buttons(){join.textContent=wantsOnline&&(dropped||joining||!room)?'CANCEL RECONNECT':room?'LEAVE ONLINE':'JOIN ONLINE';join.disabled=false;voice.disabled=!room||dropped||micPending;radio.disabled=hear.disabled=!room||dropped;retry.disabled=!room||dropped||!other;voice.textContent=voiceWanted?'MIC ON':'MIC OFF';radio.textContent=radioWanted?'RADIO SHARE ON':'RADIO SHARE OFF';hear.textContent=listen?'HEAR ON':'HEAR OFF';}
@@ -38,7 +38,7 @@ export function createWorldOnline({scene,getPose,getConfig,onSpawn,shareRadioTra
   const pivot=new THREE.Group();pivot.rotation.y=Math.PI;pivot.add(model);root.add(pivot);q.model=model;root.traverse(o=>{if(o.name.startsWith('WheelSpin_'))q.wheels.push(o);});groundVehicle(root,.07);prepareFrontSteering(root,q.wheels);
   }catch(e){console.warn('Peer car unavailable',e);}},undefined,()=>tell('Other car asset unavailable.'));
  }
- function roster(list){if(!room||dropped||!Array.isArray(list))return;lastSnapshotAt=clock();const own=list.find(p=>p.id===room.sessionId);if(own&&!joinedOnce){joinedOnce=true;onSpawn(own.pose);}
+ function roster(list){if(!room||dropped||!Array.isArray(list))return;lastSnapshotAt=clock();const own=list.find(p=>p.id===room.sessionId);if(own&&!joinedOnce){joinedOnce=true;onSpawn(own.pose);sendPose(true);}
   const ids=new Set();for(const p of list){if(p.id===room.sessionId)continue;ids.add(p.id);let q=peers.get(p.id);if(!q){createPeer(p);q=peers.get(p.id);}q.pose=p.pose;q.connected=p.connected!==false;q.fresh=p.fresh!==false;if(q.connected&&q.fresh)q.at=clock();}
   for(const [id,p] of peers)if(!ids.has(id)){disposePeer(p);peers.delete(id);}
   const next=ids.values().next().value||null;if(next!==other){peerEngine?.clearEngine();peerEngine=null;remoteEngineId=null;other=next;if(next){tell('Nearby audio connected via game server.');}else{relayOutput?.levels(0,0,0);relayRange={voice:0,radio:0};}buttons();}
@@ -49,7 +49,7 @@ export function createWorldOnline({scene,getPose,getConfig,onSpawn,shareRadioTra
   if(!room||dropped||!wantsOnline)return false;
   try{room.send(type,data);return true;}catch(e){return false;}
  }
- function sendPose(force=false){const now=clock();if(!force&&now-lastPoseAt<100)return;const pose=getPose(),hidden=document.hidden;if(send('pose',{...pose,speed:hidden?0:pose.speed,throttle:hidden?0:pose.throttle,micOn:!hidden&&voiceWanted,radioOn:!hidden&&radioWanted}))lastPoseAt=now;}
+ function sendPose(force=false){if(!joinedOnce)return;const now=clock();if(!force&&now-lastPoseAt<100)return;const pose=getPose(),hidden=document.hidden;if(send('pose',{...pose,speed:hidden?0:pose.speed,throttle:hidden?0:pose.throttle,micOn:!hidden&&voiceWanted,radioOn:!hidden&&radioWanted}))lastPoseAt=now;}
  function bind(r,preserve){
   room=r;dropped=false;joining=false;attempt=0;joinedOnce=preserve;lastPoseAt=-Infinity;lastSnapshotAt=clock();
   r.reconnection.minUptime=0;r.reconnection.maxDelay=2000;r.reconnection.maxRetries=30;r.reconnection.maxEnqueuedMessages=0;
@@ -81,10 +81,10 @@ export function createWorldOnline({scene,getPose,getConfig,onSpawn,shareRadioTra
  function sendRelay(kind,data){if(room&&!dropped&&other&&!document.hidden&&relayRange[kind]>0){const transport=room.connection?.transport,ws=transport?.ws||transport?.socket; if(Number(ws?.bufferedAmount||0)>8192)return;send('audioFrame',{kind,data});}}
  hear.onclick=()=>{unlock();listen=!listen;buttons();};retry.onclick=()=>{unlock();onAudioWake?.();if(room&&other){peerEngine?.clearEngine();peerEngine=null;remoteEngineId=null;relayOutput?.dispose();relayOutput=createRelayOutput(audioCtx);tell('Audio output restarted · check microphone permissions.');}};
  function frame(now,dt){
-  if(!room||dropped)return;const local=getPose();sendPose();
-  for(const p of peers.values()){const elapsed=clamp((now-p.at)/1000,0,.12),t=p.pose,alpha=1-Math.exp(-dt*13);p.root.position.x+=(t.x-Math.sin(t.heading)*t.speed*t.direction*elapsed-p.root.position.x)*alpha;p.root.position.z+=(t.z-Math.cos(t.heading)*t.speed*t.direction*elapsed-p.root.position.z)*alpha;const angle=Math.atan2(Math.sin(t.heading-p.root.rotation.y),Math.cos(t.heading-p.root.rotation.y));p.root.rotation.y+=angle*alpha;setFrontSteering(p.root,t.steer*.48);for(const w of p.wheels)spinWheel(w,t.speed*t.direction*dt);}
+  if(!room||dropped)return;const local=getPose();sendPose();if(now-lastSnapshotAt>2500){silence();controls.textContent='WEAK CONNECTION · recovering automatically';}
+  for(const p of peers.values()){const elapsed=p.connected&&p.fresh?clamp((now-p.at)/1000,0,.12):0,t=p.pose,alpha=1-Math.exp(-dt*13);p.root.position.x+=(t.x-Math.sin(t.heading)*t.speed*t.direction*elapsed-p.root.position.x)*alpha;p.root.position.z+=(t.z-Math.cos(t.heading)*t.speed*t.direction*elapsed-p.root.position.z)*alpha;const angle=Math.atan2(Math.sin(t.heading-p.root.rotation.y),Math.cos(t.heading-p.root.rotation.y));p.root.rotation.y+=angle*alpha;setFrontSteering(p.root,t.steer*.48);for(const w of p.wheels)spinWheel(w,t.speed*t.direction*dt);}
   const peer=peers.get(other),fresh=peer&&peer.connected&&peer.fresh&&now-peer.at<700&&!document.hidden,range=fresh?proximity(local,peer.pose):{distance:Infinity,voice:0,radio:0};
-  const connected=!!room&&!!peer&&fresh;relayRange=range;
+  const connected=!!room&&!!peer&&fresh&&now-lastSnapshotAt<2500;relayRange=range;
   if(mic)mic.enabled=!!(voiceWanted&&connected&&range.voice>0);if(radioTrack)radioTrack.enabled=!!(radioWanted&&connected&&range.radio>0);
   const side=fresh?(peer.pose.x-local.x)*Math.cos(local.heading)-(peer.pose.z-local.z)*Math.sin(local.heading):0;relayOutput?.levels(listen&&connected?range.voice:0,listen&&connected?range.radio*.65:0,clamp(side/12,-.8,.8));
   if(audioCtx&&fresh){
