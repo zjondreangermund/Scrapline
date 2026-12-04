@@ -22,3 +22,9 @@ for(const path of ['/track-test/','/track-test/'+'b'.repeat(32)+'/','/track-test
  assert.equal(previewAccess({url:path,headers:{}},res,h,ownerHash),null);assert.equal(code,404);
 }
 console.log('OWNER_TRACK_LINK_OK original and Career capabilities open previews; unknown keys and traversal remain denied');
+
+for(const key of [k,ownerKey]) assert.equal(previewAccess({url:'/track-test/'+key+'/world.html',headers:{}},res,h,ownerHash),'web/track-test/world.html');
+for(const url of ['/track-test/world.html','/track-test/'+'b'.repeat(32)+'/world.html','/track-test/'+k+'/../world.html']) {assert.equal(check(url),null);assert.equal(code,404);}
+assert.match(readFileSync('web/track-test/index.html','utf8'),/href="\.\/world\.html"/);
+assert.doesNotMatch(readFileSync('web/index.html','utf8'),/world\.html|world-preview/);
+console.log('PRIVATE_WORLD_ACCESS_OK');
