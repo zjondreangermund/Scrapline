@@ -13,7 +13,8 @@ export function worldPose(m){
 export function signalPart(m){return !!m&&typeof m.to==='string'&&m.to.length<=64&&typeof m.id==='string'&&/^[a-z0-9-]{1,40}$/.test(m.id)&&Number.isInteger(m.i)&&Number.isInteger(m.n)&&m.n>=1&&m.n<=32&&m.i>=0&&m.i<m.n&&typeof m.data==='string'&&m.data.length<=700;}
 export class PrivateWorldRoom extends Room{
  maxClients=2;patchRate=null;maxMessagesPerSecond=60;
- onCreate(){
+ onCreate(options){
+  if(!validPreviewKey(options?.key,WORLD_HASH))throw new ServerError(403,'Private world invite required.');
   if(activeRoom)throw new ServerError(409,'Private world already has a room; retry when a seat is free.');
   activeRoom=this;this.people=new Map();
   this.onMessage('pose',(c,m)=>{const p=this.people.get(c.sessionId),pose=worldPose(m),now=Date.now();if(!p||!pose||now-p.last<35)return;p.pose=pose;p.last=now;});
@@ -22,7 +23,7 @@ export class PrivateWorldRoom extends Room{
  }
  onAuth(c,m){if(!validPreviewKey(m?.key,WORLD_HASH))throw new ServerError(403,'Private world invite required.');const config=selection(m.config||{});return {config};}
  onJoin(c,m,auth){
-  const slot=this.people.size?1:0,config=auth.config;
+  const slot=[...this.people.values()].some(p=>p.slot===0)?1:0,config=auth.config;
   const {name,car,paint,wheelDark,rimStyle,bonnetStyle,interiorStyle,modular,fourLights}=config;
   const p={id:c.sessionId,slot,config:{name,car,paint,wheelDark,rimStyle,bonnetStyle,interiorStyle,modular,fourLights},pose:{x:slot?4:0,z:72,heading:0,speed:0,steer:0,direction:1},last:Date.now(),signalAt:0,signalCount:0};
   this.people.set(c.sessionId,p);this.publish();
