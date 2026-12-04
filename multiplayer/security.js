@@ -7,7 +7,7 @@ export function requestGuard(){const buckets=new Map();return (req,res)=>{
  if(req.method==='OPTIONS')return true;
  const size=Number(req.headers['content-length']);if(!Number.isFinite(size)||size>2048)return reject(413,'Request too large.');
  // Exact-code racer rooms, the online lobby and read-only spectator matchmaking.
- if(!/^\/matchmake\/(create\/(?:friend|ranked|career)|joinOrCreate\/(online|spectator)|joinById\/\d{6}|reconnect\/\d{6})(\?|$)/.test(req.url))return reject(404,'Use a six-digit friend code.');
+ if(!/^\/matchmake\/(create\/(?:friend|ranked|career)|joinOrCreate\/(online|spectator|privateWorld)|joinById\/\d{6}|reconnect\/\d{6})(\?|$)/.test(req.url))return reject(404,'Use a six-digit friend code.');
  const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress).split(',').at(-1).trim(),now=Date.now(),kind=req.url.includes('/create/')?'create':'join',key=ip+kind;
  if(buckets.size>4096)for(const [k,v] of buckets)if(now-v.at>60000)buckets.delete(k);
  if(buckets.size>8192)return reject(429,'Try again shortly.');
