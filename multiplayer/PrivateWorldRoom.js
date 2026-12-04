@@ -30,7 +30,7 @@ export class PrivateWorldRoom extends Room{
   const p={id:c.sessionId,slot,config:{name,car,paint,wheelDark,rimStyle,bonnetStyle,interiorStyle,modular,fourLights,engineMods:{swap:engineMods?.swap}},pose:{x:slot?4:0,z:72,heading:0,speed:0,steer:0,direction:1},last:Date.now(),signalAt:0,signalCount:0};
   this.people.set(c.sessionId,p);this.publish();
  }
- publish(){this.broadcast('worldPlayers',[...this.people.values()].filter(p=>Date.now()-p.last<5000).map(({id,slot,config,pose})=>({id,slot,config,pose})));}
+ publish(){this.broadcast('worldPlayers',[...this.people.values()].filter(p=>Date.now()-p.last<5000).map(({id,slot,config,pose})=>({id,slot,config,pose,audioEpoch:this.audioEpoch})));}
  onLeave(c){this.people.delete(c.sessionId);this.publish();}
  onDispose(){if(activeRoom===this)activeRoom=null;}
 }
