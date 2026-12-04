@@ -141,7 +141,7 @@ for(const x of [58,144])for(const z of [58,96])glow(x,z,36,0xc6e9ff);
 const discoColors=[0xc647ff,0x36d3ff,0xff347d,0x50ffc8],disco=[];
 for(let i=0;i<4;i++){const x=90+i*7.3,m=new THREE.MeshBasicMaterial({color:discoColors[i]});box(x,4.5,51,.8,.55,.55,m);const pool=glow(x,71,24,discoColors[i]);disco.push({pool,x});}
 const stageLight=new THREE.SpotLight(0xc647ff,0,40,.75,.65,1.4);stageLight.position.set(101,6,52);stageLight.target.position.set(101,0,77);scene.add(stageLight,stageLight.target);
-const headlight=new THREE.SpotLight(0xe7f0ff,0,65,.35,.8,1.4);scene.add(headlight,headlight.target);
+const headlight=new THREE.SpotLight(0xe7f0ff,0,65,.35,.8,1.4);scene.add(headlight,headlight.target);const streetFill=new THREE.PointLight(0xffe2bd,0,37,2);scene.add(streetFill);
 const dayColor=new THREE.Color(0xb6c5ce),nightColor=new THREE.Color(0x101a36),duskColor=new THREE.Color(),lightingButton=document.querySelector('#world-lighting');let lightingMode='auto',lastLight=-Infinity;
 try{const v=localStorage.getItem('crank-world-lighting');if(['auto','day','night'].includes(v))lightingMode=v;}catch{}
 lightingButton.textContent='LIGHTING: '+lightingMode.toUpperCase();
@@ -153,7 +153,7 @@ function updateWorldLighting(now){
  const nearMeet=Math.hypot(car.position.x-meet.x,car.position.z-meet.z)<95;
  for(let i=0;i<disco.length;i++){const d=disco[i];d.pool.color.setHSL((i*.25+now*.000025)%1,.8,.58);d.pool.opacity=night*(.45+.17*Math.sin(now*.001+i));}
  stageLight.intensity=nearMeet?night*85:0;stageLight.color.setHSL((now*.000025)%1,.8,.58);stageLight.target.position.set(101+Math.sin(now*.00045)*13,0,77);
- headlight.intensity=night*100;headlight.position.set(car.position.x-Math.sin(heading)*1.6,.65,car.position.z-Math.cos(heading)*1.6);headlight.target.position.set(car.position.x-Math.sin(heading)*22,.05,car.position.z-Math.cos(heading)*22);
+ streetFill.position.set(car.position.x+4,8,car.position.z-5);streetFill.intensity=night*(nearMeet?125:95);headlight.intensity=night*100;headlight.position.set(car.position.x-Math.sin(heading)*1.6,.65,car.position.z-Math.cos(heading)*1.6);headlight.target.position.set(car.position.x-Math.sin(heading)*22,.05,car.position.z-Math.cos(heading)*22);
 }
 iron.removeFromParent();batchStaticScenery(scene);scene.add(iron);
 let venuePopulationStarted=false;
@@ -244,7 +244,7 @@ function resolveWorldContact(x,z,vx,vz,dt,obstacles){
  return {x,z,vx:hitX?0:vx,vz:hitZ?0:vz,hit:hitX||hitZ||oldX<minX||oldX>maxX||oldZ<minZ||oldZ>maxZ};
 }
 let online=null;
-function drawMap(){ctx.clearRect(0,0,180,180);const px=x=>63+x*.31,pz=z=>car.position.z<-125?90+(z-car.position.z)*.10:90+z*.55;ctx.strokeStyle='#777';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(px(0),pz(-1400));ctx.lineTo(px(0),pz(-100));ctx.stroke();for(const x of [-150,0,150]){ctx.beginPath();ctx.moveTo(px(x),pz(-112));ctx.lineTo(px(x),pz(112));ctx.stroke();}for(const z of [-100,0,100]){ctx.beginPath();ctx.moveTo(px(-163),pz(z));ctx.lineTo(px(163),pz(z));ctx.stroke();}ctx.strokeStyle='#bc8b54';ctx.lineWidth=5;ctx.beginPath();roadPoints.forEach((p,i)=>i?ctx.lineTo(px(p.x),pz(p.z)):ctx.moveTo(px(p.x),pz(p.z)));ctx.stroke();for(const [i,g] of gates.entries()){ctx.fillStyle=g.live?'#e7a44e':'#888';ctx.beginPath();ctx.arc(px(g.x),pz(g.z),6,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 9px system-ui';ctx.textAlign='center';ctx.fillText(['DRAG','DRIFT','SPIN','MEET','SHOP'][i],px(g.x),pz(g.z)-10);}for(const p of online?.peers.values()||[]){ctx.fillStyle='#efb562';ctx.beginPath();ctx.arc(px(p.root.position.x),pz(p.root.position.z),4,0,7);ctx.fill();}ctx.fillStyle='#66e5b1';ctx.beginPath();ctx.arc(px(car.position.x),pz(car.position.z),4,0,7);ctx.fill();}
+function drawMap(){ctx.clearRect(0,0,180,180);const px=x=>63+x*.31,pz=z=>car.position.z<-125?90+(z-car.position.z)*.10:90+z*.55;ctx.strokeStyle='#777';ctx.lineWidth=7;ctx.beginPath();for(const x of [-3.3,3.3]){ctx.beginPath();ctx.moveTo(px(x),pz(-1370));ctx.lineTo(px(x),pz(-110));ctx.stroke();}ctx.fillStyle='#475868';ctx.fillRect(px(60),pz(56),82*.31,pz(98)-pz(56));for(const x of [-150,0,150]){ctx.beginPath();ctx.moveTo(px(x),pz(-112));ctx.lineTo(px(x),pz(112));ctx.stroke();}for(const z of [-100,0,100]){ctx.beginPath();ctx.moveTo(px(-163),pz(z));ctx.lineTo(px(163),pz(z));ctx.stroke();}ctx.strokeStyle='#bc8b54';ctx.lineWidth=5;ctx.beginPath();roadPoints.forEach((p,i)=>i?ctx.lineTo(px(p.x),pz(p.z)):ctx.moveTo(px(p.x),pz(p.z)));ctx.stroke();for(const [i,g] of gates.entries()){ctx.fillStyle=g.live?'#e7a44e':'#888';ctx.beginPath();ctx.arc(px(g.x),pz(g.z),6,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 9px system-ui';ctx.textAlign='center';ctx.fillText(['DRAG','DRIFT','SPIN','MEET','SHOP'][i],px(g.x),pz(g.z)-10);}for(const p of online?.peers.values()||[]){ctx.fillStyle='#efb562';ctx.beginPath();ctx.arc(px(p.root.position.x),pz(p.root.position.z),4,0,7);ctx.fill();}ctx.fillStyle='#66e5b1';ctx.beginPath();ctx.arc(px(car.position.x),pz(car.position.z),4,0,7);ctx.fill();}
 // Share the race's initial camera preferences without overwriting the garage.
 const WORLD_VIEW_KEY='crank-world-view-v1';let initialRace=null;try{initialRace=JSON.parse(storage.getItem(RACE_VIEW_KEY)||'null');}catch{}
 let view=raceView(readPreference(WORLD_VIEW_KEY,initialRace)),orbitTime=0,cameraSnap=true,cameraAnchor=null;
