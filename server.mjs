@@ -1,5 +1,5 @@
 import {careerRoomClass} from './multiplayer/CareerRoom.js';
-import {careerPreviewAllowed,careerPreviewPage} from './multiplayer/careerPreviewAccess.js';
+import {CAREER_PREVIEW_HASH,careerPreviewAllowed,careerPreviewPage} from './multiplayer/careerPreviewAccess.js';
 import {previewAccess} from './multiplayer/trackPreviewAccess.js';
 import {RankingService} from './multiplayer/rankings.js';
 import {rankingRoomClasses} from './multiplayer/RankedRooms.js';
@@ -29,7 +29,7 @@ async function serve(req,res,garageRoute,rankings,careerPreviewHash) {
   if(req.url==="/health"){res.writeHead(200,{"Content-Type":"application/json"});res.end(JSON.stringify({ok:true,multiplayer:true}));return;}
   let pathname;try{pathname=decodeURIComponent(new URL(req.url,"http://localhost").pathname);}catch{res.writeHead(400);res.end();return;}
   let relative = pathname === "/" ? "web/index.html" : pathname.startsWith("/game/assets/") ? pathname.slice(1) : "web" + pathname;
-  if(pathname==='/track-test'||pathname.startsWith('/track-test/')){relative=previewAccess(req,res);if(!relative)return;}
+  if(pathname==='/track-test'||pathname.startsWith('/track-test/')){relative=previewAccess(req,res,undefined,careerPreviewHash??CAREER_PREVIEW_HASH);if(!relative)return;}
   if(pathname==="/vendor/colyseus.js")relative="node_modules/@colyseus/sdk/dist/colyseus.js";
   let file = resolve(root, relative);
   if (file !== root && !file.startsWith(root + sep)) { res.writeHead(403); res.end("Forbidden"); return; }

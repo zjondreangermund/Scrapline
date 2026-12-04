@@ -3,11 +3,12 @@ const expected='2acfda184269bc5d77e74caab1ece36412ecf0d9fc9fbd684171ad4018c8da81
 export function validPreviewKey(key,hash=expected){if(typeof key!=='string'||!/^[-_A-Za-z0-9]{32}$/.test(key))return false;return timingSafeEqual(createHash('sha256').update(key).digest(),Buffer.from(hash,'hex'));}
 // The capability is carried in the URL path, not a cookie. Works in in-app browsers
 // that discard cookies on the initial cross-site navigation.
-export function previewAccess(req,res,hash=expected){const url=new URL(req.url,'http://localhost'),key=url.searchParams.get('key'),headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow'};
+export function previewAccess(req,res,hash=expected,alternateHash){const url=new URL(req.url,'http://localhost'),key=url.searchParams.get('key'),headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow'};
+ const allowed=key=>validPreviewKey(key,hash)||!!alternateHash&&validPreviewKey(key,alternateHash);
  const deny=()=>{res.writeHead(404,headers);res.end('Not found');return null;};
- if(/^\/track-test\/?$/.test(url.pathname)&&validPreviewKey(key,hash)){res.writeHead(303,{...headers,Location:'/track-test/'+key+'/'});res.end();return null;}
+ if(/^\/track-test\/?$/.test(url.pathname)&&allowed(key)){res.writeHead(303,{...headers,Location:'/track-test/'+key+'/'});res.end();return null;}
  const match=url.pathname.match(/^\/track-test\/([-_A-Za-z0-9]{32})\/(index\.html|preview\.js|scene\.js)?$/);
- if(!match||!validPreviewKey(match[1],hash))return deny();
+ if(!match||!allowed(match[1]))return deny();
  for(const [k,v] of Object.entries(headers))res.setHeader(k,v);
  return 'web/track-test/'+(match[2]||'index.html');
 }
