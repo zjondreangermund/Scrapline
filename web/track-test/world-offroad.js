@@ -11,8 +11,9 @@ export function terrainHeight(x,z){
  const ridge=(cx,rise,left,right,wave)=>{const c=cx+Math.sin(z*.035)*wave,d=x-c;return rise*bump(x,c,d>0?right:left);};
  const dunes=(ridge(-320,15,48,65,8)+ridge(-453,26,65,76,11)+ridge(-580,33,48,66,9))*bump(z,52,92);
  const crawl=bump(z,-72,54)*(ridge(-282,4,17,22,4)+ridge(-335,8,20,27,4)+ridge(-392,5,16,23,5)+ridge(-448,11,23,32,4)+ridge(-515,7,16,24,5)+ridge(-575,9,22,30,3));
+ const twists=bump(z,-72,45)*(bump(x,-310,16)*bump(z,-65,8)*1.1+bump(x,-326,16)*bump(z,-79,8)*1.3+bump(x,-364,14)*bump(z,-65,8)*1.5+bump(x,-381,14)*bump(z,-79,8)*1.4+bump(x,-484,14)*bump(z,-65,8)*1.7+bump(x,-501,14)*bump(z,-79,8)*1.6);
  const ripples=.23*(1+Math.sin(x*.21+Math.sin(z*.14)*.8))*.5*(.65+.35*Math.cos(z*.09));
- return edge*(dunes+crawl+ripples);
+ return edge*(dunes+crawl+twists+ripples);
 }
 export function terrainSlope(x,z){const d=.65;return {x:(terrainHeight(x+d,z)-terrainHeight(x-d,z))/(2*d),z:(terrainHeight(x,z+d)-terrainHeight(x,z-d))/(2*d)};}
 export function terrainPose(x,z,heading,length=4.2,width=1.7){
@@ -52,6 +53,7 @@ export function buildDunes(scene){
  for(const f of OFFROAD_FLAGS)for(const side of [-1,1]){
  const x=f.x,z=f.z+side*7,y=terrainHeight(x,z),pole=new T.Mesh(poleGeo,poleMat);pole.position.set(x,y+1.7,z);root.add(pole);
  const flag=new T.Mesh(flagGeo,flagMat);flag.position.set(x+.6,y+2.95,z);root.add(flag);
+ if(side===1){const canvas=document.createElement('canvas');canvas.width=384;canvas.height=96;const ctx=canvas.getContext('2d');ctx.fillStyle='#242d33';ctx.fillRect(0,0,384,96);ctx.strokeStyle='#f2bc65';ctx.lineWidth=7;ctx.strokeRect(4,4,376,88);ctx.fillStyle='#fff';ctx.font='bold 28px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(f.label,192,48,352);const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;const sign=new T.Mesh(new T.PlaneGeometry(4.2,1.05),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));sign.position.set(x,y+2,z);sign.rotation.y=Math.PI/2;root.add(sign);}
  }
  // Rounded exposed sandstone formations beside (not across) the crawl route.
  const rockGeo=new T.IcosahedronGeometry(1,1),rockMat=new T.MeshStandardMaterial({color:0x9a7550,roughness:1,flatShading:true}),rocks=new T.InstancedMesh(rockGeo,rockMat,42),o=new T.Object3D();let seed=31;
