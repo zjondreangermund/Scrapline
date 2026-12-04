@@ -1,3 +1,4 @@
+import {addVariedBuildings} from './venueArchitecture.js';
 import * as T from 'three';
 import {batchStaticScenery} from './staticBatching.js';
 const mat=(color,roughness=.9,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
@@ -15,13 +16,7 @@ export function roadLayout(id,asphalt){const split=dividedVenue(id),g=new T.Grou
  for(const [a,b] of laneRanges)for(let x=a+.12,i=0;x+.45<=b-.08;x+=.5,i++)plane(g,.45,.45,x,4,.074,i%2?gold:paint);
  batchStaticScenery(g);return g;}
 export function architecture(g,id){if(!['ironline','coastal-circuit','red-ridge'].includes(id))return;const coast=id==='coastal-circuit',iron=id==='ironline',wall=mat(coast?'#e2d9c7':'#e0dfd3'),stone=mat('#a79e8a'),roof=mat(coast?'#805b48':'#34454c',.65,.2),steel=mat('#5f6c70',.65,.45),glass=mat('#385b71',.24,.12),dark=mat('#303a3b'),accent=mat(iron?'#a13730':'#246477'),paving=mat('#aaa99e');
- // Four original building silhouettes: gabled clubhouse, hipped pavilion, sawtooth workshop and curved canopy.
- for(let i=0;i<6;i++){const x=-43-(i%3)*3,z=-34-i*45,w=8+(i%3)*2,d=10+(i%2)*3,h=3.2+(i%3)*.6;
-  box(g,[w,h,d],[x,h/2,z],i%2?stone:wall,'ClubhouseWall');const shape=new T.Shape();shape.moveTo(-w/2-.5,0);shape.lineTo(-w/2-.5,.18);shape.lineTo(i%3===1?1:0,1.7+i%2*.55);shape.lineTo(w/2+.5,.18);shape.lineTo(w/2+.5,0);shape.closePath();const mesh=new T.Mesh(new T.ExtrudeGeometry(shape,{depth:d+1,bevelEnabled:false}),roof);mesh.position.set(x,h,z-d/2-.5);mesh.name='PitchedRoof';g.add(mesh);
-  if(i%3===1){box(g,[.7,2.1,.85],[x-w*.25,h+.7,z+1],stone,'Chimney');}
-  for(const s of [-1,1])for(let k=0;k<3;k++){const wz=z+(k-1)*d*.27;box(g,[.12,1.44,1.72],[x+s*(w/2+.035),1.93,wz],wall,'WindowFrame');box(g,[.14,1.23,1.49],[x+s*(w/2+.09),1.93,wz],glass,'WindowGlass');box(g,[.17,.045,1.53],[x+s*(w/2+.12),1.93,wz],steel,'Mullion');}
-  box(g,[2.4,.14,d*.76],[x+w/2+1,2.8,z],roof,'Veranda');for(const dz of [-d*.32,d*.32])box(g,[.17,2.8,.17],[x+w/2+2,1.4,z+dz],steel,'VerandaColumn');box(g,[3,.15,d*.9],[x+w/2+1.4,.075,z],paving,'Terrace');
- }
+ const buildings=addVariedBuildings(g,id);g.userData.buildingStyles=buildings.userData.styles;
  // A genuine curved extruded canopy over paddock entry, with a truss and narrow steel columns.
  const curve=new T.Shape();curve.moveTo(-6,0);curve.quadraticCurveTo(0,3,6,0);curve.lineTo(6,-.15);curve.quadraticCurveTo(0,2.85,-6,-.15);curve.closePath();const canopy=new T.Mesh(new T.ExtrudeGeometry(curve,{depth:18,bevelEnabled:false,curveSegments:16}),roof);canopy.position.set(-30,3.6,5);canopy.name='CurvedPaddockCanopy';g.add(canopy);
  for(const x of [-36,-24])for(const z of [6,22])beam(g,[x,0,z],[x,3.6,z],.10,steel);

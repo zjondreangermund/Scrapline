@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';import {join} from 'node:path';import {createHash} from 'node:crypto';import {setTimeout as delay} from 'node:timers/promises';
+import {GarageStore} from '../multiplayer/garageSaves.js';
+import {Client} from '@colyseus/sdk';import {startServer} from '../server.mjs';import {vehicleProfile} from '../web/vehicles.js';import {tuneVehicle} from '../web/racePhysics.js';
+const directory=await mkdtemp(join(tmpdir(),'crank-live-career-')),key='localtestonly1234567890123456789',hash=createHash('sha256').update(key).digest('hex');assert.equal(key.length,32);
+let server=await startServer({listenPort:0,hostname:'127.0.0.1',signals:false,garageDirectory:directory,careerPreviewHash:hash}),base='http://127.0.0.1:'+server.port,room,timer,cookie;
+const wait=async(fn,label,ms=12000)=>{const end=Date.now()+ms;while(Date.now()<end){if(fn())return;await delay(25);}throw Error('Timed out: '+label+' '+JSON.stringify(room?.snap));};
+const request=async(path,method='GET',body,auth=cookie)=>{const res=await fetch(base+path,{method,headers:{Cookie:auth||'',...(body?{'Content-Type':'application/json','X-CRANK-Garage':'1'}:{})},body:body?JSON.stringify(body):undefined});return {status:res.status,data:await res.json()};};
+try{
+ const session=await fetch(base+'/api/garage/session',{method:'POST',headers:{'Content-Type':'application/json','X-CRANK-Garage':'1'},body:'{}'}),garageCookie=session.headers.getSetCookie()[0].split(';')[0];cookie=garageCookie;
+ assert.equal((await request('/api/garage/career')).status,403);assert.equal((await fetch(base+'/career-test/wrong/')).status,404);
+ const page=await fetch(base+'/career-test/'+key+'/');assert.equal(page.status,200);assert.match(await page.text(),/name="crank-career-preview"/);assert.equal(page.headers.get('cache-control'),'no-store');cookie+='; '+page.headers.getSetCookie()[0].split(';')[0];
+ let c=(await request('/api/garage/career')).data.career;
+ c=(await request('/api/garage/career/starter','POST',{revision:c.revision,car:'golf-mk1',credits:999999})).data.career;
+ c=(await request('/api/garage/career/gearbox','POST',{revision:c.revision,car:'golf-mk1',gearbox:'automatic-conversion'})).data.career;
+ assert.equal(c.credits,4500);const bought=c;
+ assert.equal((await request('/api/garage/career/start','POST',{revision:c.revision,event:'elite-cup',car:c.starter})).status,400);
+ c=(await request('/api/garage/career/start','POST',{revision:c.revision,event:'rookie-shakedown',car:c.starter})).data.career;const run=c.active;
+ const anonymous=new Client(base);anonymous.http.options.headers={Cookie:garageCookie};await assert.rejects(anonymous.create('career',{run:run.id}),/private/);
+ const client=new Client(base);client.http.options.headers={Cookie:cookie};room=await client.create('career',{run:run.id,car:'porsche-gt3-rs',engineMods:{swap:'toyota-2jz'},power:9999,won:true});
+ const bind=()=>{room.onMessage('event',()=>{});room.onMessage('snapshot',s=>room.snap=s);room.send('sync');};bind();await wait(()=>room.snap?.players.length===2,'owned cars loaded');
+ assert.equal(room.snap.mode,'career');assert.equal(room.snap.prize,null);assert.equal(room.snap.players.find(p=>p.id===room.sessionId).config.car,'golf-mk1');assert.equal(room.snap.players.find(p=>p.id!==room.sessionId).config.name,'Rook');
+ const duplicate=new Client(base);duplicate.http.options.headers={Cookie:cookie};await assert.rejects(duplicate.create('career',{run:run.id}),/already/);
+ c=(await request('/api/garage/career')).data.career;assert.ok(c.active.room);assert.equal((await request('/api/garage/career/settle','POST',{revision:c.revision,id:run.id,won:true,controls:[]})).status,405);assert.equal((await request('/api/garage/career/cancel','POST',{revision:c.revision,id:run.id})).status,400);
+ assert.equal((await request('/api/garage/career/part','POST',{revision:c.revision,car:c.starter,part:'ecu',variant:'race'})).status,400);
+ let seq=0;const profile=vehicleProfile('golf-mk1',{},'automatic-conversion'),tune=tuneVehicle(profile.drivetrain),stage=((profile.launch.min+profile.launch.max)/2-tune.idle)/(tune.limiter-tune.idle);
+ timer=setInterval(()=>{const s=room.snap,own=s?.players.find(p=>p.id===room.sessionId);if(own)room.send('input',{seq:++seq,throttle:s.phase==='countdown'?stage:1,shift:s.phase==='running'&&!own.vehicle.started&&s.elapsed>.1});},50);
+ room.send('ready');await wait(()=>room.snap.phase==='countdown','ready');
+ const token=room.reconnectionToken;room.reconnection.enabled=false;room.connection.close(4001);await delay(1300);room=await client.reconnect(token);bind();await wait(()=>room.snap,'reconnected');room.send('resume');
+ await wait(()=>room.snap?.career?.receipt,'authoritative finish and receipt',65000);clearInterval(timer);timer=null;
+ const receipt=room.snap.career.receipt;c=(await request('/api/garage/career')).data.career;assert.equal(c.active,null);assert.equal(c.results.length,1);assert.equal(c.results[0].own,room.snap.players.find(p=>p.id===room.sessionId).finish);assert.equal(c.credits,bought.credits+receipt.reward);assert.equal(c.xp,receipt.xp);assert.equal(receipt.won,true);assert.equal(receipt.reward,300);assert.equal(receipt.xp,150);
+ room.send('warmup');room.send('ready');room.send('sync');await delay(100);assert.equal(room.snap.phase,'complete');assert.equal((await request('/api/garage/career')).data.career.results.length,1);assert.equal((await (await fetch(base+'/api/rankings?period=all')).json()).total,0);
+ await room.leave();room=null;await server.gameServer.gracefullyShutdown(false);server=await startServer({listenPort:0,hostname:'127.0.0.1',signals:false,garageDirectory:directory,careerPreviewHash:hash});base='http://127.0.0.1:'+server.port;
+ assert.deepEqual((await request('/api/garage/career')).data.career,c);assert.equal((await request('/api/garage')).data.profile.saves['career-credits'],undefined);
+ // A process restart can leave a claimed record after the old room vanished.
+ let orphan=(await request('/api/garage/career/start','POST',{revision:c.revision,event:'rookie-shakedown',car:c.starter})).data.career;
+ const oldRevision=orphan.revision,store=new GarageStore(directory),garageToken=garageCookie.split('=')[1];
+ orphan=(await store.mutateCareer(garageToken,c=>({status:200,career:{...c,revision:c.revision+1,active:{...c.active,room:'999999'}}}))).career;
+ assert.equal((await request('/api/garage/career/cancel','POST',{revision:oldRevision,id:orphan.active.id})).status,409,'orphan recovery must preserve revision checks');
+ const cancelled=await request('/api/garage/career/cancel','POST',{revision:orphan.revision,id:orphan.active.id});assert.equal(cancelled.status,200);assert.equal(cancelled.data.career.active,null);assert.equal(cancelled.data.career.credits,orphan.credits);
+ console.log('CAREER_LIVE_OK private gate, server-owned build, exclusive run claim, real WebSocket race/reconnect, measured receipt, one payout, public rankings isolation and restart persistence');
+}finally{clearInterval(timer);if(room){room.reconnection.enabled=false;await room.leave().catch(()=>{});}await server.gameServer.gracefullyShutdown(false);await rm(directory,{recursive:true,force:true});}
