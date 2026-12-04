@@ -8,7 +8,7 @@ let activeRoom=null;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function worldPose(m){
  if(!m||!['x','z','heading','speed'].every(k=>typeof m[k]==='number'&&Number.isFinite(m[k])))return null;
- return {x:clamp(m.x,-195,365),z:clamp(m.z,-1270,145),heading:Math.atan2(Math.sin(m.heading),Math.cos(m.heading)),speed:clamp(m.speed,0,150),steer:clamp(Number.isFinite(m.steer)?m.steer:0,-1,1),direction:m.direction===-1?-1:1};
+ return {x:clamp(m.x,-195,365),z:clamp(m.z,-1270,145),heading:Math.atan2(Math.sin(m.heading),Math.cos(m.heading)),speed:clamp(m.speed,0,150),steer:clamp(Number.isFinite(m.steer)?m.steer:0,-1,1),direction:m.direction===-1?-1:1,rpm:clamp(Number.isFinite(m.rpm)?m.rpm:900,0,12000),throttle:clamp(Number.isFinite(m.throttle)?m.throttle:0,0,1),engineRunning:m.engineRunning!==false,micOn:m.micOn===true,radioOn:m.radioOn===true};
 }
 export function signalPart(m){return !!m&&typeof m.to==='string'&&m.to.length<=64&&typeof m.id==='string'&&/^[a-z0-9-]{1,40}$/.test(m.id)&&Number.isInteger(m.i)&&Number.isInteger(m.n)&&m.n>=1&&m.n<=32&&m.i>=0&&m.i<m.n&&typeof m.data==='string'&&m.data.length<=700;}
 export class PrivateWorldRoom extends Room{
@@ -19,16 +19,18 @@ export class PrivateWorldRoom extends Room{
   activeRoom=this;this.people=new Map();
   this.onMessage('pose',(c,m)=>{const p=this.people.get(c.sessionId),pose=worldPose(m),now=Date.now();if(!p||!pose||now-p.last<35)return;p.pose=pose;p.last=now;});
   this.onMessage('signal',(c,m)=>{const p=this.people.get(c.sessionId);if(!p||!signalPart(m)||m.to===c.sessionId||!this.people.has(m.to))return;const now=Date.now();if(now-p.signalAt>1000){p.signalAt=now;p.signalCount=0;}if(++p.signalCount>48)return;this.clients.find(x=>x.sessionId===m.to)?.send('signal',{from:c.sessionId,id:m.id,i:m.i,n:m.n,data:m.data});});
+  this.lastAudioRetry=0;this.audioEpoch=0;
+  this.onMessage('audioRetry',c=>{const now=Date.now();if(!this.people.has(c.sessionId)||this.people.size!==2||now-this.lastAudioRetry<2500)return;this.lastAudioRetry=now;this.broadcast('audioRetry',{epoch:++this.audioEpoch});});
   this.clock.setInterval(()=>this.publish(),100);
  }
  onAuth(c,m){if(!validPreviewKey(m?.key,WORLD_HASH))throw new ServerError(403,'Private world invite required.');const config=selection(m.config||{});return {config};}
  onJoin(c,m,auth){
   const slot=[...this.people.values()].some(p=>p.slot===0)?1:0,config=auth.config;
-  const {name,car,paint,wheelDark,rimStyle,bonnetStyle,interiorStyle,modular,fourLights}=config;
-  const p={id:c.sessionId,slot,config:{name,car,paint,wheelDark,rimStyle,bonnetStyle,interiorStyle,modular,fourLights},pose:{x:slot?4:0,z:72,heading:0,speed:0,steer:0,direction:1},last:Date.now(),signalAt:0,signalCount:0};
+  const {name,car,paint,wheelDark,rimStyle,bonnetStyle,interiorStyle,modular,fourLights,engineMods}=config;
+  const p={id:c.sessionId,slot,config:{name,car,paint,wheelDark,rimStyle,bonnetStyle,interiorStyle,modular,fourLights,engineMods:{swap:engineMods?.swap}},pose:{x:slot?4:0,z:72,heading:0,speed:0,steer:0,direction:1},last:Date.now(),signalAt:0,signalCount:0};
   this.people.set(c.sessionId,p);this.publish();
  }
- publish(){this.broadcast('worldPlayers',[...this.people.values()].filter(p=>Date.now()-p.last<5000).map(({id,slot,config,pose})=>({id,slot,config,pose})));}
+ publish(){this.broadcast('worldPlayers',[...this.people.values()].filter(p=>Date.now()-p.last<5000).map(({id,slot,config,pose})=>({id,slot,config,pose,audioEpoch:this.audioEpoch})));}
  onLeave(c){this.people.delete(c.sessionId);this.publish();}
  onDispose(){if(activeRoom===this)activeRoom=null;}
 }
