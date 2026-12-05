@@ -47,7 +47,7 @@ export function rigWheels(car){
 }
 // Smallest principal axis of the wheel's transformed vertices is its axle.
 // This preserves camber/toe instead of assuming every imported wheel is axis-aligned.
-function wheelAxis(root,centre,fallback){
+export function wheelAxis(root,centre,fallback){
   const a=[[0,0,0],[0,0,0],[0,0,0]],v=[[1,0,0],[0,1,0],[0,0,1]],point=new THREE.Vector3();let count=0;
   root.traverse(o=>{
     const attr=o.geometry?.attributes.position;if(!o.isMesh||!attr)return;
