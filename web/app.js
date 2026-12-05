@@ -77,7 +77,7 @@ let workshopFrame=null,resizeViewport=()=>{},showroom=null;
 let garageObjects = [];
 let garageLab=null,garageService=serviceSetup({});const engineHighlights=createEngineHighlights();
 const mobileDevice=matchMedia("(pointer:coarse)").matches;
-let qualityMode=localStorage.getItem('scrapline-render-quality')||'auto',adaptiveScale=mobileDevice?1:1.25;
+let qualityMode=localStorage.getItem('scrapline-render-quality')||'auto',adaptiveScale=mobileDevice?.85:1.25;
 let resolutionScale=renderScale(qualityMode,devicePixelRatio||1,false,adaptiveScale,mobileDevice);
 let frameCost=0,qualityFrames=0,qualityStarted=0;
 let paintMaterials = [], wheelMaterials = [], lightPairs = [];
@@ -97,7 +97,7 @@ function setLoading(text) { loading.hidden = false; loading.style.display = "fle
 function clearLoading() { loading.style.display = "none"; }
 function init() {
   try {
-    renderer = new THREE.WebGLRenderer({antialias: true, alpha: false, powerPreference: "high-performance"});
+    renderer = new THREE.WebGLRenderer({antialias: !mobileDevice, alpha: false, powerPreference: "high-performance"});
   } catch (e) {
     clearLoading(); $("unsupported").hidden = false; console.error(e); return false;
   }
@@ -184,7 +184,7 @@ function init() {
   resize();
   const qualitySelect=$('render-quality');qualitySelect.value=qualityMode;
   qualitySelect.addEventListener('change',()=>{qualityMode=qualitySelect.value;try{localStorage.setItem('scrapline-render-quality',qualityMode);}catch{}message(qualityMode==='sharp'?'Sharp garage; race graphics adjust for smoothness.':qualityMode==='smooth'?'Smoother performance selected.':'Automatic graphics selected.');});
-  let previousFrame = performance.now(),wasRacing=false;
+  let previousFrame = performance.now(),wasRacing=false,lastSurfaceCheck=0;
   document.addEventListener("visibilitychange",()=>{
     previousFrame=performance.now();race?.clock.reset();if(race)race.greenShownAt=null;
     if(document.hidden)garageLab?.stopTest();race?.setAudioActive(!document.hidden);
@@ -196,26 +196,27 @@ function init() {
     requestAnimationFrame(frame);
     const dt=Math.max(0,(now-previousFrame)/1000);previousFrame=now;
     if(document.hidden)return;
-    const updateMusic=()=>phonePlaylist?.update({racing:race?.phase!=='garage'||document.body.classList.contains('in-race')||document.body.classList.contains('spectating'),testing:!!garageLab?.running,muted:!!race?.audio?.muted,hidden:document.hidden});
-    updateMusic();
     if (race) race.tick(dt);
-    updateMusic();
+    phonePlaylist?.update({racing:race?.phase!=='garage'||document.body.classList.contains('in-race')||document.body.classList.contains('spectating'),testing:!!garageLab?.running,muted:!!race?.audio?.muted,hidden:document.hidden});
     if(race?.phase==='garage')garageLab?.tick(dt);
     const showEngine=race?.phase==='garage'&&document.body.classList.contains('editor-open')&&!document.body.classList.contains('airbrush-open')&&!engineBayStatus(currentCar).transferring&&garageLab?.mode!=='dyno'&&(bonnetOpen||garageLab?.mode==='stand');if(engineHighlights.update(showEngine?currentCar?.getObjectByName('EngineAssembly'):null))garageDirty=true;
     if(!race || race.phase==="garage") controls.update(dt);
     const racing=race?.phase!=='garage';
     if(racing!==wasRacing){garageDirty=true;wasRacing=racing;frameCost=0;qualityFrames=0;qualityStarted=now;}
-    const targetScale=safeScale(renderScale(qualityMode,devicePixelRatio||1,race?.phase!=='garage',adaptiveScale,mobileDevice));
+    // Resize events already handle orientation and fullscreen. A low-rate fallback
+    // catches missed events without forcing layout reads on every animation frame.
+    let surfaceChanged=false;
+    if(now-lastSurfaceCheck>=250){lastSurfaceCheck=now;
+    const targetScale=safeScale(renderScale(qualityMode,devicePixelRatio||1,racing,adaptiveScale,mobileDevice));
     if(Math.abs(targetScale-resolutionScale)>.01){resolutionScale=targetScale;resize();}
-    // Recheck every frame: fullscreen/monitor DPR and browser layout can change
-    // without a resize event, especially when leaving the split workshop.
-    const surfaceChanged=syncRenderSurface(renderer,camera,container,resolutionScale,(w,h)=>{
+    surfaceChanged=syncRenderSurface(renderer,camera,container,resolutionScale,(w,h)=>{
       if(race)race.cameraSurface={width:w,height:h};
       if(workshopFrame&&!racing&&document.body.classList.contains('editor-open')&&!document.body.classList.contains('airbrush-open'))updateWorkshopCamera(w,h);
     });
+    }
     if(surfaceChanged){garageDirty=true;if(racing&&race.phase!=='replay'&&race.phase!=='complete')race.frameCamera(0,true);}
     if(!racing&&friends?.online?.meet?.active){garageDirty=true;return;}if(!racing&&showroom?.active&&!garageDirty)return;
-    if(!racing&&!garageDirty)return;
+    if(!racing&&!garageDirty){qualityFrames=0;frameCost=0;qualityStarted=now;return;}
     const start=performance.now();
     renderer.render(scene,camera);garageDirty=false;
     race?.markFramePresented(performance.now());
@@ -223,7 +224,7 @@ function init() {
     frameCost+=Math.max(performance.now()-start,dt*1000);qualityFrames++;
     if(!qualityStarted)qualityStarted=now;
     if(now-qualityStarted>1000){
-      if((qualityMode==='auto'||mobileDevice&&qualityMode==='sharp')&&race?.phase!=='garage')adaptiveScale=nextAdaptiveScale(adaptiveScale,frameCost/qualityFrames);
+      if(qualityFrames>=8&&(mobileDevice?(racing||qualityMode!=='sharp'):qualityMode==='auto'&&racing))adaptiveScale=nextAdaptiveScale(adaptiveScale,frameCost/qualityFrames,mobileDevice);
       frameCost=0;qualityFrames=0;qualityStarted=now;
     }
   }
