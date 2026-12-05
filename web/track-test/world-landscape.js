@@ -38,6 +38,7 @@ function instances(parent,geometry,material,items){const mesh=new T.InstancedMes
 export function buildLandscape(scene,obstacles){
  const root=new T.Group();root.name='CRANK landscaped boulevard';scene.add(root);const rand=rng(2026),mat=(c,metalness=0)=>new T.MeshStandardMaterial({color:c,roughness:.8,metalness}),metal=mat(0x545e65,.55),wood=mat(0x855b36),concrete=mat(0xa5a299),soil=mat(0x62503a),grass=mat(0x617549),paving=mat(0x8d8b80),palmMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.92,side:T.DoubleSide}),light=new T.MeshBasicMaterial({color:0xffd5a1});
  const geo=palmGeometry(),palms=[],beds=[],stones=[],pavers=[],posts=[],slats=[],lights=[],grassTufts=[];
+ const planterSoil=[],planterEdges=[],flowers=[],flowerColors=[0xd75191,0xf3be42,0xf2e4d4,0xb368d8,0xe56c48];
  function plant(x,z,scale=1){palms.push([x,.08,z,scale,scale,scale,rand()*6.28]);obstacles.push({x,z,w:.6*scale,d:.6*scale,margin:.85});}
  // Along the approach, outside the drive lanes; perimeter of the meet, clear of parking aisles.
  for(const z of [-77,-43,24,56,78])for(const x of [-13,13])plant(x,z,.85+rand()*.24);
@@ -54,6 +55,12 @@ export function buildLandscape(scene,obstacles){
  // Sculpted grass blades with fine, tapered silhouettes.
  const blades=meshData(),gc=new T.Color();for(let j=0;j<9;j++){const a=j*2.4,r=rand()*.18,x=Math.cos(a)*r,z=Math.sin(a)*r,h=.35+rand()*.55;gc.setHSL(.23+rand()*.08,.5,.25+rand()*.14);const k=vertex(blades,x-.045,0,z,gc);vertex(blades,x+.045,0,z,gc);vertex(blades,x+.025+Math.cos(a)*.12,h*.55,z+Math.sin(a)*.12,gc);vertex(blades,x+Math.cos(a)*.25,h,z+Math.sin(a)*.25,gc);tri(blades,k,k+1,k+2);tri(blades,k,k+2,k+3);}
  instances(root,finish(blades),palmMat,grassTufts);
+ // Slender planted dividers between every third parking bay. They occupy the painted divider, not the bay centers or driving aisle.
+ for(const side of [-1,1])for(const i of [1,4,7,10]){const x=66+i*6.3+3.15,z=77+side*15.9;planterSoil.push([x,.14,z,.72,.20,3.0,0]);for(const dx of [-.40,.40])planterEdges.push([x+dx,.15,z,.12,.24,3.12,0]);for(const dz of [-1.55,1.55])planterEdges.push([x,.15,z+dz,.92,.24,.12,0]);for(let j=0;j<18;j++){const zz=z-1.35+j*.15,xx=x+(rand()-.5)*.40,s=.65+rand()*.55;flowers.push([xx,.24,zz,s,s,s,rand()*6.28]);}obstacles.push({x,z,w:.88,d:3.12,margin:.18});}
+ instances(root,new T.BoxGeometry(1,1,1),soil,planterSoil);instances(root,new T.BoxGeometry(1,1,1),concrete,planterEdges);
+ const leafGeo=new T.SphereGeometry(.11,5,3),stemGeo=new T.CylinderGeometry(.012,.018,.26,5),petalGeo=new T.SphereGeometry(.062,6,4),heartGeo=new T.SphereGeometry(.034,6,4),stems=[],leaflets=[],petals=flowerColors.map(()=>[]),hearts=[];
+ for(let i=0;i<flowers.length;i++){const [x,y,z,s,, ,a]=flowers[i],h=.26*s;stems.push([x,y+h*.5,z,s,s,s,a]);for(const sign of [-1,1])leaflets.push([x+sign*.065*s,y+h*.45,z,.9*s,.24*s,.48*s,a]);for(let k=0;k<5;k++){const t=k*Math.PI*2/5+a;petals[i%petals.length].push([x+Math.cos(t)*.065*s,y+h,z+Math.sin(t)*.065*s,s,.45*s,s,t]);}hearts.push([x,y+h+.026*s,z,s,.7*s,s,0]);}
+ instances(root,stemGeo,grass,stems);instances(root,leafGeo,grass,leaflets);for(let i=0;i<petals.length;i++)instances(root,petalGeo,mat(flowerColors[i]),petals[i]);instances(root,heartGeo,mat(0xffd27a),hearts);
  // Paved footpaths, individual curb seams, slatted benches and bollard lights.
  for(const side of [-1,1])for(let z=-94;z<=94;z+=2.2){if(Math.abs(z)<12||Math.abs(z-100)<10||Math.abs(z+100)<10)continue;const x=side*11;pavers.push([x,.065,z,2.1,.12,2.12,0]);}
  for(let x=60;x<=142;x+=2.2){pavers.push([x,.08,39.8,2.12,.12,2.1,0]);if(x<86||x>116)pavers.push([x,.08,109.5,2.12,.12,2.1,0]);}
