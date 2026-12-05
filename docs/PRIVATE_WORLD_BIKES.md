@@ -1,6 +1,6 @@
 # Private Motorsport World motorcycles
 
-Release target: `world-motorcycle-motorshow`, Railway `crank-motorshow-dev`. Main/public racing and garage vehicle catalogues remain unchanged.
+Release targets: the existing protected world on Railway `scrapline-web` (`main`), and the isolated `crank-motorshow-dev` (`world-motorcycle-motorshow`). Motorcycle selection remains restricted to the private world; public racing and garage vehicle catalogues exclude bikes. PR #135 originally deployed only to the isolated service, so the existing private world link still lacked all six binary assets until this promotion.
 
 All six supplied GLBs are served at their existing catalogue filenames under the private `/track-test/<invite>/motorcycles/` path. The checked-in `.glb.gz` files are transparently served as `model/gltf-binary` with gzip content encoding. Together they download in about 32 MB instead of about 130 MB. Draco preserves topology with 16-bit position, 12-bit normal and 14-bit UV quantization. Yamaha textures are capped at 512 px; the other models at 1024 px. Creator credits, licences and original/hosted hashes are in `motorcycles/provenance.json`. Visual checks were made in headless Chromium, not a physical phone.
 
@@ -27,3 +27,5 @@ These previews are labelled in the private world. Authentic audio for all six is
 - Existing private-access, garage onboarding, original car audio baseline, shared asset audit and build checks also pass.
 
 Only the private development world exposes motorcycles. No model import, IndexedDB asset or device-only file is required. Existing showroom, landscaping, cars, DJ/radio, networking and world controls are retained. The full historical suite has a pre-existing `single_voice_performance` assertion expecting renderScale 2 while the current baseline caps it at 1.35; this release does not change that unrelated rendering policy.
+
+To repeat the complete browser check against a deployed server, set `CRANK_WORLD_URL` to the full private `world.html` URL and `BIKE_TEST_ALL_WORLD=1`. The test intercepts an inspection fixture only in its own browser; all game modules, six motorcycle models, rider, decoder, audio and online connections use the target server. No invite is committed.
