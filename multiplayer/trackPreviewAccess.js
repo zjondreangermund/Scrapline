@@ -7,7 +7,7 @@ export function previewAccess(req,res,hash=expected,alternateHash){const url=new
  const allowed=key=>validPreviewKey(key,hash)||!!alternateHash&&validPreviewKey(key,alternateHash)||validPreviewKey(key,'3511617db9c695f7814969dafe8f94ff040ffad94b0100e30410fb6282ac6d4d');
  const deny=()=>{res.writeHead(404,headers);res.end('Not found');return null;};
  if(/^\/track-test\/?$/.test(url.pathname)&&allowed(key)){res.writeHead(303,{...headers,Location:'/track-test/'+key+'/'});res.end();return null;}
- const match=url.pathname.match(/^\/track-test\/([-_A-Za-z0-9]{32})\/(index\.html|preview\.js|scene\.js|world\.html|world-online\.js|world-audio\.js|world-festival\.js|world-landscape\.js|world-offroad\.js)?$/);
+ const match=url.pathname.match(/^\/track-test\/([-_A-Za-z0-9]{32})\/(index\.html|preview\.js|scene\.js|world\.html|world-online\.js|world-audio\.js|world-festival\.js|world-landscape\.js|world-offroad\.js|motorshow\.html|motorcycles\/(?:suzuki_gsxr_750|suzuki_hayabusa|yamaha_yzf-r6_race|yamaha_banshee_350|yamaha_yzf-r1_race|2015_yamaha_yzf-r6)\.(?:glb|mp3|wav))?$/);
  if(!match||!allowed(match[1]))return deny();
  for(const [k,v] of Object.entries(headers))res.setHeader(k,v);
  return 'web/track-test/'+(match[2]||'index.html');
