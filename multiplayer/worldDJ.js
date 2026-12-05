@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {validPreviewKey} from './trackPreviewAccess.js';
 import {sameOrigin} from './security.js';
-const WORLD_HASH='3511617db9c695f7814969dafe8f94ff040ffad94b0100e30410fb6282ac6d4d';
+const WORLD_HASH=process.env.CRANK_WORLD_PREVIEW_HASH||'3511617db9c695f7814969dafe8f94ff040ffad94b0100e30410fb6282ac6d4d';
 const MAX=12*1024*1024,LIMIT=6;
 const TYPES={'audio/mpeg':'audio/mpeg','audio/mp4':'audio/mp4','audio/x-m4a':'audio/mp4','audio/wav':'audio/wav','audio/x-wav':'audio/wav','audio/ogg':'audio/ogg','audio/webm':'audio/webm'};
 const tracks=[];let epoch=Date.now(),uploading=false;

@@ -1,0 +1,26 @@
+[
+  {
+    "file": "hayabusa-recording.mp3",
+    "vehicle": "Suzuki GSX1300 Hayabusa",
+    "author": "Heigh-hoo",
+    "source": "https://freesound.org/people/Heigh-hoo/sounds/49326/",
+    "download": "https://cdn.freesound.org/previews/49/49326_21830-hq.mp3",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Unchanged public MP3 preview",
+    "variantMatch": "Model year and exhaust unverified",
+    "sha256": "ef1fd10d83a6d763e9ddd2c6ef2bd8101455dc7ab5653c1209d453fc3b6372f4"
+  },
+  {
+    "file": "yamaha-r6-recording.mp3",
+    "vehicle": "Yamaha R6",
+    "author": "bodhistone",
+    "source": "https://freesound.org/people/bodhistone/sounds/855305/",
+    "download": "https://cdn.freesound.org/previews/855/855305_6788978-hq.mp3",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "First 90 seconds, re-encoded MP3; no pitch change",
+    "variantMatch": "R6 family only; exact year and race exhaust unverified",
+    "sha256": "24bfe7917ebbde6e057be7a26819c5b3c291e76a8c4be8a52b3ac8d5fe5a7e51"
+  }
+]

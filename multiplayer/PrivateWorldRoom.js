@@ -3,7 +3,7 @@ import {validPreviewKey} from './trackPreviewAccess.js';
 import {selection} from './RaceSimulation.js';
 // One two-seat room, reachable only with the current world-preview capability.
 // Nearby opted-in media frames are forwarded transiently, never persisted.
-const WORLD_HASH='3511617db9c695f7814969dafe8f94ff040ffad94b0100e30410fb6282ac6d4d';
+const WORLD_HASH=process.env.CRANK_WORLD_PREVIEW_HASH||'3511617db9c695f7814969dafe8f94ff040ffad94b0100e30410fb6282ac6d4d';
 let activeRoom=null;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function worldPose(m){
