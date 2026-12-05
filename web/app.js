@@ -77,7 +77,7 @@ let workshopFrame=null,resizeViewport=()=>{},showroom=null;
 let garageObjects = [];
 let garageLab=null,garageService=serviceSetup({});const engineHighlights=createEngineHighlights();
 const mobileDevice=matchMedia("(pointer:coarse)").matches;
-let qualityMode=localStorage.getItem('scrapline-render-quality')||'auto',adaptiveScale=mobileDevice?.85:1.25;
+let qualityMode=localStorage.getItem('scrapline-render-quality')||'auto',adaptiveScale=mobileDevice?1:1.25;
 let resolutionScale=renderScale(qualityMode,devicePixelRatio||1,false,adaptiveScale,mobileDevice);
 let frameCost=0,qualityFrames=0,qualityStarted=0;
 let paintMaterials = [], wheelMaterials = [], lightPairs = [];
@@ -97,7 +97,7 @@ function setLoading(text) { loading.hidden = false; loading.style.display = "fle
 function clearLoading() { loading.style.display = "none"; }
 function init() {
   try {
-    renderer = new THREE.WebGLRenderer({antialias: !mobileDevice, alpha: false, powerPreference: "high-performance"});
+    renderer = new THREE.WebGLRenderer({antialias: true, alpha: false, powerPreference: "high-performance"});
   } catch (e) {
     clearLoading(); $("unsupported").hidden = false; console.error(e); return false;
   }
@@ -224,7 +224,7 @@ function init() {
     frameCost+=Math.max(performance.now()-start,dt*1000);qualityFrames++;
     if(!qualityStarted)qualityStarted=now;
     if(now-qualityStarted>1000){
-      if(qualityFrames>=(racing?2:8)&&(mobileDevice?(racing||qualityMode!=='sharp'):qualityMode==='auto'&&racing))adaptiveScale=nextAdaptiveScale(adaptiveScale,frameCost/qualityFrames,mobileDevice);
+      if(qualityFrames>=2&&racing&&(qualityMode==='auto'||mobileDevice&&qualityMode==='sharp'))adaptiveScale=nextAdaptiveScale(adaptiveScale,frameCost/qualityFrames);
       frameCost=0;qualityFrames=0;qualityStarted=now;
     }
   }
