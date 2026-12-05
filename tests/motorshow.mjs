@@ -9,7 +9,7 @@ import {startServer} from '../server.mjs';
 // Import the browser data module via a data URL after replacing its absolute import.
 const source=readFileSync('web/track-test/motorshowCatalog.js','utf8').replace("'/vehicleCatalog.js'",JSON.stringify(new URL('../web/vehicleCatalog.js',import.meta.url).href));
 const {MOTORSHOW_CATALOG,MOTORSHOW_ADDITIONS}=await import('data:text/javascript,'+encodeURIComponent(source));
-assert.equal(MOTORSHOW_ADDITIONS.length,6);assert.ok(MOTORSHOW_CATALOG.some(v=>v.kind==='Car'));assert.equal(new Set(MOTORSHOW_CATALOG.map(v=>v.id)).size,MOTORSHOW_CATALOG.length);
+assert.equal(MOTORSHOW_ADDITIONS.length,11);assert.ok(MOTORSHOW_CATALOG.some(v=>v.kind==='Car'));assert.equal(new Set(MOTORSHOW_CATALOG.map(v=>v.id)).size,MOTORSHOW_CATALOG.length);
 const provenance=JSON.parse(readFileSync('web/track-test/motorcycles/provenance.json'));
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'draco3d.decoder':await draco3d.createDecoderModule()});
 for(const row of MOTORSHOW_ADDITIONS){
@@ -30,5 +30,5 @@ try{
  }
  for(const file of ['build/three.module.js','examples/jsm/loaders/GLTFLoader.js','examples/jsm/libs/draco/gltf/draco_decoder.wasm'])assert.equal((await fetch(base+'/vendor/three/'+file,{method:'HEAD'})).status,200,file);
  assert.equal((await fetch(base+'/vendor/three/package.json')).status,404);
- console.log('MOTORSHOW_OK six hosted additions, unified cars/ATV catalogue, honest audio, protected routes, Draco assets');
+ console.log('MOTORSHOW_OK eleven hosted additions, unified cars/ATV catalogue, honest audio, protected routes, Draco assets');
 }finally{await server.gameServer.gracefullyShutdown(false);if(prior===undefined)delete process.env.CRANK_WORLD_PREVIEW_HASH;else process.env.CRANK_WORLD_PREVIEW_HASH=prior;}

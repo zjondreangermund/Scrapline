@@ -8,7 +8,7 @@ const browser=await pw.launch({executablePath:await chromium.executablePath(),ar
 // Intercept only the test fixture in this browser. All game modules, models,
 // decoders and multiplayer connections still use the selected server.
 const inspect=p=>p.route('**/bike-inspect.html*',r=>r.fulfill({contentType:'text/html',body:fixture}));await inspect(page);
-try{for(const bike of process.env.BIKE_TEST_NETWORK_ONLY?[]:BIKES){await page.goto(base+route+'?bike='+bike.id+'&rider=1');await page.waitForSelector('body[data-ready=true]',{timeout:90000});
+try{for(const bike of process.env.BIKE_TEST_NETWORK_ONLY?[]:BIKES.filter(b=>!process.env.BIKE_TEST_IDS||process.env.BIKE_TEST_IDS.split(',').includes(b.id))){await page.goto(base+route+'?bike='+bike.id+'&rider=1');await page.waitForSelector('body[data-ready=true]',{timeout:90000});
  const result=await page.evaluate(()=>{const r=rig,t=bikeTest;const counts={wheels:r.wheels.length,rider:r.rider.name};const initial=r.wheels.map(w=>w.bone.quaternion.toArray());t.spinBike(r,1);const moved=r.wheels.map((w,i)=>w.bone.quaternion.toArray().some((v,j)=>Math.abs(v-initial[i][j])>.001));let max=0;for(const angle of [-.48,0,.48]){t.steerBike(r,angle);for(const c of t.riderContactErrors(r))max=Math.max(max,c.hand,c.foot);}t.steerBike(r,0);return {...counts,moved,maxContactError:max,lean:t.bikeLean(inspection.b,1,15)};});
  assert.equal(result.wheels,bike.atv?4:2,bike.id);assert.ok(result.moved.every(Boolean));assert.ok(result.maxContactError<.012,JSON.stringify({bike:bike.id,result}));assert.equal(result.rider,'PrivateWorldBikeRider');assert.ok(bike.atv?result.lean===0:result.lean>0);await page.screenshot({path:'/tmp/world-'+bike.id+'.png'});console.log('BIKE_INDIVIDUAL_OK',bike.id,result);
  }
@@ -18,14 +18,14 @@ try{for(const bike of process.env.BIKE_TEST_NETWORK_ONLY?[]:BIKES){await page.go
  // Exercise the actual world page and private audio adapter as well as the inspection fixture.
  await other.close();
  await page.route('**/world.html*',async route=>{const response=await route.fetch();const html=(await response.text()).replace('</script></body>',"window.__crankInspect=()=>({bikeRig,engine,ready,scene,car,drive});</script></body>");await route.fulfill({response,body:html});});
- for(const id of process.env.BIKE_TEST_ALL_WORLD?BIKES.map(b=>b.id):['r6-2015','banshee350']){
+ for(const id of process.env.BIKE_TEST_WORLD_IDS?process.env.BIKE_TEST_WORLD_IDS.split(','):process.env.BIKE_TEST_ALL_WORLD?BIKES.map(b=>b.id):['r6-2015','banshee350']){
   await page.goto(base+'/track-test/'+key+'/world.html?car='+id);
   await page.waitForFunction(()=>window.__crankInspect?.().ready&&window.__crankInspect().bikeRig,null,{timeout:120000});
   await page.locator('#menu-toggle').click();
   await page.evaluate(()=>{const e=window.__crankInspect().engine;e.unlock();e.startEngine();});
   await page.waitForFunction(()=>window.__crankInspect().engine.engineVoices.length>0||window.__crankInspect().engine.synthNode,null,{timeout:30000});
   const live=await page.evaluate(()=>{const {bikeRig,engine,scene}=window.__crankInspect();return {wheels:bikeRig.wheels.length,voice:engine.engineVoices[0]?.buffer.duration||0,synth:!!engine.synthNode,profile:engine.profile.label,landscape:!!scene.getObjectByName('CRANK landscaped boulevard')};});
-  assert.equal(live.wheels,id==='banshee350'?4:2);assert.ok(live.voice>1||live.synth);assert.ok(live.landscape);assert.equal(await page.locator('#practice-car optgroup[label="Motorcycles & ATV · private test"] option:not(:disabled)').count(),6);
+  assert.equal(live.wheels,id==='banshee350'?4:2);assert.ok(live.voice>1||live.synth);assert.ok(live.landscape);assert.equal(await page.locator('#practice-car optgroup[label="Motorcycles & ATV · private test"] option:not(:disabled)').count(),BIKES.length);
   await page.screenshot({path:'/tmp/actual-world-'+id+'.png'});console.log('ACTUAL_WORLD_OK',id,live);
  }
  assert.deepEqual(errors,[]);console.log('WORLD_BIKES_BROWSER_OK');

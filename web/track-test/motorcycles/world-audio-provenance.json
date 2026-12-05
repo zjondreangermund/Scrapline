@@ -60,10 +60,157 @@
     ]
   },
   {
+    "type": "generated engine-layout preview, NOT an authentic vehicle recording",
+    "baseRpm": 5000,
+    "firingsPerTwoRevolutions": [
+      0,
+      0.25,
+      0.5,
+      0.75
+    ],
+    "changes": "Original deterministic pulse/resonator synthesis; DC removal; normalized PCM",
+    "file": "gsxr-layout-preview.wav",
+    "sha256": "659960a7bb15a892059a15a84fc7432880e54df3ff3c419a31ec1f854f9eadf0"
+  },
+  {
+    "type": "generated engine-layout preview, NOT an authentic vehicle recording",
+    "baseRpm": 5000,
+    "firingsPerTwoRevolutions": [
+      0,
+      0.375,
+      0.625,
+      0.75
+    ],
+    "changes": "Original deterministic pulse/resonator synthesis; DC removal; normalized PCM",
+    "file": "r1-crossplane-preview.wav",
+    "sha256": "dfa679903ce807b6b6eafb6831a1a2576bc4f5d8d3d2090d5b9bbf7ffc49ea9a"
+  },
+  {
+    "type": "generated engine-layout preview, NOT an authentic vehicle recording",
+    "baseRpm": 5000,
+    "firingsPerTwoRevolutions": [
+      0,
+      0.25,
+      0.5,
+      0.75
+    ],
+    "changes": "Original deterministic pulse/resonator synthesis; DC removal; normalized PCM",
     "file": "banshee-two-stroke-preview.wav",
-    "sha256": "ac4320f70954c789e3c687866305a5c11c37ff2112d33681a5691ef9c34689da",
-    "type": "generated two-stroke twin preview, NOT an authentic Banshee recording",
-    "baseRpm": 3000,
-    "firing": "two firings per crankshaft revolution"
+    "sha256": "bfa7bacdd5a958f5c792ff35582883d1d8ebb386fb6147b3e0271156e5eb07b3"
+  },
+  {
+    "type": "generated engine-layout preview, NOT an authentic vehicle recording",
+    "baseRpm": 5000,
+    "firingsPerTwoRevolutions": [
+      0,
+      0.25,
+      0.5,
+      0.75
+    ],
+    "changes": "Original deterministic pulse/resonator synthesis; DC removal; normalized PCM",
+    "file": "s1000rr-layout-preview.wav",
+    "sha256": "2d18f2b017128be9855764d86d24e071041d8b29c1ab8909f7389e9c30207609"
+  },
+  {
+    "type": "generated engine-layout preview, NOT an authentic vehicle recording",
+    "baseRpm": 5000,
+    "firingsPerTwoRevolutions": [
+      0,
+      0.25,
+      0.5,
+      0.75
+    ],
+    "changes": "Original deterministic pulse/resonator synthesis; DC removal; normalized PCM",
+    "file": "zx10r-layout-preview.wav",
+    "sha256": "23ecbaefd0727b44f400c78f6ca5895dc9166702f5b1d79cb5ed9ff0ee4b1eab"
+  },
+  {
+    "type": "generated engine-layout preview, NOT an authentic vehicle recording",
+    "baseRpm": 5000,
+    "firingsPerTwoRevolutions": [
+      0,
+      0.25,
+      0.5,
+      0.75
+    ],
+    "changes": "Original deterministic pulse/resonator synthesis; DC removal; normalized PCM",
+    "file": "h2-supercharged-preview.wav",
+    "sha256": "def2eed6b08d3fc342644b33a0096bf490482d9534313ae267b2f1c91f6b040b"
+  },
+  {
+    "type": "generated engine-layout preview, NOT an authentic vehicle recording",
+    "baseRpm": 4000,
+    "firingsPerTwoRevolutions": [
+      0,
+      0.3333333333333333,
+      0.6666666666666666
+    ],
+    "changes": "Original deterministic pulse/resonator synthesis; DC removal; normalized PCM",
+    "file": "i8-layout-preview.wav",
+    "sha256": "09d9255437b70f40f609801f3c7a735808b1b4778995a79f26b845d1028f0ba2"
+  },
+  {
+    "type": "real Kawasaki ZX-6R recording excerpt",
+    "baseRpm": null,
+    "sourceSeconds": [
+      6.3,
+      8.2
+    ],
+    "author": "Sclolex",
+    "source": "https://freesound.org/people/Sclolex/sounds/211668/",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Mono 24 kHz; trim, DC removal, RMS/peak normalization; 30ms crossfade on loops; estimated RPM",
+    "identity": "ZX-6R family; exact year/exhaust unverified",
+    "file": "zx6r-start.wav",
+    "sha256": "40a9e69fb1009e9d5630bc0b453d16a03bd6c3d2187ed12f84d13881af209f76"
+  },
+  {
+    "type": "real Kawasaki ZX-6R recording excerpt",
+    "baseRpm": 2280,
+    "sourceSeconds": [
+      8.3,
+      10.6
+    ],
+    "author": "Sclolex",
+    "source": "https://freesound.org/people/Sclolex/sounds/211668/",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Mono 24 kHz; trim, DC removal, RMS/peak normalization; 30ms crossfade on loops; estimated RPM",
+    "identity": "ZX-6R family; exact year/exhaust unverified",
+    "file": "zx6r-idle.wav",
+    "sha256": "7805511fa56bc0a85f6c34557dcd5cbbeaa8fe37251f7e856597cdac35e0b177"
+  },
+  {
+    "type": "real Kawasaki ZX-6R recording excerpt",
+    "baseRpm": 9000,
+    "sourceSeconds": [
+      5.9,
+      6.4
+    ],
+    "author": "Hurry_Joe33",
+    "source": "https://freesound.org/people/Hurry_Joe33/sounds/428191/",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Mono 24 kHz; trim, DC removal, RMS/peak normalization; 30ms crossfade on loops; estimated RPM",
+    "identity": "ZX-6R family; exact year/exhaust unverified",
+    "file": "zx6r-mid.wav",
+    "sha256": "8296b013e2e93f14fd7acdcd2f7de69734294a688dc71075c11341cebe6ea5bc"
+  },
+  {
+    "type": "real Kawasaki ZX-6R recording excerpt",
+    "baseRpm": 14300,
+    "sourceSeconds": [
+      18.0,
+      18.7
+    ],
+    "author": "Hurry_Joe33",
+    "source": "https://freesound.org/people/Hurry_Joe33/sounds/428191/",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "changes": "Mono 24 kHz; trim, DC removal, RMS/peak normalization; 30ms crossfade on loops; estimated RPM",
+    "identity": "ZX-6R family; exact year/exhaust unverified",
+    "file": "zx6r-load.wav",
+    "sha256": "ec83040dd63ccee2e121221479520483fb5f3530d75ed6ae9a4cf63540e3fdbf"
   }
 ]

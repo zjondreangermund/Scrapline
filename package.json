@@ -14,9 +14,10 @@
     "pretest": "npm run build",
     "test:rankings": "node tests/ranking_classes.mjs && node tests/rankings_store.mjs && node tests/rankings_ui.mjs && node tests/rankings_network.mjs",
     "test:career": "node tests/career_challenges.mjs && node tests/career_story.mjs && node tests/career_ui.mjs && node tests/career_live.mjs && node tests/career_economy.mjs && node tests/career_foundation.mjs",
-    "test:world-bikes": "node tests/shared_world_bikes.mjs",
+    "test:world-bikes": "node tests/shared_world_bikes.mjs && node tests/private_world_next.mjs",
     "test:world-bikes:browser": "node tests/world_bikes_browser.mjs",
-    "test:motorshow": "node tests/motorshow.mjs && node tests/motorshow_fallback.mjs"
+    "test:motorshow": "node tests/motorshow.mjs && node tests/motorshow_fallback.mjs",
+    "test:world-next:browser": "node tests/private_world_cars_browser.mjs"
   },
   "engines": {
     "node": ">=22"

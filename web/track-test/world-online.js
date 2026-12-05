@@ -2,8 +2,9 @@
 // Media is relayed transiently only within the private room; no recording or storage.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {catalogVehicle} from '/vehicleCatalog.js';
-import {vehicleProfile} from '/vehicles.js';
+import {catalogVehicle,vehicleProfile} from './world-vehicles.js';
+import {privateCarEntry} from './world-private-catalog.js';
+import {loadPrivateCar,disposePrivateCar} from './world-private-cars.js';
 import {drivingAudioProfile} from '/drivingAudio.js';
 import {WorldPeerEngine,createRelayCapture,createRelayOutput} from './world-audio.js';
 import {installVehicleLights} from './world-festival.js';
@@ -30,11 +31,12 @@ export function createWorldOnline({scene,getPose,getConfig,onSpawn,shareRadioTra
  function unlock(){const Ctor=window.AudioContext||window.webkitAudioContext;if(!Ctor)return;if(!audioCtx)audioCtx=new Ctor();audioCtx.resume().catch(()=>{});if(!relayOutput)relayOutput=createRelayOutput(audioCtx);}
  function stopMic(){captureVoice?.();captureVoice=null;mic?.stop();mic=null;voiceWanted=false;buttons();}
  function stopRadio(){captureRadio?.();captureRadio=null;radioTrack?.stop();radioTrack=null;radioWanted=false;buttons();}
- function disposePeer(p){if(p.bikeRig){disposeBike(p.bikeRig);p.bikeRig=null;}p.lamps?.dispose();p.model?.removeFromParent();p.root.removeFromParent();p.label?.material.map.dispose();p.label?.material.dispose();(p.bikeRig?.assembly||p.model)?.traverse(o=>{if(o.isMesh){o.geometry?.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m?.dispose();}});}
+ function disposePeer(p){if(p.privateCarRig){disposePrivateCar(p.privateCarRig);p.privateCarRig=null;p.model=null;p.wheels=[];}if(p.bikeRig){disposeBike(p.bikeRig);p.bikeRig=null;}p.lamps?.dispose();p.model?.removeFromParent();p.root.removeFromParent();p.label?.material.map.dispose();p.label?.material.dispose();(p.bikeRig?.assembly||p.model)?.traverse(o=>{if(o.isMesh){o.geometry?.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m?.dispose();}});}
  function createPeer(p){
   const root=new THREE.Group();root.position.set(p.pose.x,.07,p.pose.z);root.rotation.y=p.pose.heading;scene.add(root);
   const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.fillStyle='#111b23dd';x.fillRect(0,0,256,64);x.fillStyle='#e9c27d';x.font='bold 25px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText(p.config.name||'Racer',128,32,240);const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const label=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false}));label.position.y=2.7;label.scale.set(3.8,.95,1);root.add(label);
   const q={...p,root,label,wheels:[],at:clock(),model:null};peers.set(p.id,q);const bike=bikeEntry(p.config.car),entry=bike||catalogVehicle(p.config.car);if(!entry)return;if(bike){loadBike(root,bike).then(rig=>{q.bikeRig=rig;if(peers.get(p.id)!==q){disposePeer(q);return;}q.label.position.y=2.2;q.lamps=installVehicleLights(root,rig.model,bike.length,{bike:true});q.lamps.set(q.pose.lightsOn!==false);}).catch(e=>{if(peers.get(p.id)===q)tell('Other motorcycle asset unavailable.');console.warn(e);});return;}
+  if(privateCarEntry(p.config.car)){loadPrivateCar(root,entry).then(rig=>{q.model=rig.model;q.wheels=rig.wheels;q.privateCarRig=rig;if(peers.get(p.id)!==q){disposePeer(q);return;}prepareFrontSteering(root,q.wheels);q.lamps=installVehicleLights(root,rig.model,entry.length);q.lamps.set(q.pose.lightsOn!==false);}).catch(e=>{if(peers.get(p.id)===q)tell('Other private car asset unavailable.');console.warn(e);});return;}
   loader.load(entry.path,g=>{if(peers.get(p.id)!==q)return;try{const model=g.scene,prepared=model.getObjectByName('ScraplinePreparedVehicle')||model.getObjectByName('GolfMk1BlackSnow');if(prepared)Object.assign(model.userData,prepared.userData);model.userData.vehicleId=p.config.car;enhanceMaterials(model);let b=new THREE.Box3().setFromObject(model),s=b.getSize(new THREE.Vector3());model.scale.multiplyScalar(entry.length/Math.max(.01,s.x,s.z));b=new THREE.Box3().setFromObject(model);const center=b.getCenter(new THREE.Vector3());model.position.set(-center.x,-b.min.y,-center.z);rigWheels(model);groundVehicle(model,.006);const paint=p.config.paint;
   model.traverse(o=>{if(o.isMesh){for(const m of Array.isArray(o.material)?o.material:[o.material])if(/bodypaint|body.paint|carpaint/i.test(m.name||''))m.color?.set(paint);}const n=o.name.toLowerCase();if(n.startsWith('headlights2_')||n.startsWith('headlights4_'))o.visible=n.startsWith('headlights4_')?p.config.fourLights:!p.config.fourLights;});
   applyRims(model,p.config.rimStyle,p.config.wheelDark);tintRims(model,p.config.wheelDark);applyGolfParts(model,p.config.bonnetStyle,p.config.interiorStyle,paint);applyModular(model,p.config.modular,paint);
