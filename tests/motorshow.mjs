@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import {NodeIO} from '@gltf-transform/core';
+import {ALL_EXTENSIONS} from '@gltf-transform/extensions';
+import draco3d from 'draco3dgltf';
 import {readFileSync,existsSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
@@ -8,9 +11,11 @@ const source=readFileSync('web/track-test/motorshowCatalog.js','utf8').replace("
 const {MOTORSHOW_CATALOG,MOTORSHOW_ADDITIONS}=await import('data:text/javascript,'+encodeURIComponent(source));
 assert.equal(MOTORSHOW_ADDITIONS.length,6);assert.ok(MOTORSHOW_CATALOG.some(v=>v.kind==='Car'));assert.equal(new Set(MOTORSHOW_CATALOG.map(v=>v.id)).size,MOTORSHOW_CATALOG.length);
 const provenance=JSON.parse(readFileSync('web/track-test/motorcycles/provenance.json'));
+const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'draco3d.decoder':await draco3d.createDecoderModule()});
 for(const row of MOTORSHOW_ADDITIONS){
  const path='web/track-test/motorcycles/'+row.id+'.glb.gz',bytes=readFileSync(path),glb=gunzipSync(bytes);assert.equal(glb.readUInt32LE(0),0x46546c67);assert.equal(glb.readUInt32LE(8),glb.length);
  const doc=JSON.parse(glb.subarray(20,20+glb.readUInt32LE(12)).toString());assert.ok(doc.meshes.length);assert.ok(doc.extensionsRequired.includes('KHR_draco_mesh_compression'));assert.equal(createHash('sha256').update(bytes).digest('hex'),provenance.find(p=>p.id===row.id).hostedSha256);
+ const decoded=await io.readBinary(glb);assert.equal(decoded.getRoot().listMeshes().length,doc.meshes.length);
  if(row.audio)assert.ok(existsSync(new URL(row.audio.url.replace('./','../web/track-test/'),import.meta.url)));
 }
 for(const id of ['suzuki_gsxr_750','yamaha_banshee_350','yamaha_yzf-r1_race'])assert.equal(MOTORSHOW_ADDITIONS.find(v=>v.id===id).audio,undefined,'Unverified bike sound must remain absent');
