@@ -1,0 +1,69 @@
+[
+  {
+    "file": "hayabusa-idle.wav",
+    "sha256": "a9c71af6e4d40f2129643c4b954a963833aa2aab81ed2bd3c98bf1a9c0cf613c",
+    "type": "real recording excerpt",
+    "baseRpm": 1200,
+    "sourceSeconds": 8.5,
+    "sourceFile": "hayabusa-recording.mp3",
+    "changes": "Mono 22050 Hz, RMS level, 30ms loop seam crossfade; estimated RPM",
+    "author": "Heigh-hoo",
+    "source": "https://freesound.org/people/Heigh-hoo/sounds/49326/",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "identity": "Vehicle family recording; exact model year/exhaust unverified"
+  },
+  {
+    "file": "hayabusa-start.wav",
+    "sha256": "7a7adf240714704c4788b605d3d438179a7943e55edde028d32f6e6d610a9613",
+    "type": "real recording excerpt",
+    "changes": "Mono 22050 Hz, trimmed start and RMS level",
+    "author": "Heigh-hoo",
+    "source": "https://freesound.org/people/Heigh-hoo/sounds/49326/",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "identity": "Vehicle family recording; exact model year/exhaust unverified"
+  },
+  {
+    "file": "r6-idle.wav",
+    "sha256": "3a3e25eed4a7fba2c396de1ca9284e5a418fbbc4c67ad97a0640ca7fe44e6afe",
+    "type": "real recording excerpt",
+    "baseRpm": 1560,
+    "sourceSeconds": 50,
+    "sourceFile": "crank-r6-engine.mp3",
+    "changes": "Mono 22050 Hz, RMS level, 30ms loop seam crossfade; estimated RPM",
+    "author": "bodhistone",
+    "source": "https://freesound.org/people/bodhistone/sounds/855305/",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "identity": "Vehicle family recording; exact model year/exhaust unverified",
+    "sourcePreviewUrl": "https://cdn.freesound.org/previews/855/855305_6788978-hq.mp3",
+    "downloadByteRange": [
+      8500000,
+      10999999
+    ]
+  },
+  {
+    "file": "r6-start.wav",
+    "sha256": "2a2aa9948bdaf47fc24b7f0f01230086d796bdeb3d7a63ebea5c236dc9da1233",
+    "type": "real recording excerpt",
+    "changes": "Mono 22050 Hz, trimmed start and RMS level",
+    "author": "bodhistone",
+    "source": "https://freesound.org/people/bodhistone/sounds/855305/",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "identity": "Vehicle family recording; exact model year/exhaust unverified",
+    "sourcePreviewUrl": "https://cdn.freesound.org/previews/855/855305_6788978-hq.mp3",
+    "downloadByteRange": [
+      8500000,
+      10999999
+    ]
+  },
+  {
+    "file": "banshee-two-stroke-preview.wav",
+    "sha256": "ac4320f70954c789e3c687866305a5c11c37ff2112d33681a5691ef9c34689da",
+    "type": "generated two-stroke twin preview, NOT an authentic Banshee recording",
+    "baseRpm": 3000,
+    "firing": "two firings per crankshaft revolution"
+  }
+]

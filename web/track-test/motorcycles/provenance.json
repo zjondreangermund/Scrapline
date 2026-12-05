@@ -1,0 +1,80 @@
+[
+  {
+    "id": "2015_yamaha_yzf-r6",
+    "originalBytes": 40356192,
+    "downloadBytes": 9352218,
+    "originalSha256": "14d2f2aac61608dcfeed4d74c7cb97066a4c0acac1054b456bb6d3c8f7ca535f",
+    "hostedSha256": "a79fb087fed43bc7c054dd818a6e67f46846dc6bbfb1ac9e86a6ff39a4a7fe66",
+    "textureLimit": 512,
+    "author": "dragos12_ (https://sketchfab.com/dragos12_)",
+    "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "source": "https://sketchfab.com/3d-models/2015-yamaha-yzf-r6-123ac3a3757d4143944fa09f59ec341d",
+    "title": "2015 YAMAHA YZF-R6",
+    "meshCompression": "Draco; position 16, normal 12, UV 14 bits; no simplification"
+  },
+  {
+    "id": "suzuki_gsxr_750",
+    "originalBytes": 2830760,
+    "downloadBytes": 1524015,
+    "originalSha256": "a2ccd7609aed26d4d1ff67671cfc49f5596a6a21086cb378a589aed9ea087ca8",
+    "hostedSha256": "b4711b42eb2ee0f1c27a813ae360910d63134e091bd052fbf422e098ab76a26e",
+    "textureLimit": 1024,
+    "author": "Silyboy (https://sketchfab.com/kaleemullah550)",
+    "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "source": "https://sketchfab.com/3d-models/suzuki-gsxr-750-3e05cd872ef0458ca3d6b0770bb03622",
+    "title": "Suzuki GSXR 750",
+    "meshCompression": "Draco; position 16, normal 12, UV 14 bits; no simplification"
+  },
+  {
+    "id": "suzuki_hayabusa",
+    "originalBytes": 4096688,
+    "downloadBytes": 1663155,
+    "originalSha256": "566cdaa8b8f6df4680fb0728779bcaa26feaa55eb2e8af47bd1eeb27abb9d202",
+    "hostedSha256": "2d07170aa9155bad07b1ad9f9985efb21b2ace192e283cd9f02553d2e222c6a0",
+    "textureLimit": 1024,
+    "author": "JUSTGAME (https://sketchfab.com/JUSTGAME)",
+    "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "source": "https://sketchfab.com/3d-models/suzuki-hayabusa-121f40c2c0974fb08823f3bd93c578fe",
+    "title": "Suzuki Hayabusa",
+    "meshCompression": "Draco; position 16, normal 12, UV 14 bits; no simplification"
+  },
+  {
+    "id": "yamaha_banshee_350",
+    "originalBytes": 8135776,
+    "downloadBytes": 858736,
+    "originalSha256": "44df297cf2e594615952936d9b9c652c249f8b534720e484a895c82caad2c21b",
+    "hostedSha256": "6b246fd461a4c5479ccc2fa9c4c5011a8fee39ff089b9c32aaff6444a1a3b202",
+    "textureLimit": 1024,
+    "author": "Ritowelchapio (https://sketchfab.com/Ritowelchapio)",
+    "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "source": "https://sketchfab.com/3d-models/yamaha-banshee-350-f4853d97007a4da9b0e86fa39c55577d",
+    "title": "Yamaha banshee 350",
+    "meshCompression": "Draco; position 16, normal 12, UV 14 bits; no simplification"
+  },
+  {
+    "id": "yamaha_yzf-r1_race",
+    "originalBytes": 43430808,
+    "downloadBytes": 9957208,
+    "originalSha256": "66244c438823b4df70ec448b07fa9d147dcb8d6e89f031271aad5da182a9512d",
+    "hostedSha256": "b8f7e2952f5cd84c29554f8484161d2eaf25bd5ea759ab6c598dd5aa5bb392dc",
+    "textureLimit": 512,
+    "author": "dragos12_ (https://sketchfab.com/dragos12_)",
+    "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "source": "https://sketchfab.com/3d-models/yamaha-yzf-r1-race-8a020dc63e3e41139a4d5eea651bdcbc",
+    "title": "Yamaha YZF-R1 RACE",
+    "meshCompression": "Draco; position 16, normal 12, UV 14 bits; no simplification"
+  },
+  {
+    "id": "yamaha_yzf-r6_race",
+    "originalBytes": 30900416,
+    "downloadBytes": 8234796,
+    "originalSha256": "e4eff978c8496f5234cadf110ea504089ab981b5dd19be52c8099e2efdca37c3",
+    "hostedSha256": "9c218b33c8e1e3d359831ea82d89c9c5964318e0ccbbc2006bbf49eb4055a4eb",
+    "textureLimit": 512,
+    "author": "dragos12_ (https://sketchfab.com/dragos12_)",
+    "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "source": "https://sketchfab.com/3d-models/yamaha-yzf-r6-race-3cb4c772d831451ca034fc6274306930",
+    "title": "Yamaha YZF-R6 RACE",
+    "meshCompression": "Draco; position 16, normal 12, UV 14 bits; no simplification"
+  }
+]
