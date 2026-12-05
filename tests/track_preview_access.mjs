@@ -28,3 +28,5 @@ for(const url of ['/track-test/world.html','/track-test/'+'b'.repeat(32)+'/world
 assert.match(readFileSync('web/track-test/index.html','utf8'),/href="\.\/world\.html"/);
 assert.doesNotMatch(readFileSync('web/index.html','utf8'),/world\.html|world-preview/);
 console.log('PRIVATE_WORLD_ACCESS_OK');
+
+for(const key of [k,ownerKey]){assert.equal(previewAccess({url:'/track-test/'+key+'/world-bikes.js',headers:{}},res,h,ownerHash),'web/track-test/world-bikes.js');assert.equal(previewAccess({url:'/track-test/'+key+'/motorcycles/suzuki_gsxr_750.glb',headers:{}},res,h,ownerHash),'web/track-test/motorcycles/suzuki_gsxr_750.glb');}for(const url of ['/track-test/world-bikes.js','/track-test/'+k+'/motorcycles/unknown.glb','/track-test/'+'b'.repeat(32)+'/world-bikes.js'])assert.equal(check(url),null);assert.doesNotMatch(readFileSync('web/index.html','utf8'),/world-bikes|IMPORT BIKES/);console.log('PRIVATE_BIKE_ACCESS_OK');
