@@ -68,7 +68,7 @@ header small{font-size:9px;letter-spacing:0;text-shadow:0 1px 3px #000;white-spa
 import * as THREE from 'three';
 import {createWorldOnline} from './world-online.js';
 import {createDJ,createFestivalStage,installVehicleLights} from './world-festival.js';
-import {BIKES,bikeEntry,bikeProfile,savedBikeNames,importBikeFiles,loadBike} from './world-bikes.js';
+import {BIKES,bikeEntry,bikeProfile,savedBikeNames,importBikeFiles,loadBike,spinBike} from './world-bikes.js';
 import {buildLandscape,surfaceTexture,planarUV} from './world-landscape.js';
 import {buildDunes,sandArea,terrainHeight,terrainSlope,terrainPose,offroadSetup,sandDrive,OFFROAD_FLAGS} from './world-offroad.js';
 import {buildVenue} from '/trackVenues.js';
@@ -220,7 +220,7 @@ let smokeClock=0,smokeIndex=0;const wheelPoint=new THREE.Vector3();
 function updateSmoke(dt,frontSlip,rearSlip){
  const intensity=Math.max(frontSlip,rearSlip);smokeClock+=dt;
  if(intensity>.12&&smokeClock>Math.max(.035,.12-intensity*.075)){smokeClock=0;let emitted=0;
-  for(const wheel of wheels){const front=wheel.parent?.name==='FrontSteeringPivot',amount=front?frontSlip:rearSlip;if(amount<.12)continue;wheel.getWorldPosition(wheelPoint);emitSmoke(wheelPoint.x,wheelPoint.z,amount);emitted++;}
+  if(bike)spinBike(bikeRig,direction*Math.hypot(vx,vz)*dt);for(const wheel of wheels){const front=wheel.parent?.name==='FrontSteeringPivot',amount=front?frontSlip:rearSlip;if(amount<.12)continue;wheel.getWorldPosition(wheelPoint);emitSmoke(wheelPoint.x,wheelPoint.z,amount);emitted++;}
   if(!emitted){for(const side of [-1,1])for(const axle of [-1,1]){const amount=axle<0?frontSlip:rearSlip;if(amount>.12)emitSmoke(car.position.x+Math.cos(heading)*side*.75+Math.sin(heading)*axle*1.25,car.position.z-Math.sin(heading)*side*.75+Math.cos(heading)*axle*1.25,amount);}}
  }
  for(const p of smokePool){if(!p.sprite.visible)continue;p.age+=dt;if(p.age>2.15){p.sprite.visible=false;continue;}p.sprite.position.x+=dt*p.windX;p.sprite.position.z+=dt*p.windZ;p.sprite.position.y+=dt*.56;p.sprite.scale.setScalar(.65+p.age*2.25);p.sprite.material.opacity=Math.min(.52,p.age*4)*(1-p.age/2.15)*p.intensity;}
