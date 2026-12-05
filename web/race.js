@@ -58,7 +58,7 @@ export class DragRace {
     const view=raceView(readPreference(RACE_VIEW_KEY));Object.assign(this,{cameraMode:view.mode,cameraDistance:view.distance,cameraHeight:view.height,cameraYaw:view.yaw,cameraPitch:view.pitch,cameraLocked:view.locked});this.audio.muted=view.muted;this.atmosphere.mode=view.light;
     this.contacts=new Map();
     this.engineFailureFX=[new EngineFailureFx(scene),new EngineFailureFx(scene)];
-    this.smoke=[];
+    this.smoke=[];this.smokePool=[];
     this.clock=new RaceClock();
     this.best=this.getBest();
     this.bindUI();
@@ -349,7 +349,7 @@ export class DragRace {
     if(quick){const drive=rivalDriving(quick.rival,this.aiProfile);this.aiDelay=drive.delay;this.aiStageThrottle=drive.stageThrottle;this.aiShiftRpm=drive.shiftRpm;}
     this.phase="warmup";this.warmingBurnout=false;const readyControl=document.getElementById?.('warmup-ready');if(readyControl){readyControl.disabled=false;readyControl.textContent='READY TO RACE';}this.countdown=3.2;this.elapsed=0;this.throttle=false;this.throttleValue=0;
     this.earlyThrottle=false;this.finishTime=0;this.aiFinishTime=0;this.steerInput=0;this.finishReplay=new FinishReplay(this.raceDistance);
-    this.smoke.forEach(p=>{p.mesh.removeFromParent();p.mesh.material.dispose();});this.smoke=[];this.playerSmokeCredit=this.rivalSmokeCredit=0;
+    this.recycleAllSmoke();this.playerSmokeCredit=this.rivalSmokeCredit=0;
     this.ui.throttle.classList.remove("pressed");
     this.ui.race.hidden=false;this.ui.result.hidden=true;this.ui.signal.style.opacity="1";
     this.ui.robot.hidden=false;this.ui.robot.dataset.state="yellow1";this.ui.signal.hidden=true;
@@ -364,7 +364,7 @@ export class DragRace {
     this.getCar().visible=false;
     this.track.visible=true;this.controls.enabled=false;
     document.body.classList.add("in-race");
-    this.treeBulbs.forEach(b=>b.material.emissive.set("#231509"));
+    this.presentedLamp=null;this.treeBulbs.forEach(b=>b.material.emissive.set("#231509"));
     this.updateGauge(this.playerVehicle.rpm);this.updateSpeedometer(0,1);
     this.frameCamera(.5,true);
     this.updateShiftButton();
@@ -402,6 +402,7 @@ export class DragRace {
   }
   exit(){
     this.clearQuickRival();
+    this.recycleAllSmoke();
     this.engineFailureFX?.forEach(fx=>fx.clear());
     this.recordWorkshopCondition(this.phase==='complete');
     this.clearReplayPresentation();
@@ -482,7 +483,7 @@ export class DragRace {
     const launch=!this.playerVehicle?.started&&!(this.phase==='warmup'&&this.warmingBurnout);
     const range=launch?profile.launch:profile.shift;
     this.ui.tach.style.transform="translateX(-50%) rotate("+rpmAngle(rpm,profile.tach.maxRpm).toFixed(2)+"deg)";
-    this.ui.tachReadout.textContent=(rpm/1000).toFixed(1);
+    const readout=(rpm/1000).toFixed(1);if(this.ui.tachReadout.textContent!==readout)this.ui.tachReadout.textContent=readout;
     if(this.bandMode!==launch){this.dial?.setBand(range.min,range.max);this.bandMode=launch;}
     const perfect=rpm>=range.min&&rpm<=range.max;
     this.ui.tachHint.textContent=launch?(perfect?'HOLD REVS · LAUNCH ON GREEN':rpm>range.max?'EASE THROTTLE':'BUILD LAUNCH REVS'):
@@ -498,14 +499,16 @@ export class DragRace {
   updateSpeedometer(kmh,gear){
     const needle=document.getElementById('speed-needle'),readout=document.getElementById('speed-readout');
     if(needle)needle.style.transform='translateX(-50%) rotate('+rpmAngle(kmh,this.profile.speedometer?.maxKmh||240).toFixed(2)+'deg)';
-    if(readout)readout.textContent=String(Math.round(kmh));
-    const display=document.getElementById('cluster-gear');if(display)display.textContent='GEAR '+gear;
+    if(readout){const value=String(Math.round(kmh));if(readout.textContent!==value)readout.textContent=value;}
+    const display=document.getElementById('cluster-gear');if(display&&display.textContent!=='GEAR '+gear)display.textContent='GEAR '+gear;
   }
   drivenWheels(wheels,profile=this.profile){
     const sorted=[...wheels].sort((a,b)=>a.getWorldPosition(new THREE.Vector3()).z-b.getWorldPosition(new THREE.Vector3()).z);
     const axle=profile.traction?.drivenAxle||'front';
     return new Set(axle==='all'?sorted:axle==='rear'?sorted.slice(-2):sorted.slice(0,2));
   }
+  recycleSmoke(p){p.mesh.removeFromParent();if(p.mesh.isSprite){(this.smokePool||=[]).push(p);}else{p.mesh.geometry?.dispose();p.mesh.material.dispose();}}
+  recycleAllSmoke(){for(const p of this.smoke||[])this.recycleSmoke(p);this.smoke=[];}
   makeSmoke(amount=1,rival=false,density=0) {
     if(!this.smokeTexture){
       const canvas=document.createElement('canvas');canvas.width=canvas.height=64;const ctx=canvas.getContext('2d');
@@ -515,15 +518,15 @@ export class DragRace {
     }
     const car=rival?this.aiCar:this.player;const wheels=rival?this.aiDrivenWheels:(this.playerDrivenWheels||this.drivenWheels(this.playerWheels));const vehicle=rival?this.aiVehicle:this.playerVehicle;const driven=[...(wheels||[])].filter(w=>!vehicle?.gripMode||wheelSlip(vehicle,w.userData.gripSide)>.15).map(w=>w.getWorldPosition(new THREE.Vector3()));
     for(let j=0;j<amount;j++){
-      const material=new THREE.SpriteMaterial({map:this.smokeTexture,color:0xd7dce0,transparent:true,opacity:.22,depthWrite:false});
-      const mesh=new THREE.Sprite(material);const key=rival?'rivalSmokeWheel':'playerSmokeWheel';this[key]=(this[key]||0)+1;const wheel=driven[(this[key]-1)%driven.length];
+      const particle=(this.smokePool||=[]).pop()||{mesh:new THREE.Sprite(new THREE.SpriteMaterial({map:this.smokeTexture,color:0xd7dce0,transparent:true,opacity:.22,depthWrite:false}))};
+      const mesh=particle.mesh,material=mesh.material;const key=rival?'rivalSmokeWheel':'playerSmokeWheel';this[key]=(this[key]||0)+1;const wheel=driven[(this[key]-1)%driven.length];
       const position=wheel||new THREE.Vector3(car.position.x+(Math.random()-.5)*1.4,.1,car.position.z-1.2);
       mesh.position.copy(this.track.worldToLocal(position.clone()));mesh.position.y=.14;mesh.position.z+=.12;
       const heavy=density>0;
       const lifetime=heavy?1.65+Math.min(1.1,density*.42):1.25;
       const opacity=heavy?Math.min(.56,.27+density*.105):.25;
       mesh.scale.setScalar(heavy?.62+density*.20+Math.random()*.24:.4+Math.random()*.2);material.opacity=opacity;
-      this.track.add(mesh);this.smoke.push({mesh,life:0,lifetime,opacity,heavy,rival});
+      this.track.add(mesh);Object.assign(particle,{life:0,lifetime,opacity,heavy,rival});this.smoke.push(particle);
     }
   }
   tick(dt){
@@ -594,9 +597,9 @@ export class DragRace {
     document.body.classList.toggle('camera-locked',!!this.cameraLocked);
     const lamp=launchLampState(this.countdown,this.phase);
     this.ui.robot.hidden=this.phase==='warmup'||this.phase==='complete'||this.phase==='garage'||p.started&&this.elapsed>1.3;
-    this.ui.robot.dataset.state=lamp;
-    this.ui.robot.setAttribute('aria-label',lamp==='green'?'Green: launch':lamp==='ready'?'Both yellows: arms raised':lamp==='yellow1'?'First yellow: right lane ready':'Second yellow: left lane ready');
-    const bulbs=launchBulbs(lamp);this.treeBulbs.forEach((bulb,i)=>bulb.material.emissive.set(bulbs[i]?(i===2?'#21ff71':'#ffae18'):'#27180d'));
+    const lampChanged=this.ui.robot.dataset.state!==lamp||this.presentedLamp!==lamp;this.presentedLamp=lamp;this.ui.robot.dataset.state=lamp;
+    if(lampChanged)this.ui.robot.setAttribute('aria-label',lamp==='green'?'Green: launch':lamp==='ready'?'Both yellows: arms raised':lamp==='yellow1'?'First yellow: right lane ready':'Second yellow: left lane ready');
+    const bulbs=launchBulbs(lamp);if(lampChanged)this.treeBulbs.forEach((bulb,i)=>bulb.material.emissive.set(bulbs[i]?(i===2?'#21ff71':'#ffae18'):'#27180d'));
     // Reposition during staging as well, including multiplayer rematches.
     const warming=this.phase==='warmup';
     this.player.position.x=-2.85+(warming?p.stagingLateral||0:(p.lateral||0)+(p.launchLateral||0));this.aiCar.position.x=2.85+(warming?a.stagingLateral||0:(a.lateral||0)+(a.launchLateral||0));
@@ -645,7 +648,7 @@ export class DragRace {
       particle.mesh.scale.multiplyScalar(1+dt*(particle.heavy?1.0:.8));
       const lifetime=particle.lifetime||1.25;
       particle.mesh.material.opacity=(particle.opacity||.25)*Math.max(0,1-particle.life/lifetime);
-      if(particle.life>lifetime){particle.mesh.removeFromParent();if(!particle.mesh.isSprite)particle.mesh.geometry?.dispose();particle.mesh.material.dispose();this.smoke.splice(i,1);}
+      if(particle.life>lifetime){this.recycleSmoke(particle);this.smoke.splice(i,1);}
     }
     this.updateShiftButton();this.updateGauge(p.rpm);this.ui.rpm.textContent=String(Math.round(p.rpm));const conditionLabel=document.getElementById('race-engine-condition');if(conditionLabel){const health=Math.round(p.engineHealth??100),heat=Math.round(p.engineHeat??78);conditionLabel.textContent=engineBlown(p)?engineFailureMessage(p):health+'% · '+heat+'°C';conditionLabel.style.color=health<85||heat>108?'#ff925b':'';}
     const displaySpeed=(this.phase==='warmup'?p.stagingSpeed||0:p.speed)*3.6;this.ui.speed.textContent=String(Math.round(displaySpeed));
