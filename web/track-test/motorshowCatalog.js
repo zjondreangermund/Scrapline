@@ -1,6 +1,6 @@
 import {VEHICLE_CATALOG} from '/vehicleCatalog.js';
 // Development inventory only. These do not enter the race/garage catalogue.
-const r6={url:'./motorcycles/yamaha-r6-recording.mp3',label:'Real Yamaha R6 recording · model year and race exhaust unverified',source:'https://freesound.org/people/bodhistone/sounds/855305/',author:'bodhistone',license:'CC0'};
+const r6={url:'./motorcycles/r6-idle.wav',label:'Real Yamaha R6 recording · model year and race exhaust unverified',source:'https://freesound.org/people/bodhistone/sounds/855305/',author:'bodhistone',license:'CC0'};
 export const MOTORSHOW_ADDITIONS=[
  {id:'suzuki_gsxr_750',title:'Suzuki GSX-R750',kind:'Motorcycle',spec:'750 cc inline-four · four-stroke',author:'Silyboy',source:'https://sketchfab.com/3d-models/suzuki-gsxr-750-3e05cd872ef0458ca3d6b0770bb03622'},
  {id:'suzuki_hayabusa',title:'Suzuki Hayabusa',kind:'Motorcycle',spec:'GSX1300 · inline-four · four-stroke',author:'JUSTGAME',source:'https://sketchfab.com/3d-models/suzuki-hayabusa-121f40c2c0974fb08823f3bd93c578fe',audio:{url:'./motorcycles/hayabusa-recording.mp3',label:'Real Suzuki GSX1300 Hayabusa startup and departure',source:'https://freesound.org/people/Heigh-hoo/sounds/49326/',author:'Heigh-hoo',license:'CC0'}},

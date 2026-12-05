@@ -1,6 +1,9 @@
 import {Room,ServerError} from '@colyseus/core';
 import {validPreviewKey} from './trackPreviewAccess.js';
 import {selection} from './RaceSimulation.js';
+import {existsSync} from 'node:fs';
+import {bikeEntry} from '../web/track-test/world-bike-catalog.js';
+export function worldSelection(input={},available=b=>existsSync(new URL('../web/track-test/motorcycles/'+b.file,import.meta.url))||existsSync(new URL('../web/track-test/motorcycles/'+b.file+'.gz',import.meta.url))){const bike=bikeEntry(input?.car);if(!bike)return selection(input);if(!available(bike))throw new ServerError(400,'Shared motorcycle model is not deployed.');return {...selection({...input,car:'golf-mk1',engineMods:{},modular:{},gearbox:'factory'}),car:bike.id};}
 // One two-seat room, reachable only with the current world-preview capability.
 // Nearby opted-in media frames are forwarded transiently, never persisted.
 const WORLD_HASH=process.env.CRANK_WORLD_PREVIEW_HASH||'3511617db9c695f7814969dafe8f94ff040ffad94b0100e30410fb6282ac6d4d';
@@ -8,7 +11,7 @@ let activeRoom=null;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function worldPose(m){
  if(!m||!['x','z','heading','speed'].every(k=>typeof m[k]==='number'&&Number.isFinite(m[k])))return null;
- return {x:clamp(m.x,-655,365),z:clamp(m.z,-1400,145),heading:Math.atan2(Math.sin(m.heading),Math.cos(m.heading)),speed:clamp(m.speed,0,150),steer:clamp(Number.isFinite(m.steer)?m.steer:0,-1,1),direction:m.direction===-1?-1:1,rpm:clamp(Number.isFinite(m.rpm)?m.rpm:900,0,12000),throttle:clamp(Number.isFinite(m.throttle)?m.throttle:0,0,1),engineRunning:m.engineRunning!==false,micOn:m.micOn===true,radioOn:m.radioOn===true,lightsOn:m.lightsOn!==false};
+ return {x:clamp(m.x,-655,365),z:clamp(m.z,-1400,145),heading:Math.atan2(Math.sin(m.heading),Math.cos(m.heading)),speed:clamp(m.speed,0,150),steer:clamp(Number.isFinite(m.steer)?m.steer:0,-1,1),direction:m.direction===-1?-1:1,rpm:clamp(Number.isFinite(m.rpm)?m.rpm:900,0,16500),throttle:clamp(Number.isFinite(m.throttle)?m.throttle:0,0,1),engineRunning:m.engineRunning!==false,micOn:m.micOn===true,radioOn:m.radioOn===true,lightsOn:m.lightsOn!==false};
 }
 export function signalPart(m){return !!m&&typeof m.to==='string'&&m.to.length<=64&&typeof m.id==='string'&&/^[a-z0-9-]{1,40}$/.test(m.id)&&Number.isInteger(m.i)&&Number.isInteger(m.n)&&m.n>=1&&m.n<=32&&m.i>=0&&m.i<m.n&&typeof m.data==='string'&&m.data.length<=700;}
 export class PrivateWorldRoom extends Room{
@@ -30,7 +33,7 @@ export class PrivateWorldRoom extends Room{
   this.onMessage('audioRetry',c=>{const now=Date.now();if(!this.people.has(c.sessionId)||this.people.size!==2||now-this.lastAudioRetry<2500)return;this.lastAudioRetry=now;this.broadcast('audioRetry',{epoch:++this.audioEpoch});});
   this.clock.setInterval(()=>this.publish(),100);
  }
- onAuth(c,m){if(!validPreviewKey(m?.key,WORLD_HASH))throw new ServerError(403,'Private world invite required.');const config=selection(m.config||{});return {config};}
+ onAuth(c,m){if(!validPreviewKey(m?.key,WORLD_HASH))throw new ServerError(403,'Private world invite required.');const config=worldSelection(m.config||{});return {config};}
  onJoin(c,m,auth){
   const slot=[...this.people.values()].some(p=>p.slot===0)?1:0,config=auth.config;
   const {name,car,paint,wheelDark,rimStyle,bonnetStyle,interiorStyle,modular,fourLights,engineMods}=config;

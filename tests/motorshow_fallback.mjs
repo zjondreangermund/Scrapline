@@ -11,7 +11,7 @@ const $=id=>document.getElementById(id),change=(id,value)=>{$(id).value=value;$(
 assert.match($('status').textContent,/needs WebGL/);assert.equal($('vehicle-name').textContent,'Suzuki GSX-R750');assert.ok($('rotate').disabled);
 change('vehicle','suzuki_hayabusa');assert.match($('audio').src,/hayabusa-recording\.mp3$/);assert.equal($('audio').hidden,false);assert.match($('audioStatus').textContent,/Real Suzuki/);
 change('vehicle','yamaha_banshee_350');assert.equal($('audio').hasAttribute('src'),false);assert.equal($('audio').hidden,true);assert.match($('audioStatus').textContent,/still needed/);
-change('vehicle','2015_yamaha_yzf-r6');assert.match($('audio').src,/yamaha-r6-recording\.mp3$/);
+change('vehicle','2015_yamaha_yzf-r6');assert.match($('audio').src,/r6-idle\.wav$/);
 change('category','ATV');assert.equal($('vehicle').options.length,1);assert.equal($('vehicle').value,'yamaha_banshee_350');assert.equal($('audio').hasAttribute('src'),false);
 change('category','All');assert.equal($('vehicle').options.length,49);
 dom.window.dispatchEvent(new dom.window.Event('pagehide'));dom.window.close();console.log('MOTORSHOW_FALLBACK_OK selection, filters and per-vehicle audio survive unavailable WebGL; stale audio cleared');
