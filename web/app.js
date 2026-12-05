@@ -184,7 +184,7 @@ function init() {
   resize();
   const qualitySelect=$('render-quality');qualitySelect.value=qualityMode;
   qualitySelect.addEventListener('change',()=>{qualityMode=qualitySelect.value;try{localStorage.setItem('scrapline-render-quality',qualityMode);}catch{}message(qualityMode==='sharp'?'Sharp garage; race graphics adjust for smoothness.':qualityMode==='smooth'?'Smoother performance selected.':'Automatic graphics selected.');});
-  let previousFrame = performance.now(),wasRacing=false,lastSurfaceCheck=0;
+  let previousFrame = performance.now(),wasRacing=false,lastSurfaceCheck=0,lastSurfaceRacing=false;
   document.addEventListener("visibilitychange",()=>{
     previousFrame=performance.now();race?.clock.reset();if(race)race.greenShownAt=null;
     if(document.hidden)garageLab?.stopTest();race?.setAudioActive(!document.hidden);
@@ -206,7 +206,7 @@ function init() {
     // Resize events already handle orientation and fullscreen. A low-rate fallback
     // catches missed events without forcing layout reads on every animation frame.
     let surfaceChanged=false;
-    if(now-lastSurfaceCheck>=250){lastSurfaceCheck=now;
+    if(now-lastSurfaceCheck>=250||racing!==lastSurfaceRacing){lastSurfaceRacing=racing;lastSurfaceCheck=now;
     const targetScale=safeScale(renderScale(qualityMode,devicePixelRatio||1,racing,adaptiveScale,mobileDevice));
     if(Math.abs(targetScale-resolutionScale)>.01){resolutionScale=targetScale;resize();}
     surfaceChanged=syncRenderSurface(renderer,camera,container,resolutionScale,(w,h)=>{
@@ -224,7 +224,7 @@ function init() {
     frameCost+=Math.max(performance.now()-start,dt*1000);qualityFrames++;
     if(!qualityStarted)qualityStarted=now;
     if(now-qualityStarted>1000){
-      if(qualityFrames>=8&&(mobileDevice?(racing||qualityMode!=='sharp'):qualityMode==='auto'&&racing))adaptiveScale=nextAdaptiveScale(adaptiveScale,frameCost/qualityFrames,mobileDevice);
+      if(qualityFrames>=(racing?2:8)&&(mobileDevice?(racing||qualityMode!=='sharp'):qualityMode==='auto'&&racing))adaptiveScale=nextAdaptiveScale(adaptiveScale,frameCost/qualityFrames,mobileDevice);
       frameCost=0;qualityFrames=0;qualityStarted=now;
     }
   }
