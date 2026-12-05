@@ -21,7 +21,7 @@ export async function fitRider(root,b,model,source){
  if(!bones.Hips||!bones.Head||!bones.LeftFoot||!bones.LeftToeBase)throw Error('racer_bikecar skeleton unavailable');
  rider.updateWorldMatrix(true,true);const head=bones.Head.getWorldPosition(v3()),foot=bones.LeftFoot.getWorldPosition(v3()),fwd=bones.LeftToeBase.getWorldPosition(v3()).sub(foot);rider.rotation.y=Math.atan2(-fwd.x,-fwd.z);rider.scale.multiplyScalar((b.riderHeight||1.58)/Math.max(.01,head.distanceTo(foot)));rider.updateWorldMatrix(true,true);
  const hipTarget=root.localToWorld(v3(...b.seat).add(v3(0,.085,0))),hip=bones.Hips.getWorldPosition(v3());rider.position.add(root.worldToLocal(hipTarget.clone()).sub(root.worldToLocal(hip)));rider.updateWorldMatrix(true,true);
- if(bones.Spine&&bones.Neck)alignBone(bones.Spine,bones.Neck,root.localToWorld(v3(0,b.seat[1]+(b.atv?.49:.42),b.seat[2]-(b.atv?.23:b.id==='r6-2015'?.54:.52))));
+ if(bones.Spine&&bones.Neck)alignBone(bones.Spine,bones.Neck,root.localToWorld(v3(0,b.seat[1]+(b.atv?.49:.42),b.seat[2]-(b.atv?.23:b.torsoReach??(b.id==='r6-2015'?.54:.52)))));
  const contacts=[];
  for(const [side,sign] of [['Left',-1],['Right',1]]){
   const authored=null;
@@ -36,12 +36,16 @@ export async function fitRider(root,b,model,source){
 }
 // Split combined rim/brake exports by actual triangle location; preserve every
 // triangle, attribute and material. This also separates the ATV's merged rear wheel.
-function splitMesh(mesh,root,classify){const geo=mesh.geometry,pos=geo.getAttribute('position'),index=geo.index?.array||Array.from({length:pos.count},(_,i)=>i),groups=new Map(),point=v3();mesh.updateWorldMatrix(true,false);root.updateWorldMatrix(true,false);
+export function splitMesh(mesh,root,classify){const geo=mesh.geometry,pos=geo.getAttribute('position'),index=geo.index?.array||Array.from({length:pos.count},(_,i)=>i),groups=new Map(),point=v3();mesh.updateWorldMatrix(true,false);root.updateWorldMatrix(true,false);
  for(let i=0;i<index.length;i+=3){point.set(0,0,0);for(let j=0;j<3;j++)point.add(v3().fromBufferAttribute(pos,index[i+j]));point.multiplyScalar(1/3).applyMatrix4(mesh.matrixWorld);root.worldToLocal(point);const group=classify(point);if(!groups.has(group))groups.set(group,[]);groups.get(group).push(index[i],index[i+1],index[i+2]);}
  const result=new Map();for(const [key,indices] of groups){const part=new T.BufferGeometry();for(const [name,attribute] of Object.entries(geo.attributes))part.setAttribute(name,attribute);part.setIndex(indices);part.computeBoundingBox();part.computeBoundingSphere();const child=new T.Mesh(part,mesh.material);child.name=mesh.name+'_'+key;child.position.copy(mesh.position);child.quaternion.copy(mesh.quaternion);child.scale.copy(mesh.scale);mesh.parent.add(child);result.set(key,child);}mesh.removeFromParent();return result;
 }
 function hub(root,parts,name,front,radius,center){const spin=new T.Group(),steer=new T.Group();steer.name=name+'Steer';spin.name=name+'Spin';steer.position.copy(center);root.add(steer);steer.add(spin);root.updateWorldMatrix(true,true);for(const part of parts)spin.attach(part);return {bone:spin,axis:v3(1,0,0),radius,steer:front?steer:null,base:spin.quaternion.clone(),angle:0};}
 function prepareWheels(root,model,b){const wheels=[],steering=[];
+ if(b.wheelNodes){
+  for(const [i,name] of b.wheelNodes.entries()){const tyre=model.getObjectByName(name);if(!tyre?.isMesh)throw Error('Uploaded wheel unavailable: '+name);const parts=[tyre,...(b.rimNodes?.[i]||[]).map(n=>model.getObjectByName(n)).filter(Boolean)],w=hub(root,parts,'BikeWheel'+i,i===0,worldSize(tyre).y/2,root.worldToLocal(worldCentre(tyre)));wheels.push(w);if(w.steer)steering.push({node:w.steer,base:w.steer.quaternion.clone(),axis:v3(0,1,0)});}
+  const handle=new T.Group();handle.position.set(0,b.grip[1],b.grip[2]);root.add(handle);root.updateWorldMatrix(true,true);for(const name of b.barNodes||[]){const part=model.getObjectByName(name);if(part)handle.attach(part);}steering.push({node:handle,base:handle.quaternion.clone(),axis:v3(0,1,0)});return {wheels,steering};
+ }
  const tyres=b.atv?['Object_6','Object_12','Object_7'].map(n=>model.getObjectByName(n)):[meshNamed(model,o=>/fronttyre|Wheel_F.*tyres/i.test(materialName(o)+' '+o.name)),meshNamed(model,o=>/backtyre|Wheel_B.*tyres/i.test(materialName(o)+' '+o.name))];
  // Suzuki uses one shared tyre material, so names take priority.
  if(b.id==='gsxr750'){tyres[0]=model.getObjectByName('Wheel_F_tyres');tyres[1]=model.getObjectByName('Wheel_B_tyres');}
@@ -70,6 +74,7 @@ export async function assembleBike(root,b,model,riderSource){
  if(b.id.startsWith('r')){const front=meshNamed(model,o=>/mat_fronttyre/.test(materialName(o))),rear=meshNamed(model,o=>/mat_backtyre/.test(materialName(o)));if(front&&rear){const f=bounds(front),r=bounds(rear),fc=f.getCenter(v3()),rc=r.getCenter(v3());tilt.rotation.x=Math.atan2(r.min.y-f.min.y,rc.z-fc.z);assembly.updateWorldMatrix(true,true);tilt.position.y-=Math.min(bounds(front).min.y,bounds(rear).min.y);assembly.updateWorldMatrix(true,true);}}
  const {wheels,steering}=prepareWheels(assembly,model,b);const rider=await fitRider(assembly,b,model,riderSource);root.add(assembly);return {assembly,pivot,tilt,rider,model,wheels,steering,steerCenter:v3(0,b.grip[1],b.grip[2])};
 }
+export const loadWorldGltf=url=>loader.loadAsync(url);
 export async function loadBike(root,b){if(!bikeEntry(b.id))throw Error('Unsupported motorcycle');const g=await loader.loadAsync('./motorcycles/'+b.file);try{return await assembleBike(root,b,g.scene);}catch(e){disposeBike({assembly:g.scene});throw e;}}
 export function disposeBike(rig){if(!rig)return;const geos=new Set(),mats=new Set(),textures=new Set();rig.assembly.traverse(o=>{if(o.geometry)geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m){mats.add(m);for(const v of Object.values(m))if(v?.isTexture)textures.add(v);}});rig.assembly.removeFromParent();for(const x of geos)x.dispose();for(const x of mats)x.dispose();for(const x of textures){x.source?.data?.close?.();x.dispose();}}
 
