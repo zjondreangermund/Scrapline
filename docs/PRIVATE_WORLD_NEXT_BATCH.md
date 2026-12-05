@@ -36,3 +36,7 @@ Authentic GSX-R750, R1, Banshee, S1000 RR, ZX-10R, H2 and i8 recordings are stil
 - Existing main-game regression suite, including the restored graphics and exact approved car-audio checks.
 
 Browser tests use optional tooling outside the shipped dependency tree. Physical-phone performance and listening are not claimed.
+
+## Wheel-centre follow-up
+
+Split meshes compact their referenced vertex attributes and remap indices, including normalized/interleaved attributes and morph targets. Keeping the source's full vertex arrays made precise bounds cover both rear i8 wheels despite separate index lists, so both hubs could be placed at the axle midpoint. Compaction preserves all source triangles while giving each split part independent bounds. The i8 uses the existing principal-axis wheel helper to retain its real axle planes and remove the exported parked steering angle before driving. Existing car wheel behavior is unchanged; the helper is only newly exported. Regression checks verify four separate i8 hub centres and less than 25 mm geometry-centre movement during rotation, plus the affected existing bike wheel splits.
