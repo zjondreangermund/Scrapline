@@ -31,12 +31,12 @@ async function removeLegacyLivery(win){await new Promise((resolve,reject)=>{cons
 async function migrateLegacyFiles(win,status,snapshot){
  const archived=await garageRequest('/api/garage/files');
  const hashBytes=async bytes=>[...new Uint8Array(await win.crypto.subtle.digest('SHA-256',bytes))].map(n=>n.toString(16).padStart(2,'0')).join('');
- if(Object.keys(snapshot.saves).length||snapshot.livery){const blob=new Blob([JSON.stringify(snapshot)],{type:'application/json'}),hash=await hashBytes(await blob.arrayBuffer()),name='save-'+hash+'.json';if(!archived.files[name]){status('Preserving your original garage backup online…');const response=await fetch('/api/garage/files/'+name,{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/octet-stream','X-CRANK-Garage':'1'},body:blob});const result=await response.json();if(!response.ok)throw Error(result.error||'Could not archive the original save.');Object.assign(archived.files,result.files);}}
+ if(Object.keys(snapshot.saves).length||snapshot.livery){const blob=new Blob([JSON.stringify(snapshot)],{type:'application/json'}),hash=await hashBytes(await blob.arrayBuffer()),name='save-'+hash+'.json';if(!archived.files[name]){status('Preparing your garage…');const response=await fetch('/api/garage/files/'+name,{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/octet-stream','X-CRANK-Garage':'1'},body:blob});const result=await response.json();if(!response.ok)throw Error(result.error||'Could not archive the original save.');Object.assign(archived.files,result.files);}}
 
  for(const name of ['volkswagen.glb','racer_bikecar.glb','engine-tfsi.glb','engine-2jz.glb','engine-reference.glb','mural-1.jpg','mural-2.jpg','mural-3.jpg']){
   const blob=await readSavedModel(name,win.indexedDB);if(!blob)continue;
   const bytes=await blob.arrayBuffer(),hash=await hashBytes(bytes);
-  if(archived.files[name]?.sha256!==hash){status('Moving existing '+name+' online…');const response=await fetch('/api/garage/files/'+name,{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/octet-stream','X-CRANK-Garage':'1'},body:blob});const result=await response.json();if(!response.ok)throw Error(result.error||'Could not archive '+name);Object.assign(archived.files,result.files);}
+  if(archived.files[name]?.sha256!==hash){status('Preparing your garage…');const response=await fetch('/api/garage/files/'+name,{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/octet-stream','X-CRANK-Garage':'1'},body:blob});const result=await response.json();if(!response.ok)throw Error(result.error||'Could not archive '+name);Object.assign(archived.files,result.files);}
   await removeLegacyFile(win,name);
  }
  return archived.files;
