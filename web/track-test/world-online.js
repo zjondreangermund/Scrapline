@@ -1,4 +1,4 @@
-import {applyLivery} from '/liveryProjection.js';
+import {applyLivery} from './garage/liveryProjection.js';
 import {validateLivery} from '/liverySchema.js';
 // Private free-roam transport; positional snapshots use the existing game server.
 // Media is relayed transiently only within the private room; no recording or storage.
@@ -14,9 +14,9 @@ import {terrainHeight,terrainPose} from './world-offroad.js';
 import {bikeEntry,bikeProfile,loadBike,spinBike,steerBike,bikeLean,updateBikeRider,disposeBike} from './world-bikes.js';
 import {enhanceMaterials} from '/world.js';
 import {rigWheels,groundVehicle,prepareFrontSteering,setFrontSteering,spinWheel} from '/carDetails.js';
-import {applyRims,tintRims} from '/customRims.js';
-import {applyGolfParts} from '/golfParts.js';
-import {applyModular} from '/modularGolf.js';
+import {applyRims,tintRims} from './garage/customRims.js';
+import {applyGolfParts} from './garage/golfParts.js';
+import {applyModular} from './garage/modularGolf.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function proximity(local,remote){
  const distance=Math.hypot(local.x-remote.x,local.z-remote.z);

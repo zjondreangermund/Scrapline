@@ -84,7 +84,7 @@ import {vehicleProfile} from './world-vehicles.js';
 import {privateCarEntry} from './world-private-catalog.js';
 import {loadPrivateCar} from './world-private-cars.js';
 import {catalogVehicle,VEHICLE_CATALOG} from './world-vehicles.js';
-import {garageRequest,CloudGarageClient} from '/cloudGarage.js';
+import {garageRequest,CloudGarageClient} from './garage/cloudGarage.js';
 import {createWorldSmoke} from './world-smoke.js';
 import {readWorldTransfer,WORLD_GARAGE_KEY} from '/worldGarageTransfer.js';
 import {buildCustomizeShop,createCustomizeShop} from './world-customize.js';
@@ -94,14 +94,14 @@ import {serviceCondition} from '/workshopService.js';
 import {tuningSetup,tuningAxis} from '/raceTuning.js';
 import {enhanceMaterials} from '/world.js';
 import {installWindowSeals} from '/windowSeals.js';
-import {applyRims,tintRims} from '/customRims.js';
-import {wheelStyle} from '/wheelStyles.js';
+import {applyRims,tintRims} from './garage/customRims.js';
+import {wheelStyle} from './garage/wheelStyles.js';
 import {bonnetStyle,interiorStyle} from '/golfPartStyles.js';
-import {applyGolfParts} from '/golfParts.js';
-import {applyModular} from '/modularGolf.js';
-import {modularSetup,stockSetup} from '/modularStyles.js';
+import {applyGolfParts} from './garage/golfParts.js';
+import {applyModular} from './garage/modularGolf.js';
+import {modularSetup,stockSetup} from './garage/modularStyles.js';
 import {LiveryStorage} from '/liveryStorage.js';
-import {applyLivery,supportsLivery} from '/liveryProjection.js';
+import {applyLivery,supportsLivery} from './garage/liveryProjection.js';
 import {validateLivery} from '/liverySchema.js';
 import {newVehicle,advanceVehicle,engineRpm} from '/racePhysics.js';
 import {engineSetup,enginePower,ENGINE_SWAPS} from '/engineUpgrades.js';
@@ -239,14 +239,14 @@ function emitSmoke(x,z,amount){worldSmoke.emit(x,terrainHeight(x,z)+.20,z,amount
 const car=new THREE.Group();scene.add(car);let carLamps=null,lightsOn=true;try{lightsOn=localStorage.getItem('crank-world-lights')!=='off';}catch{}const lightsButton=document.getElementById('lights-toggle');function syncLights(){lightsButton.setAttribute('aria-pressed',String(lightsOn));lightsButton.textContent=lightsOn?'💡':'○';lightsButton.title=lightsOn?'Lights on':'Lights off';carLamps?.set(lightsOn);lastLight=-Infinity;}lightsButton.onclick=()=>{lightsOn=!lightsOn;try{localStorage.setItem('crank-world-lights',lightsOn?'on':'off');}catch{}syncLights();};syncLights();let carModel=null,customize=null,worldLivery=null,sharedLiveryAt=0;let ready=false,heading=0,velocity=0,vx=0,vz=0,wheels=[],steerActual=0,engineStarted=false;car.position.set(0,.07,72);const dj=createDJ({getPosition:()=>car.position,section:document.getElementById('dj-panel')});
 // Cloud garage is authoritative: the main app migrates local saves out of native storage.
 const buildSource=document.querySelector('#build-source');let cloud=null,cloudError=false;
-try{const data=await garageRequest('/api/garage',{allowMissing:true});cloud=data?.profile||null;}catch(e){cloudError=true;console.warn('Online garage unavailable',e);}
-const storage=cloud?new CloudGarageClient({profile:cloud,request:garageRequest}):localStorage;if(cloud)globalThis.crankCloudGarage=storage;
+try{const data=await garageRequest('/api/garage',{allowMissing:true});cloud=data?.profile||null;if(!cloud)cloud=(await garageRequest('/api/garage/session',{method:'POST',body:{}})).profile;}catch(e){cloudError=true;console.warn('Online garage unavailable',e);}
+if(!cloud)throw Error('Private garage is unavailable. Reload to retry.');const storage=new CloudGarageClient({profile:cloud,request:garageRequest});if(cloud)globalThis.crankCloudGarage=storage;
 const availableBikes=await availableBikeIds(),requestedCar=new URL(location.href).searchParams.get('car'),activeCar=storage.getItem('scrapline-selected-vehicle'),carId=(catalogVehicle(requestedCar)||availableBikes.has(requestedCar))?requestedCar:catalogVehicle(activeCar)?activeCar:'golf-mk1',bike=bikeEntry(carId),entry=bike||catalogVehicle(carId),carMenu=document.querySelector('#practice-car');
 const bikeStatus=document.getElementById('bike-server-status'),cars=document.createElement('optgroup'),bikes=document.createElement('optgroup');cars.label='Cars';bikes.label='Motorcycles & ATV · private test';for(const e of VEHICLE_CATALOG){const option=document.createElement('option');option.value=e.id;option.textContent=e.title;cars.append(option);}for(const e of BIKES){const option=document.createElement('option');option.value=e.id;option.disabled=!availableBikes.has(e.id);option.textContent=e.title+(option.disabled?' · server model pending':'');bikes.append(option);}carMenu.replaceChildren(cars,bikes);carMenu.value=carId;carMenu.disabled=false;bikeStatus.textContent=availableBikes.size===BIKES.length?'All motorcycles available from server':availableBikes.size+'/'+BIKES.length+' shared motorcycle models available';
 carMenu.onchange=()=>{if(Math.hypot(vx,vz)>.6||Math.abs(velocity)>.6){carMenu.value=carId;return;}const next=new URL(location.href);next.searchParams.set('car',carMenu.value);location.replace(next.href);};
 let saved={},rawBuild=null;try{rawBuild=storage.getItem('scrapline-garage-preferences-'+carId)||(carId==='golf-mk1'?storage.getItem('scrapline-garage-preferences'):null);saved=JSON.parse(rawBuild||'{}')||{};}catch{}
 const mods=engineSetup(saved.engineMods,carId),stockProfile=bike?bikeProfile(bike):vehicleProfile(carId),profile=bike?stockProfile:vehicleProfile(carId,mods,readGearbox(stockProfile,storage)),tune=tuningSetup(saved.tuning),condition=serviceCondition(saved.garageService,mods,carId),engine=new (bike||privateCarEntry(carId)?WorldBikeAudio:RaceAudio)();engine.setProfile(drivingAudioProfile(profile));const sandSetup=offroadSetup(carId,profile.traction?.drivenAxle,tuningAxis(tune,'tyres'));let sandSpin=0,sandGrade=0,sandStall=false;
-buildSource.textContent=(cloud?'ONLINE GARAGE':cloudError?'OFFLINE FALLBACK':'DEVICE GARAGE')+' · '+(rawBuild?'SAVED BUILD':'STOCK');buildSource.title=cloudError?'Could not read online garage. Reopen main garage and retry.':(ENGINE_SWAPS[mods.swap]?.name||'Stock engine')+' · '+profile.gearboxLabel;document.querySelector('#build-details').textContent=(ENGINE_SWAPS[mods.swap]?.name||'Stock engine')+' · '+profile.gearboxLabel;
+buildSource.textContent=(cloud?'PRIVATE GARAGE':cloudError?'PRIVATE GARAGE UNAVAILABLE':'PRIVATE GARAGE')+' · '+(rawBuild?'SAVED BUILD':'STOCK');buildSource.title=cloudError?'Could not read online garage. Reopen main garage and retry.':(ENGINE_SWAPS[mods.swap]?.name||'Stock engine')+' · '+profile.gearboxLabel;document.querySelector('#build-details').textContent=(ENGINE_SWAPS[mods.swap]?.name||'Stock engine')+' · '+profile.gearboxLabel;
 function freshDrive(){const v=newVehicle(bike?bike.power:enginePower(profile,mods),profile.drivetrain,tune);Object.assign(v,condition);v.started=true;v.launchAge=1;return v;}
 let drive=freshDrive();
 const radio=installPhonePlaylist(document),radioElement=document.querySelector('#lobby-settings audio');let radioContext=null,radioPan=null,radioShareSource=null,radioShareDestination=null;
@@ -261,9 +261,9 @@ let bikeRig=null;if(bike){loadBike(car,bike).then(rig=>{bikeRig=rig;carLamps=ins
  carModel=model;enhanceMaterials(model);model.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());if(!Number.isFinite(size.length())||size.length()===0)throw Error('Invalid vehicle model');
  model.scale.multiplyScalar(entry.length/Math.max(.01,size.x,size.z));model.updateMatrixWorld(true);const final=new THREE.Box3().setFromObject(model),center=final.getCenter(new THREE.Vector3());model.position.set(-center.x,-final.min.y,-center.z);
  if(!model.userData.preparedAsset)installWindowSeals(model);rigWheels(model);groundVehicle(model,.006);
- const paint=/^#[0-9a-f]{6}$/i.test(saved.paintColor||'')?saved.paintColor:'#dfded8',dark=!!saved.wheelDark,four=saved.fourLights!==false;Object.assign(saved,{paintColor:paint,wheelDark:dark,fourLights:four,rimStyle:wheelStyle(saved.rimStyle||(carId==='golf-mk1'&&!rawBuild?'stock-steel':'original')),modular:modularSetup(saved.modular||(!rawBuild&&carId==='golf-mk1'?stockSetup():{}))});
+ const paint=/^#[0-9a-f]{6}$/i.test(saved.paintColor||'')?saved.paintColor:'#dfded8',dark=!!saved.wheelDark,four=saved.fourLights!==false;Object.assign(saved,{paintColor:paint,wheelDark:dark,fourLights:four,rimStyle:wheelStyle(saved.rimStyle||(carId==='bmw-e36'?'e36-stock':'original')),modular:modularSetup(saved.modular||{})});
  model.traverse(o=>{if(o.isMesh){const mats=(Array.isArray(o.material)?o.material:[o.material]).map(m=>{const c=m.clone(),n=(m.name||'').toLowerCase();if(/bodypaint|body.paint|carpaint/.test(n))c.color?.set(paint);if(/alloy|wheelhub|wheelout/.test(n+' '+o.name.toLowerCase()))c.color?.set(dark?'#252c35':'#aebbc7');return c;});o.material=Array.isArray(o.material)?mats:mats[0];}const n=o.name.toLowerCase();if(n.startsWith('headlights2_')||n.startsWith('headlights4_'))o.visible=n.startsWith('headlights4_')?four:!four;});
- applyRims(model,wheelStyle(saved.rimStyle||(carId==='golf-mk1'&&!rawBuild?'stock-steel':'original')),dark);tintRims(model,dark);applyGolfParts(model,bonnetStyle(saved.bonnetStyle),interiorStyle(saved.interiorStyle),paint);applyModular(model,modularSetup(saved.modular||(!rawBuild&&carId==='golf-mk1'?stockSetup():{})),paint);
+ applyRims(model,wheelStyle(saved.rimStyle||(carId==='bmw-e36'?'e36-stock':'original')),dark);tintRims(model,dark);applyGolfParts(model,bonnetStyle(saved.bonnetStyle),interiorStyle(saved.interiorStyle),paint);applyModular(model,modularSetup(saved.modular||{}),paint);
  if(supportsLivery(model)){try{const design=cloud?cloud.liveries?.[carId]:await new LiveryStorage().load(carId);if(design){worldLivery=validateLivery(design);await applyLivery(model,worldLivery);}}catch(e){console.warn('Saved livery could not load',e);buildSource.textContent+=' · LIVERY UNAVAILABLE';}}
  const pivot=new THREE.Group();pivot.rotation.y=Math.PI;pivot.add(model);car.add(pivot);car.traverse(o=>{if(o.name.startsWith('WheelSpin_'))wheels.push(o);});groundVehicle(car,.07);prepareFrontSteering(car,wheels);carLamps=installVehicleLights(car,model,entry.length);syncLights();ready=true;status.textContent=entry.title+' · Free roam / drift test';
  }catch(e){status.textContent='Could not load saved car: '+e.message;console.error(e);}},undefined,()=>{status.textContent=entry.title+' model failed to load. Return to track test.';});

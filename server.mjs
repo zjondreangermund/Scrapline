@@ -1,3 +1,4 @@
+import {createPrivateCustoms} from './multiplayer/privateCustomsAccess.js';
 import {careerRoomClass} from './multiplayer/CareerRoom.js';
 import {CAREER_PREVIEW_HASH,careerPreviewAllowed,careerPreviewPage} from './multiplayer/careerPreviewAccess.js';
 import {djRoute} from './multiplayer/worldDJ.js';
@@ -22,7 +23,8 @@ const root = resolve(fileURLToPath(new URL(".", import.meta.url)));
 const sdkGzip=gzipSync(readFileSync(resolve(root,"node_modules/@colyseus/sdk/dist/colyseus.js")));
 const port = Number(process.env.PORT || 3000);
 const types = { ".wasm":"application/wasm", ".wav":"audio/wav", ".mp3":"audio/mpeg", ".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".css":"text/css; charset=utf-8", ".json":"application/json; charset=utf-8", ".glb":"model/gltf-binary", ".webmanifest":"application/manifest+json; charset=utf-8", ".svg":"image/svg+xml", ".png":"image/png", ".webp":"image/webp", ".jpg":"image/jpeg", ".ico":"image/x-icon", ".apk":"application/vnd.android.package-archive" };
-async function serve(req,res,garageRoute,rankings,careerPreviewHash) {
+async function serve(req,res,garageRoute,rankings,careerPreviewHash,privateCustoms) {
+  if(await privateCustoms(req,res))return;
   if(/^\/track-test\/[^/]+\/dj\//.test(req.url)){await djRoute(req,res);return;}
   if(req.url.startsWith('/career-test/')){if(req.method!=='GET'){res.writeHead(405);res.end();return;}careerPreviewPage(req,res,readFileSync(resolve(root,'web/index.html'),'utf8'),careerPreviewHash);return;}
   if(req.url.startsWith("/api/rankings")&&await rankings.route(req,res))return;
@@ -51,7 +53,8 @@ export async function startServer({listenPort=port,hostname='0.0.0.0',signals=tr
  const careerRooms=new Map(),allowed=req=>careerEnabled||careerPreviewAllowed(req,careerPreviewHash);
  const garageRoute=createGarageRoute({directory:garageDirectory,careerEnabled:allowed,careerRooms});
  const CareerRoom=careerRoomClass({store:garageRoute.store,allowed,rooms:careerRooms});
- const route=(req,res)=>serve(req,res,garageRoute,rankings,careerPreviewHash);
+ const privateCustoms=createPrivateCustoms({directory:garageDirectory,alternateHash:careerPreviewHash??CAREER_PREVIEW_HASH});
+ const route=(req,res)=>serve(req,res,garageRoute,rankings,careerPreviewHash,privateCustoms);
  const transport=new WebSocketTransport({maxPayload:2048,pingInterval:3000,pingMaxRetries:3,verifyClient:info=>sameOrigin(info.req)});
  const gameServer=new Server({transport,greet:false,gracefullyShutdown:signals,express:app=>{app.get('/',route);app.use(route);}});
  gameServer.define('privateWorld',PrivateWorldRoom);gameServer.define('career',CareerRoom);gameServer.define('friend',RankingFriendRoom);gameServer.define('ranked',RankedQuickRoom);gameServer.define('online',onlineRoomClass(rankings));gameServer.define('spectator',SpectatorRoom).filterBy(['watchId']);await gameServer.listen(listenPort,hostname);
