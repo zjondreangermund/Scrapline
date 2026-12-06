@@ -123,7 +123,7 @@ export function applyE36Bumpers(car,setup={},paint='#dfded8'){
    const geo=copyGeometry(source.original,indices,source.matrix),isPaint=!!paintParts[source.mesh.material.name],lowerLip=source.mesh.material.name==='BodyPaint.003';
    sculpt(geo,slot,style,lowerLip);
    const mat=source.mesh.material.clone();if(isPaint){mat.name='BodyPaintE36FittedBumper';mat.color.set(paint);}
-   if(slot==='front'&&lowerLip&&style!=='original'){mat.name='E36SplitterCarbon';mat.color.set('#171c22');mat.map=null;mat.roughness=.48;}
+   if(slot==='front'&&lowerLip&&!['original','imported'].includes(style)){mat.name='E36SplitterCarbon';mat.color.set('#171c22');mat.map=null;mat.roughness=.48;}
    const mesh=new T.Mesh(geo,mat);mesh.name='E36_'+slot+'_'+(isPaint?(lowerLip?'LowerLip':'Shell'):'Trim');mesh.castShadow=source.mesh.castShadow;mesh.receiveShadow=source.mesh.receiveShadow;mesh.userData.authoredBumperSource=source.mesh.name;part.add(mesh);
   }
   if(slot==='rear'&&['track','circuit'].includes(style))addRearFins(part,s,style);
