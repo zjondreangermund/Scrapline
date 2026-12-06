@@ -13,7 +13,7 @@ function slotFor(mesh,part,index){
  if(material==='BodyPaint'&&index===15)return 'spoiler';
  if(material==='BMWE36_brakelight'&&index<2)return 'spoiler';
  if(material==='BMWE36_lettering')return 'badges';
- if(material==='BMWE36_glass'&&[8,9].includes(index))return 'front';
+ if(material==='BMWE36_glass'&&[8,9].includes(index)||material==='BMWE36_chrom'&&index>=99&&index<=104||material==='BMWE36_black'&&[297,298].includes(index))return 'front';
  if(material==='BMWE36_glass'&&[5,11].includes(index)||material==='BMWE36_fara'||material==='BMWE36_headlight2'||material==='BMWE36_chrom'&&index>=13&&index<=26||material==='BMWE36_black'&&index>=42&&index<=61||material==='BMWE36_signal_L'&&index<2)return part.box.getCenter(new T.Vector3()).x<0?'leftLamp':'rightLamp';
  if(material==='BodyPaint.003'&&[0,4].includes(index))return index===0?'leftSkirt':'rightSkirt';
  if(paint)for(const slot of ['front','rear'])if(paint[slot]?.includes(index))return slot;
