@@ -8,19 +8,28 @@ Exploded Car is now in the original Workshop. It separates real wheel assemblies
 
 ## Wheels and replacement bumpers
 
-Four additional actual rim meshes are available: concave twin five-spoke, lightweight six-spoke, racing twelve-spoke and centre-lock cross mesh. They use the existing measured wheel fitting and keep the original tyres/brakes.
+The wheel catalogue has 20 choices, including concave twin five-spoke, lightweight six-spoke, racing twelve-spoke, centre-lock cross mesh, deep concave five-spoke, split six-pair forged, retro three-spoke and vented rally disc. They use the existing measured wheel fitting and keep the original tyres/brakes.
 
 Touring and Circuit replacement bumper styles are fitted to these measured slots:
 
 | Vehicle | Replacement slots |
 | --- | --- |
-| BMW E36 | Front lower bumper and rear bumper |
+| BMW E36 | Complete fitted front and rear assemblies |
+| Toyota Supra Mk4 | Front and rear bumpers |
+| Toyota RunX 2001 | Front and rear bumpers |
+| Nissan Skyline R33 | Rear bumper |
 | BMW E39 | Rear bumper |
 | BMW M3 E92 | Front bumper |
 | Honda Civic EK9 1998 | Front bumper |
 | Honda Civic FK8 2018 | Front bumper |
 
-The factory painted islands are removed before a new sculpted, vented skin is mounted. Selecting Original restores the exact source geometry. Headlights, grille carriers, badges and connected fenders remain intact. New intakes have recessed backing and metal slats. Other cars retain existing lips/valances/skirts; full bespoke bumper replacement for the entire catalogue is not implied. These choices save per car and are also applied in the world and multiplayer.
+For the generic fitted slots, the factory painted islands are removed before a new sculpted, vented skin is mounted. Selecting Original restores the exact source geometry. Headlights, grille carriers, badges and connected fenders remain intact. New intakes have recessed backing and metal slats. Other cars retain existing lips/valances/skirts; full bespoke bumper replacement for the entire catalogue is not implied. These choices save per car and are also applied in the world and multiplayer.
+
+### BMW E36 model-specific assemblies
+
+E36 bumper choices use the shipped model's actual curved shell, wheel-arch returns, trim and lower inserts, extracted into two complete assemblies. Original bumper triangles are masked once; only the chosen assembly is drawn. The source exhaust, headlights, grille carrier and connected fenders remain on the car. Sport and Track are fitted lower treatments; Touring and Circuit sculpt the lower bumper face while locking the upper seam and wheel-arch joins. The stock lower front lip supplies the splitter footprint. Rear fin roots are raycast against the actual deformed insert. E36 no longer receives the generic floating splitter/diffuser plates.
+
+Stock and replacement bumpers separate as whole groups in Exploded Car, including their trim. The generic island heuristic is skipped for E36, so upper grille pieces do not detach accidentally. Stock geometry is copied exactly, and disposal restores the exact source geometry objects. Original paint material properties, textures and UVs are retained. The two assemblies together use 4,850 triangles for stock/Sport/Touring and 5,090 for Track/Circuit, including four mounted diffuser fins. Other cars still use their existing implementations; this assembly rebuild is the E36 first pass.
 
 Artwork is still processed/rendered on the player's device, saved by vehicle online and shared through compact IDs. New uploads retain up to 1024 pixels and panel textures use a 1024/2048 long edge based on device memory. Cutout/stylization are optional, and old compact designs remain supported. Re-upload an original image to gain detail lost in an older downsampled design.
 
@@ -32,7 +41,8 @@ In a controlled BMW E36 view, total draw calls with 64 puffs fell from 172 to 10
 
 ## Checks
 
-- `npm run test:customs`: five real bumper assets, exact factory restoration, finite new rim geometry, garage transfer validation, existing five-car customization/projection, livery and two-client networking checks.
+- `npm run test:customs`: eight real bumper assets, E36 fixed seams/full trim assemblies/stock restoration/triangle budget, exact factory restoration, finite new rim geometry, garage transfer validation, existing five-car customization/projection, livery and two-client networking checks.
 - `CRANK_BROWSER_TOOLS=/path/to/browser-tools/package.json npm run test:customs:browser`: actual world → original garage → E36 wheels/front/rear replacements → exploded view → saved world return, with original studio reflections and the same parking place.
 - `CRANK_BROWSER_TOOLS=/path/to/browser-tools/package.json npm run test:world-spin:browser`: real throttle/steering emission, a 64-puff stress case, one smoke draw, unchanged render ratio and texture coverage.
+- `CRANK_BROWSER_TOOLS=/path/to/browser-tools/package.json npm run test:e36-bumpers:browser`: all five E36 choices from front/rear/quarter views, stock/custom full-assembly explosion, reassembly and saved reload.
 - Existing garage, modular replacement, livery, camera, scenery, protected-route and world-arrival checks.
