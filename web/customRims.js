@@ -30,7 +30,15 @@ export function buildRim(style,dark=false){
  lip.push(ring([[.81,-.35],[.90,-.35],[.98,-.29],[1,-.20],[1,-.025],[.98,0],[.89,0],[.87,-.035],[.87,-.26],[.81,-.35]]));
  let hub=.25,face=-.12;
  const repeat=(count,fn)=>{for(let i=0;i<count;i++)fn(i*Math.PI*2/count,i);};
- if(style==='stock-steel'){
+ if(style==='twin-five'){
+  hub=.23;face=-.29;repeat(5,a=>{for(const offset of [-.075,.075]){const g=spoke(a+offset,.18,.90,.047,.036,offset*.3,face,.055),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,p.getZ(i)+.22*Math.max(0,Math.min(1,(Math.hypot(p.getX(i),p.getY(i))-.18)/.72)));g.computeVertexNormals();metal.push(g);}});
+ }else if(style==='light-six'){
+  hub=.22;face=-.14;repeat(6,a=>metal.push(spoke(a,.18,.90,.063,.055,-.025,face,.055)));
+ }else if(style==='racing-twelve'){
+  hub=.23;face=-.16;repeat(12,a=>metal.push(spoke(a,.19,.90,.036,.032,.035,face,.05)));
+ }else if(style==='mesh-lock'){
+  hub=.24;face=-.17;repeat(16,a=>{metal.push(spoke(a,.21,.89,.033,.025,.14,face,.045));metal.push(spoke(a,.21,.89,.033,.025,-.14,face,.045));});detail.push(cylinder(.13,.06,face+.1,6));
+ }else if(style==='stock-steel'){
   hub=.30;face=-.12;
   const disc=new THREE.Shape();disc.absarc(0,0,.84,0,Math.PI*2,false);
   repeat(12,a=>{const h=new THREE.Path();h.absarc(.64*Math.cos(a),.64*Math.sin(a),.098,0,Math.PI*2,true);disc.holes.push(h);});
@@ -63,7 +71,7 @@ export function buildRim(style,dark=false){
  }else repeat(5,a=>metal.push(spoke(a,.2,.88,.10,.10,0,face)));
  metal.push(cylinder(hub,.13,face-.005));
  detail.push(cylinder(.085,.035,face+.08,24));
- repeat(4,a=>{const bolt=cylinder(.047,.042,face+.075,6);bolt.translate(.155*Math.cos(a+Math.PI/4),.155*Math.sin(a+Math.PI/4),0);detail.push(bolt);});
+ repeat(style==='mesh-lock'?0:['twin-five','light-six'].includes(style)?5:4,a=>{const bolt=cylinder(.047,.042,face+.075,6);bolt.translate(.155*Math.cos(a+Math.PI/4),.155*Math.sin(a+Math.PI/4),0);detail.push(bolt);});
  const material=new THREE.MeshStandardMaterial({name:'CustomRimFace',color:dark?'#252c35':style==='classic-mesh'?'#c7a56c':'#adb9c6',metalness:.78,roughness:.28});
  const edge=new THREE.MeshStandardMaterial({name:'CustomRimLip',color:'#c5ccd3',metalness:.87,roughness:.22});
  const hardware=new THREE.MeshStandardMaterial({name:'CustomRimHardware',color:'#69747c',metalness:.8,roughness:.35});

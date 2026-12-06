@@ -1,9 +1,10 @@
+import {restoreBodyBumpers} from './bodyBumpers.js';
 import {clearLivery} from './liveryProjection.js';
 
 // Resource cleanup is shared by garage switching, stale loads and friend races.
 // It must not depend on race configuration or change a vehicle's saved build.
 export function disposeCar(model){
-  clearLivery(model,{geometry:true});
+  clearLivery(model,{geometry:true});restoreBodyBumpers(model,{dispose:true});
   const geometries=new Set(),materials=new Set(),textures=new Set(),images=new Set();
   model.traverse(object=>{
     if(object.name==='ScraplineRacer')object.userData.driverCancelled=true;

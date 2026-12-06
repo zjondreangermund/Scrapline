@@ -1,19 +1,38 @@
-# CRANK Customs: first private-world pass
+# CRANK Customs and original garage
 
-The private world now has a drive-in customization bay east of the centre road, at x=38, z=15. A paved driveway connects it to the centre road at z=30. Stop inside the bay and select **Enter CRANK Customs**. The car stays parked while editing. Save & Drive reassembles it and returns the driving camera and controls.
+Drive to CRANK Customs east of the centre road (x=38, z=15), stop inside the bay, and select **Enter Original Garage**. The browser navigates to the existing game garage with that exact car and opens its normal Workshop editor. The world is no longer rendered behind a second customization interface. The original garage room, lighting, reflections, wheel previews, body controls, airbrush and engine workshop are reused.
 
-The shop previews front lips/splitters, rear valances/diffusers, sculpted side skirts, Mk1 rear aero, paint, rim designs and wheel finishes. The Mk1 retains its existing actual factory-bumper replacement slots and bonnet choices. Other prepared cars receive fitted front, rear and side aero extensions, not a second complete bumper covering the original. Rear spoiler replacements require dedicated model mounts and remain Mk1-only in this pass. Motorcycle and private i8 customization are not included. The Mk1, Porsche 930, BMW E36, Civic EK9 and RunX have direct geometry checks; other prepared cars use the shared fit and still need visual review. Bespoke replacement bumpers for every car remain future modelling work.
+**Save & Return to World** flushes the online garage, returns with the selected car, restores the parking position and camera, and resumes online play if it was enabled. The return context is kept in the same tab for up to twelve hours; only a validated local private-world path can be opened. Microphone/radio sharing is not automatically restarted. Three.js uses the same pinned version already installed on the game server, avoiding a separate CDN dependency when opening the original garage.
 
-Exploded view moves existing wheel assemblies, a separate bonnet, installed aero, and disconnected authored bumper islands. Connected shells are never cut into invented doors. Tap an exploded part to select its editor field. Reassembly restores the original object positions and geometry pointers. Only compact geometry for separated islands is copied, and component plans are cached for subsequent views. Exploded geometry is temporary and is not saved or sent to other players.
+Exploded Car is now in the original Workshop. It separates real wheel assemblies, a separate bonnet, installed replacements and disconnected authored bumper islands. It restores original transforms and geometry before changes, races, airbrush or returning. Connected body shells are not cut into invented doors. Tap a separated part to select its category. Controls are held while the initial parts view is prepared.
 
-Artwork continues to be decoded, processed, projected and rendered on the player's device. New uploads retain up to 1024 pixels (previously 512), and panel textures use a 1024/2048 long edge depending on reported device memory, capped at 2048. Compression remains bounded; existing compact designs still load. Default uploads preserve the image, with automatic cutout and stylization off, full opacity and no default blur. Explicit cutout/erase/restore tools remain. Projection handles double-sided body assets with inverted normals, including the RunX left side. Paint masks still protect windows, tyres, lamps and trim. Older downsampled artwork needs its original image re-uploaded to gain source detail.
+## Wheels and replacement bumpers
 
-Liveries are validated and stored by vehicle. Online garage writes retain revision/conflict handling and matching vehicle slots. Saved world builds and liveries also load through the existing garage/race paths. A parked player can send a validated build update from inside the shop; the other player's car reloads its wheels, aero, colour and artwork. Network snapshots carry compact livery IDs, not image data. Registry pins retain artwork while players are in the room and are released when they leave.
+Four additional actual rim meshes are available: concave twin five-spoke, lightweight six-spoke, racing twelve-spoke and centre-lock cross mesh. They use the existing measured wheel fitting and keep the original tyres/brakes.
 
-## Validation
+Touring and Circuit replacement bumper styles are fitted to these measured slots:
 
-- `npm run test:customs`: actual authored meshes for five cars, reversible exploded transforms/geometries, real projection coverage, image decoder/compositor/editor checks, and two independent multiplayer clients.
-- `CRANK_BROWSER_TOOLS=/path/to/browser-tools/package.json npm run test:customs:browser`: phone-size Porsche shop interaction, separated parts, real 1400-pixel upload retained at 1024, visible projected texture, cloud save/reload, and a second browser player seeing the customized Porsche.
-- Existing livery, cloud garage, modular replacement, friend UI, scenery, camera and private-route tests.
+| Vehicle | Replacement slots |
+| --- | --- |
+| BMW E36 | Front lower bumper and rear bumper |
+| BMW E39 | Rear bumper |
+| BMW M3 E92 | Front bumper |
+| Honda Civic EK9 1998 | Front bumper |
+| Honda Civic FK8 2018 | Front bumper |
 
-This changes no driving physics or world render resolution. The shop contains static geometry and uses the existing world lighting. Artwork work and exploded preparation run when the car is parked. These checks do not establish physical-phone FPS or confirm bespoke fit on the complete catalogue.
+The factory painted islands are removed before a new sculpted, vented skin is mounted. Selecting Original restores the exact source geometry. Headlights, grille carriers, badges and connected fenders remain intact. New intakes have recessed backing and metal slats. Other cars retain existing lips/valances/skirts; full bespoke bumper replacement for the entire catalogue is not implied. These choices save per car and are also applied in the world and multiplayer.
+
+Artwork is still processed/rendered on the player's device, saved by vehicle online and shared through compact IDs. New uploads retain up to 1024 pixels and panel textures use a 1024/2048 long edge based on device memory. Cutout/stylization are optional, and old compact designs remain supported. Re-upload an original image to gain detail lost in an older downsampled design.
+
+## Spin performance
+
+The old world smoke submitted up to 64 separate transparent sprite draws. The new renderer retains the same 64 puffs, texture, lifetime, motion and opacity in one instanced draw. A conservative octagonal billboard trims only transparent texture corners, reducing covered billboard area about 14.6%; the browser check confirms every nontransparent texture pixel remains inside the mesh. Wheel rotation also reuses its axis vector instead of allocating one on each physics step.
+
+In a controlled BMW E36 view, total draw calls with 64 puffs fell from 172 to 109. Real steering plus throttle is exercised in the browser test. Model detail, world render resolution and driving physics are unchanged. These measurements establish reduced rendering work, not physical-phone FPS or a guarantee against every device-specific stall.
+
+## Checks
+
+- `npm run test:customs`: five real bumper assets, exact factory restoration, finite new rim geometry, garage transfer validation, existing five-car customization/projection, livery and two-client networking checks.
+- `CRANK_BROWSER_TOOLS=/path/to/browser-tools/package.json npm run test:customs:browser`: actual world → original garage → E36 wheels/front/rear replacements → exploded view → saved world return, with original studio reflections and the same parking place.
+- `CRANK_BROWSER_TOOLS=/path/to/browser-tools/package.json npm run test:world-spin:browser`: real throttle/steering emission, a 64-puff stress case, one smoke draw, unchanged render ratio and texture coverage.
+- Existing garage, modular replacement, livery, camera, scenery, protected-route and world-arrival checks.
