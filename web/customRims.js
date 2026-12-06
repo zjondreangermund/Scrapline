@@ -100,7 +100,7 @@ function fit(pivot,car,original){
  if(!Number.isFinite(front)||!(radius>0))return null;
  return {outward,radius,front};
 }
-export function supportsRims(car){return car?.userData?.vehicleId==='golf-mk1'&&!!car.userData.preparedAsset&&!!car.getObjectByName('ScraplineWheelRig');}
+export function supportsRims(car){if(!car?.userData?.vehicleId||!car.userData.preparedAsset||!car.getObjectByName('ScraplineWheelRig'))return false;const pivots=[];car.traverse(o=>{if(o.name.startsWith('WheelSpin_'))pivots.push(o);});return pivots.length===4&&pivots.every(p=>originalRims(p).length>0);}
 export function applyRims(car,style,dark=false){
  if(!supportsRims(car))return false;
  style=wheelStyle(style);car.updateWorldMatrix(true,true);

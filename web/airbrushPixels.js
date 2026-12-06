@@ -1,7 +1,8 @@
+import {MAX_ARTWORK_SIZE} from './liverySchema.js';
 // Local, deterministic edge-connected background removal. Enclosed white
 // details are preserved; existing transparent artwork is not cut out again.
 export function processAirbrush(input,width,height,{remove=true,tolerance=48,feather=3,style=true}={}){
- const n=width*height;if(input.length!==n*4||width>512||height>512)throw Error('Invalid artwork pixels');
+ const n=width*height;if(input.length!==n*4||width>MAX_ARTWORK_SIZE||height>MAX_ARTWORK_SIZE)throw Error('Invalid artwork pixels');
  const out=new Uint8ClampedArray(input),mask=new Uint8Array(n),queue=new Int32Array(n);let transparent=0;
  for(let i=3;i<input.length;i+=4)if(input[i]<20)transparent++;
  const palette=[];const add=i=>{const c=[input[i*4],input[i*4+1],input[i*4+2]];let best=palette.find(p=>Math.hypot(p[0]-c[0],p[1]-c[1],p[2]-c[2])<24);if(best){const k=++best[3];for(let j=0;j<3;j++)best[j]+=(c[j]-best[j])/k;}else palette.push([...c,1]);};

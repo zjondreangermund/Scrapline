@@ -49,7 +49,7 @@
       <div class="graphics-setting"><label for="render-quality">GRAPHICS</label><select id="render-quality"><option value="auto">Auto</option><option value="sharp">Sharp</option><option value="smooth">Smooth</option></select><small>Sharp keeps the garage crisp. Racing adjusts for smoothness.</small></div>
       <div class="custom-grid">
         <div class="custom-cell"><label>BODY PAINT</label><div class="swatches" id="paint-swatches"><button class="swatch active" data-paint="#dfded8" style="--swatch:#dfded8" aria-label="Silver white"></button><button class="swatch" data-paint="#1b4568" style="--swatch:#1b4568" aria-label="Steel blue"></button><button class="swatch" data-paint="#941f2e" style="--swatch:#941f2e" aria-label="Crimson red"></button><button class="swatch" data-paint="#222a32" style="--swatch:#222a32" aria-label="Graphite black"></button><button class="swatch" data-paint="#c3a873" style="--swatch:#c3a873" aria-label="Sand gold"></button></div></div>
-        <div class="custom-cell"><label for="rim-style">RIM DESIGN · GOLF</label><select id="rim-style" class="rim-style" aria-label="Choose Golf rim design"></select></div><div class="custom-cell"><label>WHEEL FINISH</label><button class="option-btn" id="wheels-btn">SILVER ALLOY <span>↻</span></button></div>
+        <div class="custom-cell"><label for="rim-style">RIM DESIGN</label><select id="rim-style" class="rim-style" aria-label="Choose rim design"></select></div><div class="custom-cell"><label>WHEEL FINISH</label><button class="option-btn" id="wheels-btn">SILVER ALLOY <span>↻</span></button></div>
         <div class="custom-cell"><label>HEADLIGHTS</label><button class="option-btn" id="lights-btn">4-LIGHT LOOK <span>↻</span></button></div>
         <div class="custom-cell"><label for="bonnet-style">BONNET DESIGN · GOLF</label><select class="rim-style" id="bonnet-style"></select></div>
         <div class="custom-cell"><label for="interior-style">INTERIOR TRIM · GOLF</label><select class="rim-style" id="interior-style"></select></div>
@@ -105,7 +105,7 @@
 
 
     <section id="airbrush-studio" class="airbrush-studio" role="dialog" aria-modal="true" aria-label="Airbrush Studio" hidden>
-      <div class="airbrush-head"><div><small>GOLF MK1 · LIVERY STUDIO</small><h2>AIRBRUSH</h2></div><button id="airbrush-close" type="button" aria-label="Close Airbrush Studio">✕</button></div>
+      <div class="airbrush-head"><div><small>VEHICLE · LIVERY STUDIO</small><h2>AIRBRUSH</h2></div><button id="airbrush-close" type="button" aria-label="Close Airbrush Studio">✕</button></div>
       <p class="airbrush-instructions">Orbit the 3D car with a finger. Drag artwork below; pinch to resize and twist to rotate. Paint masks protect glass, lights, tyres and trim.</p>
       <div class="airbrush-actions"><label class="airbrush-upload" for="airbrush-file">＋ UPLOAD IMAGE</label><input id="airbrush-file" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden><button id="airbrush-demo" type="button">TRY SAMPLE</button></div>
       <div class="airbrush-row"><label>PANEL <select id="airbrush-panel"></select></label><button id="airbrush-place" type="button" aria-pressed="false">PLACE ON CAR</button><button id="airbrush-orbit" type="button" aria-pressed="false">360° PREVIEW</button></div>
@@ -115,15 +115,15 @@
         <label>VERTICAL <input id="airbrush-y" type="range" min="-0.5" max="0.5" step="0.005" value="0"></label>
         <label>SIZE <input id="airbrush-scale" type="range" min="0.05" max="2" step="0.01" value="0.65"></label>
         <label>ROTATE <input id="airbrush-rotation" type="range" min="-180" max="180" step="1" value="0"></label>
-        <label>OPACITY <input id="airbrush-opacity" type="range" min="0" max="1" step="0.01" value="0.95"></label>
-        <label>SOFT EDGES <input id="airbrush-softness" type="range" min="0" max="8" step="0.25" value="1"></label>
+        <label>OPACITY <input id="airbrush-opacity" type="range" min="0" max="1" step="0.01" value="1"></label>
+        <label>SOFT EDGES <input id="airbrush-softness" type="range" min="0" max="8" step="0.25" value="0"></label>
         <label>FINISH <select id="airbrush-finish"><option value="gloss">Gloss paint</option><option value="satin">Satin paint</option><option value="matte">Matte paint</option></select></label>
         <label>BLEND <select id="airbrush-blend"><option value="paint">Paint / airbrush</option><option value="multiply">Transparent ink</option></select></label>
       </div>
       <div class="airbrush-actions"><button id="airbrush-mirror" type="button">MIRROR</button><button id="airbrush-duplicate" type="button">DUPLICATE</button><button id="airbrush-delete" type="button">DELETE</button><button id="airbrush-undo" type="button">UNDO</button><button id="airbrush-redo" type="button">REDO</button></div>
       <h3>LAYERS <small>12 layers · 4 images</small></h3><ol id="airbrush-layers" aria-label="Artwork layers"></ol>
       <details class="airbrush-cutout"><summary>BACKGROUND &amp; AIRBRUSH TOOLS</summary><p>Auto cutout removes edge-connected backgrounds. Clear backgrounds work best; refine difficult photos with Erase/Restore.</p>
-        <label><input type="checkbox" id="airbrush-remove-bg" checked> AUTO REMOVE BACKGROUND</label><label><input type="checkbox" id="airbrush-style" checked> AIRBRUSH FINISH</label><label>CUTOUT TOLERANCE <input id="airbrush-tolerance" type="range" min="8" max="110" step="1" value="48"></label>
+        <label><input type="checkbox" id="airbrush-remove-bg"> AUTO REMOVE BACKGROUND</label><label><input type="checkbox" id="airbrush-style"> AIRBRUSH FINISH</label><label>CUTOUT TOLERANCE <input id="airbrush-tolerance" type="range" min="8" max="110" step="1" value="48"></label>
         <canvas id="airbrush-art" width="256" height="256" aria-label="Artwork erase and restore preview"></canvas><div class="airbrush-actions"><button id="airbrush-erase" type="button" aria-pressed="false">ERASE</button><button id="airbrush-restore" type="button" aria-pressed="false">RESTORE</button><button id="airbrush-original" type="button">RESET CUTOUT</button></div><small id="airbrush-cutout-hint">Cutout controls use the original image for uploads in this editing session. Restore undoes brushing on saved artwork.</small>
       </details>
       <div class="airbrush-actions"><button id="airbrush-save" type="button">SAVE DESIGN</button><button id="airbrush-export" type="button">EXPORT BACKUP</button><label class="airbrush-upload" for="airbrush-backup">IMPORT BACKUP</label><input id="airbrush-backup" type="file" accept=".json,application/json" hidden></div>

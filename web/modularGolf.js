@@ -1,3 +1,4 @@
+import {applyBodyKit,skirtGeometry,lipGeometry} from './bodyKit.js';
 import {aerofoilGeometry} from './bodyPanelMeshes.js';
 import {prepareEngineBay} from './engineModels.js';
 import {isRacerResource} from './racerResources.js';
@@ -73,7 +74,7 @@ function build(s,setup,car,paint){
  const box=(name,x,y,z,a,b,c,mat)=>add(name,new RoundedBoxGeometry(a,b,c,2,Math.min(.025,b*.3,c*.25)),mat,x,y,z);
  if(['sport','track'].includes(setup.front)){
   const track=setup.front==='track';
-  box('FrontBumperLip',0,.28,front,w*.84,.075,track?.30:.17,black());
+  add('FrontBumperLip',lipGeometry(w*.84,(track?.30:.17)*scale,scale),black(),0,.28,front);
   if(track)for(const x of [-1,1])box('SplitterEndPlate',x*w*.40,.35,front,.065,.12,.26,black());
  }
  if(['sport','track'].includes(setup.rear)){
@@ -81,7 +82,7 @@ function build(s,setup,car,paint){
   if(setup.rear==='track')for(const x of [-.45,-.2,.2,.45])box('DiffuserFin',x,.24,rear,.035,.13,.20,black());
  }
  if(setup.skirts!=='original')for(const x of [-1,1]){
-  const track=setup.skirts==='track';box('SideSkirt',x*w*.45,.25,0,track?.13:.085,.095,2.0*scale,track?black():colour());
+  const track=setup.skirts==='track';add('SideSkirt',skirtGeometry(2.0*scale,(track?.13:.085)*scale,.095*scale),track?black():colour(),x*w*.45,.25,0);
  }
  if(setup.exhaust!=='original'&&s.originalParts&&!s.originalParts.outletBox.isEmpty()){
   const b=s.originalParts.outletBox,anchor=b.getCenter(new THREE.Vector3()),exit=b.min.z;
@@ -121,6 +122,7 @@ function build(s,setup,car,paint){
  }
 }
 export function applyModular(car,value,paint='#dfded8'){
+ if(!supportsModular(car))return applyBodyKit(car,value,paint);
  if(supportsModular(car))prepareEngineBay(car);
  const s=init(car);if(!s)return false;const setup=modularSetup(value);
  if(s.rig){s.rig.position.y=s.baseY-setup.height/1000/car.getWorldScale(new THREE.Vector3()).y;groundVehicle(car,.006);}

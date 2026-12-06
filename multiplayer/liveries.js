@@ -1,11 +1,11 @@
 import {createHash} from 'node:crypto';
-import {validateLivery,rasterInfo,MAX_DESIGN_BYTES} from '../web/liverySchema.js';
+import {validateLivery,rasterInfo,MAX_DESIGN_BYTES,MAX_ARTWORK_SIZE} from '../web/liverySchema.js';
 import {sameOrigin} from './security.js';
 export class LiveryRegistry{
  constructor({maxBytes=32*1024*1024,maxEntries=128,ttl=20*60*1000}={}){Object.assign(this,{maxBytes,maxEntries,ttl,bytes:0,entries:new Map()});}
  clean(now=Date.now()) {for(const [id,e] of this.entries)if(!e.pins&&now-e.at>this.ttl)this.remove(id);}
  remove(id){const e=this.entries.get(id);if(e&&!e.pins){this.entries.delete(id);this.bytes-=e.bytes;}}
- put(input){const d=validateLivery(input);for(const data of Object.values(d.assets)){const b=Buffer.from(data.split(',')[1],'base64'),info=rasterInfo(b);if(!['image/png','image/webp'].includes(info.type)||info.type!==data.slice(5,data.indexOf(';'))||info.width<1||info.height<1||info.width>512||info.height>512)throw Error('Artwork must be a normalized PNG/WebP, up to 512 pixels.');}
+ put(input){const d=validateLivery(input);for(const data of Object.values(d.assets)){const b=Buffer.from(data.split(',')[1],'base64'),info=rasterInfo(b);if(!['image/png','image/webp'].includes(info.type)||info.type!==data.slice(5,data.indexOf(';'))||info.width<1||info.height<1||info.width>MAX_ARTWORK_SIZE||info.height>MAX_ARTWORK_SIZE)throw Error('Artwork must be a normalized PNG/WebP, up to 1024 pixels.');}
   const json=JSON.stringify(d),bytes=Buffer.byteLength(json),id=createHash('sha256').update(json).digest('hex');this.clean();if(this.entries.has(id)){this.entries.get(id).at=Date.now();return id;}
   for(const [old,e] of [...this.entries].sort((a,b)=>a[1].at-b[1].at)){if(this.bytes+bytes<=this.maxBytes&&this.entries.size<this.maxEntries)break;if(!e.pins)this.remove(old);}
   if(this.bytes+bytes>this.maxBytes||this.entries.size>=this.maxEntries)throw Error('Livery sharing is busy. Retry shortly.');this.entries.set(id,{json,bytes,at:Date.now(),pins:0});this.bytes+=bytes;return id;

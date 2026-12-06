@@ -1,0 +1,24 @@
+import * as T from 'three';
+import {components} from './golfComponents.js';
+import {bodyKitFrame} from './bodyKit.js';
+// Only move separate authored objects or disconnected islands. Never slice a
+// connected body shell into invented doors or damage the source asset.
+const islandCache=new WeakMap();
+function compactPart(source,indices){const vertices=[...new Set(indices)],lookup=new Map(vertices.map((v,i)=>[v,i])),g=new T.BufferGeometry();for(const [name,a] of Object.entries(source.attributes)){const values=new Float32Array(vertices.length*a.itemSize);for(let i=0;i<vertices.length;i++)for(let c=0;c<a.itemSize;c++)values[i*a.itemSize+c]=a.getComponent(vertices[i],c);g.setAttribute(name,new T.BufferAttribute(values,a.itemSize));}g.setIndex(indices.map(v=>lookup.get(v)));g.computeBoundingSphere();return g;}
+export async function createVehicleExploder(car){
+ const {bounds,size,center}=bodyKitFrame(car),records=[],slices=[],generated=[];car.updateWorldMatrix(true,true);const inverse=car.matrixWorld.clone().invert(),objects=[];
+ car.traverse(o=>{if(o.name.startsWith('WheelSpin_')||o.name==='Bonnet'||/^Replacement(?:Front|Rear)Bumper$/.test(o.name)||/^Kit|^FrontBumperLip$|^RearValance$|^SideSkirt$|^DiffuserFin$|^HatchSpoiler$/.test(o.name))objects.push(o);});
+ const top=objects.filter(o=>{for(let p=o.parent;p&&p!==car;p=p.parent)if(objects.includes(p))return false;return true;});
+ function record(object,key=null){car.updateWorldMatrix(true,true);const box=new T.Box3().setFromObject(object),at=car.worldToLocal(box.getCenter(new T.Vector3())),delta=new T.Vector3();key||=object.name.startsWith('WheelSpin_')?'wheels':/Bonnet/i.test(object.name)?'bonnet':/Front|Splitter/i.test(object.name)?'front':/Rear|Diffuser|Spoiler|Wing/i.test(object.name)?'rear':'skirts';if(key==='wheels')delta.set(Math.sign(at.x-center.x)*size.x*.58,size.y*.06,0);else if(key==='bonnet')delta.set(0,size.y*.72,size.z*.08);else if(key==='front')delta.set(0,size.y*.12,size.z*.24);else if(key==='rear')delta.set(0,size.y*.12,-size.z*.24);else delta.set(Math.sign(at.x-center.x)*size.x*.42,size.y*.06,0);const magnitude=delta.length()*car.getWorldScale(new T.Vector3()).x,worldDelta=delta.transformDirection(car.matrixWorld).multiplyScalar(magnitude);const localDelta=object.parent.worldToLocal(object.getWorldPosition(new T.Vector3()).add(worldDelta)).sub(object.position);records.push({object,base:object.position.clone(),delta:localDelta,key});}
+ // delta.transformDirection normalizes: retain the physical magnitude first.
+ for(const o of top)record(o);
+ const meshes=[];car.traverse(o=>{if(o.isMesh&&!Array.isArray(o.material)&&!o.isSkinnedMesh&&!o.userData.isLivery&&!/glass|light|wheel|tire|tyre|racer|driver|engine|shadow/i.test(o.name)&&!top.some(t=>{for(let p=o;p;p=p.parent)if(p===t)return true;return false;})&&/BodyPaint|Golf1001|Golf1kuzov|bumper/i.test(o.name+' '+o.material?.name))meshes.push(o);});
+ for(const mesh of meshes){await new Promise(r=>setTimeout(r,0));let cached=islandCache.get(mesh);if(!cached||cached.geometry!==mesh.geometry){cached={geometry:mesh.geometry,parts:components(mesh,car)};islandCache.set(mesh,cached);}const parts=cached.parts,selected=[];for(const part of parts){const b=part.box,sz=b.getSize(new T.Vector3());let key=null;if(sz.x>size.x*.2&&sz.z<size.z*.29&&b.max.y<bounds.min.y+size.y*.64){if(b.min.z>center.z+size.z*.29)key='front';else if(b.max.z<center.z-size.z*.29)key='rear';}if(key)selected.push({...part,key});}if(!selected.length)continue;
+  const removed=new Set(selected.flatMap(p=>p.indices)),keep=parts.filter(p=>!p.indices.some(i=>removed.has(i))),original=mesh.geometry,masked=original.clone();masked.setIndex(keep.flatMap(p=>p.indices));masked.clearGroups();masked.computeBoundingSphere();slices.push({mesh,original,masked});mesh.geometry=masked;
+  for(const part of selected){const g=compactPart(original,part.indices);const clone=new T.Mesh(g,mesh.material);clone.name='Exploded_'+part.key;clone.position.copy(mesh.position);clone.quaternion.copy(mesh.quaternion);clone.scale.copy(mesh.scale);mesh.parent.add(clone);generated.push(clone);record(clone,part.key);}
+ }
+ let amount=0,target=0,closed=false;
+ function update(dt){if(closed||Math.abs(target-amount)<.0001)return false;amount+=Math.sign(target-amount)*Math.min(Math.abs(target-amount),Math.max(0,dt)*2.5);for(const r of records)r.object.position.copy(r.base).addScaledVector(r.delta,amount);return true;}
+ function restore(){if(closed)return;closed=true;for(const r of records)r.object.position.copy(r.base);for(const s of slices){if(s.mesh.geometry===s.masked)s.mesh.geometry=s.original;s.masked.dispose();}for(const o of generated){o.removeFromParent();o.geometry.dispose();}car.updateWorldMatrix(true,true);}
+ return {records,get amount(){return amount;},set(value){target=value?1:0;},update,restore};
+}
