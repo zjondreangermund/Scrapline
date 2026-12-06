@@ -1,3 +1,5 @@
+import {applyLivery} from '/liveryProjection.js';
+import {validateLivery} from '/liverySchema.js';
 // Private free-roam transport; positional snapshots use the existing game server.
 // Media is relayed transiently only within the private room; no recording or storage.
 import * as THREE from 'three';
@@ -37,14 +39,14 @@ export function createWorldOnline({scene,getPose,getConfig,onSpawn,shareRadioTra
   const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.fillStyle='#111b23dd';x.fillRect(0,0,256,64);x.fillStyle='#e9c27d';x.font='bold 25px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText(p.config.name||'Racer',128,32,240);const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const label=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false}));label.position.y=2.7;label.scale.set(3.8,.95,1);root.add(label);
   const q={...p,root,label,wheels:[],at:clock(),model:null};peers.set(p.id,q);const bike=bikeEntry(p.config.car),entry=bike||catalogVehicle(p.config.car);if(!entry)return;if(bike){loadBike(root,bike).then(rig=>{q.bikeRig=rig;if(peers.get(p.id)!==q){disposePeer(q);return;}q.label.position.y=2.2;q.lamps=installVehicleLights(root,rig.model,bike.length,{bike:true});q.lamps.set(q.pose.lightsOn!==false);}).catch(e=>{if(peers.get(p.id)===q)tell('Other motorcycle asset unavailable.');console.warn(e);});return;}
   if(privateCarEntry(p.config.car)){loadPrivateCar(root,entry).then(rig=>{q.model=rig.model;q.wheels=rig.wheels;q.privateCarRig=rig;if(peers.get(p.id)!==q){disposePeer(q);return;}prepareFrontSteering(root,q.wheels);q.lamps=installVehicleLights(root,rig.model,entry.length);q.lamps.set(q.pose.lightsOn!==false);}).catch(e=>{if(peers.get(p.id)===q)tell('Other private car asset unavailable.');console.warn(e);});return;}
-  loader.load(entry.path,g=>{if(peers.get(p.id)!==q)return;try{const model=g.scene,prepared=model.getObjectByName('ScraplinePreparedVehicle')||model.getObjectByName('GolfMk1BlackSnow');if(prepared)Object.assign(model.userData,prepared.userData);model.userData.vehicleId=p.config.car;enhanceMaterials(model);let b=new THREE.Box3().setFromObject(model),s=b.getSize(new THREE.Vector3());model.scale.multiplyScalar(entry.length/Math.max(.01,s.x,s.z));b=new THREE.Box3().setFromObject(model);const center=b.getCenter(new THREE.Vector3());model.position.set(-center.x,-b.min.y,-center.z);rigWheels(model);groundVehicle(model,.006);const paint=p.config.paint;
+  loader.load(entry.path,async g=>{if(peers.get(p.id)!==q)return;try{const model=g.scene,prepared=model.getObjectByName('ScraplinePreparedVehicle')||model.getObjectByName('GolfMk1BlackSnow');if(prepared)Object.assign(model.userData,prepared.userData);model.userData.vehicleId=p.config.car;enhanceMaterials(model);let b=new THREE.Box3().setFromObject(model),s=b.getSize(new THREE.Vector3());model.scale.multiplyScalar(entry.length/Math.max(.01,s.x,s.z));b=new THREE.Box3().setFromObject(model);const center=b.getCenter(new THREE.Vector3());model.position.set(-center.x,-b.min.y,-center.z);rigWheels(model);groundVehicle(model,.006);const paint=p.config.paint;
   model.traverse(o=>{if(o.isMesh){for(const m of Array.isArray(o.material)?o.material:[o.material])if(/bodypaint|body.paint|carpaint/i.test(m.name||''))m.color?.set(paint);}const n=o.name.toLowerCase();if(n.startsWith('headlights2_')||n.startsWith('headlights4_'))o.visible=n.startsWith('headlights4_')?p.config.fourLights:!p.config.fourLights;});
-  applyRims(model,p.config.rimStyle,p.config.wheelDark);tintRims(model,p.config.wheelDark);applyGolfParts(model,p.config.bonnetStyle,p.config.interiorStyle,paint);applyModular(model,p.config.modular,paint);
+  applyRims(model,p.config.rimStyle,p.config.wheelDark);tintRims(model,p.config.wheelDark);applyGolfParts(model,p.config.bonnetStyle,p.config.interiorStyle,paint);applyModular(model,p.config.modular,paint);if(p.config.liveryId){try{const response=await fetch('/api/liveries/'+p.config.liveryId);if(!response.ok)throw Error('Other car artwork unavailable');await applyLivery(model,validateLivery(await response.json()));if(peers.get(p.id)!==q)return;}catch(e){tell('Other car artwork could not load.');console.warn(e);}}
   const pivot=new THREE.Group();pivot.rotation.y=Math.PI;pivot.add(model);root.add(pivot);q.model=model;root.traverse(o=>{if(o.name.startsWith('WheelSpin_'))q.wheels.push(o);});groundVehicle(root,.07);prepareFrontSteering(root,q.wheels);q.lamps=installVehicleLights(root,model,entry.length);q.lamps.set(q.pose.lightsOn!==false);
   }catch(e){console.warn('Peer car unavailable',e);}},undefined,()=>tell('Other car asset unavailable.'));
  }
  function roster(list){if(!room||dropped||!Array.isArray(list))return;lastSnapshotAt=clock();const own=list.find(p=>p.id===room.sessionId);if(own&&!joinedOnce){joinedOnce=true;onSpawn(own.pose);sendPose(true);}
-  const ids=new Set();for(const p of list){if(p.id===room.sessionId)continue;ids.add(p.id);let q=peers.get(p.id);if(!q){createPeer(p);q=peers.get(p.id);}q.pose=p.pose;q.lamps?.set(p.pose.lightsOn!==false);q.connected=p.connected!==false;q.fresh=p.fresh!==false;if(q.connected&&q.fresh)q.at=clock();}
+  const ids=new Set();for(const p of list){if(p.id===room.sessionId)continue;ids.add(p.id);let q=peers.get(p.id);if(q&&JSON.stringify(q.config)!==JSON.stringify(p.config)){disposePeer(q);peers.delete(p.id);q=null;}if(!q){createPeer(p);q=peers.get(p.id);}q.pose=p.pose;q.lamps?.set(p.pose.lightsOn!==false);q.connected=p.connected!==false;q.fresh=p.fresh!==false;if(q.connected&&q.fresh)q.at=clock();}
   for(const [id,p] of peers)if(!ids.has(id)){disposePeer(p);peers.delete(id);}
   const next=ids.values().next().value||null;if(next!==other){peerEngine?.clearEngine();peerEngine=null;remoteEngineId=null;other=next;if(next){tell('Nearby audio connected via game server.');}else{relayOutput?.levels(0,0,0);relayRange={voice:0,radio:0};}buttons();}
  }
@@ -74,7 +76,7 @@ export function createWorldOnline({scene,getPose,getConfig,onSpawn,shareRadioTra
  }
  async function connect(preserve=false){
   if(!wantsOnline||room||joining)return;const generation=connectionGeneration;joining=true;buttons();
-  try{const key=location.pathname.split('/')[2],client=new window.Colyseus.Client(location.origin),r=await client.joinOrCreate('privateWorld',{key,config:getConfig()});if(!wantsOnline||generation!==connectionGeneration){await r.leave().catch(()=>{});return;}bind(r,preserve);}
+  try{const key=location.pathname.split('/')[2],client=new window.Colyseus.Client(location.origin),r=await client.joinOrCreate('privateWorld',{key,config:await getConfig()});if(!wantsOnline||generation!==connectionGeneration){await r.leave().catch(()=>{});return;}bind(r,preserve);}
   catch(e){if(generation!==connectionGeneration||!wantsOnline)return;joining=false;dropped=true;tell('Connection unavailable · retrying automatically');scheduleRejoin();}
   finally{if(generation===connectionGeneration){joining=false;buttons();}}
  }
@@ -101,5 +103,5 @@ export function createWorldOnline({scene,getPose,getConfig,onSpawn,shareRadioTra
  }
  function silence(){relayRange={voice:0,radio:0};relayOutput?.levels(0,0,0);peerEngine?.stop();if(mic)mic.enabled=false;if(radioTrack)radioTrack.enabled=false;}
  document.addEventListener('visibilitychange',()=>{if(document.hidden){silence();sendPose(true);}else if(wantsOnline&&!room){scheduleRejoin();}else if(room&&!dropped){sendPose(true);audioCtx?.resume().catch(()=>{});}});addEventListener('online',()=>{if(wantsOnline&&!room)scheduleRejoin();});addEventListener('pagehide',e=>{silence();if(e.persisted)return;const old=room;cleanup();old?.leave().catch(()=>{});});
- buttons();return {frame,peers,close:cleanup};
+ buttons();return {frame,peers,refreshBuild:async()=>{if(room)return send('build',await getConfig());return false;},close:cleanup};
 }
