@@ -15,7 +15,7 @@ function materialName(o){return (Array.isArray(o.material)?o.material:[o.materia
 function worldCentre(o){return bounds(o).getCenter(v3());}
 function worldSize(o){return bounds(o).getSize(v3());}
 function meshNamed(model,test){let result=null;model.traverse(o=>{if(o.isMesh&&test(o))result=o;});return result;}
-function boneMap(rider){const bones={};rider.traverse(o=>{if(!o.isBone)return;const match=o.name.match(/(?:mixamorig\d*[:_]?)?((?:Left|Right)(?:UpLeg|Leg|Foot|ToeBase|Arm|ForeArm|Hand)|Hips|Spine|Neck|Head)(?:_\d+)?$/i);if(match)bones[match[1]]=o;});return bones;}
+function boneMap(rider){const bones={};rider.traverse(o=>{if(!o.isBone)return;const match=o.name.match(/(?:mixamorig\d*[:_]?)?((?:Left|Right)(?:UpLeg|Leg|Foot|ToeBase|Arm|ForeArm|Hand(?:Thumb[1-4]|Index[1-4]|Middle[1-4]|Ring[1-4]|Pinky[1-4])?)|Hips|Spine|Neck|Head)(?:_\d+)?$/i);if(match)bones[match[1]]=o;});return bones;}
 export async function fitRider(root,b,model,source){
  const rider=source||(await loader.loadAsync('/assets/workshop/racer_bikecar.glb')).scene;rider.name='PrivateWorldBikeRider';rider.userData.racerResource=true;root.add(rider);const bones=boneMap(rider);
  if(!bones.Hips||!bones.Head||!bones.LeftFoot||!bones.LeftToeBase)throw Error('racer_bikecar skeleton unavailable');
@@ -30,7 +30,10 @@ export async function fitRider(root,b,model,source){
   solveLimb(bones[side+'Arm'],bones[side+'ForeArm'],bones[side+'Hand'],root.localToWorld(hand.clone()),root.localToWorld(elbow.clone()));
   solveLimb(bones[side+'UpLeg'],bones[side+'Leg'],bones[side+'Foot'],root.localToWorld(foot.clone()),root.localToWorld(knee.clone()));
   alignBone(bones[side+'Foot'],bones[side+'ToeBase'],root.localToWorld(foot.clone().add(v3(0,0,-.18))));
-  contacts.push({side,hand,foot,elbow,authored,currentHand:hand.clone()});
+  const palm=new T.Object3D();palm.name=side+'GripContact';const middle=bones[side+'HandMiddle1'];palm.position.set(0,(middle?.position.y||8)*.7,1.2);bones[side+'Hand'].add(palm);
+  // Curl each finger around the grip rather than leaving the exported flat hand.
+  for(const finger of ['Index','Middle','Ring','Pinky'])for(const [joint,angle] of [[1,.45],[2,1.05],[3,.75]]){const bone=bones[side+'Hand'+finger+joint];if(bone)bone.quaternion.multiply(q4().setFromAxisAngle(v3(1,0,0),angle));}
+  contacts.push({side,hand,foot,elbow,knee,authored,palm,currentHand:hand.clone(),currentFoot:foot.clone()});
  }
  rider.userData.contacts=contacts;rider.userData.bones=bones;rider.userData.spineBase=bones.Spine.quaternion.clone();rider.userData.spineForward=v3(1,0,0).applyQuaternion(bones.Spine.parent.getWorldQuaternion(q4()).invert());rider.userData.spineAxis=v3(0,1,0).applyQuaternion(bones.Spine.parent.getWorldQuaternion(q4()).invert());return rider;
 }
@@ -63,7 +66,38 @@ function prepareWheels(root,model,b){const wheels=[],steering=[];
 export function spinBike(rig,travel){for(const wheel of rig?.wheels||[]){wheel.angle=(wheel.angle-travel/Math.max(.15,wheel.radius))%(Math.PI*2);wheel.bone.quaternion.copy(wheel.base).multiply(q4().setFromAxisAngle(wheel.axis,wheel.angle));}}
 export function bikeLean(b,steer,speed,direction=1){return b?.atv||speed<1.5?0:Math.max(-.48,Math.min(.48,steer*direction*Math.min(.48,speed*.035)));}
 export function steerBike(rig,angle){if(!rig||Math.abs(angle-(rig.steerAngle??Infinity))<.001)return;rig.steerAngle=angle;for(const s of rig.steering)s.node.quaternion.copy(q4().setFromAxisAngle(s.axis,angle).multiply(s.base));rig.assembly.updateWorldMatrix(true,true);const bones=rig.rider.userData.bones;bones.Spine.quaternion.copy(q4().setFromAxisAngle(rig.rider.userData.spineAxis,angle*.7).multiply(q4().setFromAxisAngle(rig.rider.userData.spineForward,-Math.abs(angle)*.6)).multiply(rig.rider.userData.spineBase));rig.assembly.updateWorldMatrix(true,true);
- for(const c of rig.rider.userData.contacts){let hand;if(c.authored)hand=c.authored.getWorldPosition(v3());else{hand=c.hand.clone().sub(rig.steerCenter).applyAxisAngle(v3(0,1,0),angle).add(rig.steerCenter);rig.assembly.localToWorld(hand);}c.currentHand=rig.assembly.worldToLocal(hand.clone());solveLimb(bones[c.side+'Arm'],bones[c.side+'ForeArm'],bones[c.side+'Hand'],hand,rig.assembly.localToWorld(c.elbow.clone()));}
+ for(const c of rig.rider.userData.contacts){let hand;if(c.authored)hand=c.authored.getWorldPosition(v3());else{hand=c.hand.clone().sub(rig.steerCenter).applyAxisAngle(v3(0,1,0),angle).add(rig.steerCenter);rig.assembly.localToWorld(hand);}c.currentHand=rig.assembly.worldToLocal(hand.clone());poseGrip(rig,c,hand,angle);}
+}
+// Orient the palm to the moving handlebar, then solve to the wrist offset.
+function poseGrip(rig,c,target,angle){
+ const bones=rig.rider.userData.bones,hand=bones[c.side+'Hand'];
+ const basis=new T.Matrix4().makeBasis(v3(-1,0,0),v3(0,-.12,-1).normalize(),v3(0,-1,.12).normalize());
+ const local=q4().setFromAxisAngle(v3(0,1,0),angle).multiply(q4().setFromRotationMatrix(basis)),world=rig.assembly.getWorldQuaternion(q4()).multiply(local);
+ const scale=hand.getWorldScale(v3()),offset=c.palm.position.clone().multiply(scale).applyQuaternion(world),wrist=target.clone().sub(offset);
+ solveLimb(bones[c.side+'Arm'],bones[c.side+'ForeArm'],hand,wrist,rig.assembly.localToWorld(c.elbow.clone()));
+ hand.quaternion.copy(hand.parent.getWorldQuaternion(q4()).invert().multiply(world));hand.updateWorldMatrix(true,true);
+}
+// A small speed hysteresis avoids tapping the foot up/down while creeping.
+export function updateBikeRider(rig,speed,dt,groundHeight=()=>0){
+ if(!rig)return;const b=rig.bike;if(b.atv)return;
+ speed=Math.abs(speed);rig.supportDown=rig.supportDown===undefined?speed<.65:rig.supportDown?speed<1.1:speed<.4;
+ const before=rig.supportBlend||0,goal=rig.supportDown?1:0;
+ if(before===0&&goal===0)return; // Once riding, steering alone owns the hand pose.
+ rig.supportBlend=before+(goal-before)*(1-Math.exp(-Math.max(0,Math.min(.1,dt))*12));
+ if(Math.abs(goal-rig.supportBlend)<.001)rig.supportBlend=goal;
+ // Tip gently onto the left support foot. Both wheel contacts stay near ground.
+ rig.assembly.rotation.z=.045*rig.supportBlend;rig.assembly.updateWorldMatrix(true,true);
+ const bones=rig.rider.userData.bones;
+ for(const c of rig.rider.userData.contacts){
+  const target=c.foot.clone(),amount=c.side==='Left'?rig.supportBlend:0;
+  if(amount){const ground=rig.assembly.localToWorld(v3(-Math.max(.30,b.peg[0]+.10),0,b.seat[2]-.06));ground.y=groundHeight(ground.x,ground.z)+.085;rig.assembly.worldToLocal(ground);target.lerp(ground,amount);}
+  const knee=c.knee.clone();if(amount)knee.lerp(v3(-.32,b.seat[1]-.40,b.seat[2]-.20),amount);
+  solveLimb(bones[c.side+'UpLeg'],bones[c.side+'Leg'],bones[c.side+'Foot'],rig.assembly.localToWorld(target.clone()),rig.assembly.localToWorld(knee));
+  alignBone(bones[c.side+'Foot'],bones[c.side+'ToeBase'],rig.assembly.localToWorld(target.clone().add(v3(-.05*amount,0,-.18))));
+  c.currentFoot.copy(target);
+ }
+ // Body/arm matrices have moved with the balance lean. Keep both palms on bars.
+ const angle=rig.steerAngle||0;rig.steerAngle=Infinity;steerBike(rig,angle);
 }
 function bakeVehicleSkin(model){model.updateWorldMatrix(true,true);const skins=[];model.traverse(o=>{if(o.isSkinnedMesh)skins.push(o);});for(const mesh of skins){const geo=mesh.geometry.clone(),position=geo.getAttribute('position'),normal=geo.getAttribute('normal'),indices=geo.getAttribute('skinIndex'),weights=geo.getAttribute('skinWeight'),boneMatrix=new T.Matrix4(),skinMatrix=new T.Matrix4(),p=v3(),n=v3();for(let i=0;i<position.count;i++){mesh.getVertexPosition(i,p);position.setXYZ(i,p.x,p.y,p.z);if(normal){skinMatrix.elements.fill(0);for(let k=0;k<4;k++){const weight=weights.getComponent(i,k);if(!weight)continue;const index=indices.getComponent(i,k);boneMatrix.multiplyMatrices(mesh.skeleton.bones[index].matrixWorld,mesh.skeleton.boneInverses[index]);for(let j=0;j<16;j++)skinMatrix.elements[j]+=weight*boneMatrix.elements[j];}skinMatrix.premultiply(mesh.bindMatrixInverse).multiply(mesh.bindMatrix);n.fromBufferAttribute(normal,i).transformDirection(skinMatrix);normal.setXYZ(i,n.x,n.y,n.z);}}geo.deleteAttribute('skinIndex');geo.deleteAttribute('skinWeight');geo.computeBoundingBox();geo.computeBoundingSphere();const replacement=new T.Mesh(geo,mesh.material);replacement.name=mesh.name;replacement.position.copy(mesh.position);replacement.quaternion.copy(mesh.quaternion);replacement.scale.copy(mesh.scale);mesh.parent.add(replacement);for(const child of [...mesh.children])replacement.add(child);mesh.removeFromParent();}}
 export async function assembleBike(root,b,model,riderSource){
@@ -72,10 +106,10 @@ export async function assembleBike(root,b,model,riderSource){
  let box=bounds(pivot),size=box.getSize(v3());pivot.scale.setScalar(b.length/Math.max(size.x,size.z));assembly.updateWorldMatrix(true,true);box=bounds(pivot);const center=box.getCenter(v3());pivot.position.add(v3(-center.x,-box.min.y,-center.z));assembly.updateWorldMatrix(true,true);
  // The Yamaha uploads are on paddock stands. Level the actual tyre contacts.
  if(b.id.startsWith('r')){const front=meshNamed(model,o=>/mat_fronttyre/.test(materialName(o))),rear=meshNamed(model,o=>/mat_backtyre/.test(materialName(o)));if(front&&rear){const f=bounds(front),r=bounds(rear),fc=f.getCenter(v3()),rc=r.getCenter(v3());tilt.rotation.x=Math.atan2(r.min.y-f.min.y,rc.z-fc.z);assembly.updateWorldMatrix(true,true);tilt.position.y-=Math.min(bounds(front).min.y,bounds(rear).min.y);assembly.updateWorldMatrix(true,true);}}
- const {wheels,steering}=prepareWheels(assembly,model,b);const rider=await fitRider(assembly,b,model,riderSource);root.add(assembly);return {assembly,pivot,tilt,rider,model,wheels,steering,steerCenter:v3(0,b.grip[1],b.grip[2])};
+ const {wheels,steering}=prepareWheels(assembly,model,b);const rider=await fitRider(assembly,b,model,riderSource);root.add(assembly);const rig={assembly,pivot,tilt,rider,model,wheels,steering,bike:b,steerCenter:v3(0,b.grip[1],b.grip[2])};steerBike(rig,0);return rig;
 }
 export const loadWorldGltf=url=>loader.loadAsync(url);
 export async function loadBike(root,b){if(!bikeEntry(b.id))throw Error('Unsupported motorcycle');const g=await loader.loadAsync('./motorcycles/'+b.file);try{return await assembleBike(root,b,g.scene);}catch(e){disposeBike({assembly:g.scene});throw e;}}
 export function disposeBike(rig){if(!rig)return;const geos=new Set(),mats=new Set(),textures=new Set();rig.assembly.traverse(o=>{if(o.geometry)geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m){mats.add(m);for(const v of Object.values(m))if(v?.isTexture)textures.add(v);}});rig.assembly.removeFromParent();for(const x of geos)x.dispose();for(const x of mats)x.dispose();for(const x of textures){x.source?.data?.close?.();x.dispose();}}
 
-export function riderContactErrors(rig){rig.assembly.updateWorldMatrix(true,true);return rig.rider.userData.contacts.map(c=>{const bones=rig.rider.userData.bones;return {side:c.side,hand:bones[c.side+'Hand'].getWorldPosition(v3()).distanceTo(rig.assembly.localToWorld(c.currentHand.clone())),foot:bones[c.side+'Foot'].getWorldPosition(v3()).distanceTo(rig.assembly.localToWorld(c.foot.clone()))};});}
+export function riderContactErrors(rig){rig.assembly.updateWorldMatrix(true,true);return rig.rider.userData.contacts.map(c=>{const bones=rig.rider.userData.bones;return {side:c.side,hand:(c.palm||bones[c.side+'Hand']).getWorldPosition(v3()).distanceTo(rig.assembly.localToWorld(c.currentHand.clone())),foot:bones[c.side+'Foot'].getWorldPosition(v3()).distanceTo(rig.assembly.localToWorld((c.currentFoot||c.foot).clone()))};});}
