@@ -83,6 +83,10 @@ export function updateBikeRider(rig,speed,dt,groundHeight=()=>0){
  speed=Math.abs(speed);rig.supportDown=rig.supportDown===undefined?speed<.65:rig.supportDown?speed<1.1:speed<.4;
  const before=rig.supportBlend||0,goal=rig.supportDown?1:0;
  if(before===0&&goal===0)return; // Once riding, steering alone owns the hand pose.
+ rig.assembly.parent.updateWorldMatrix(true,false);
+ const host=rig.assembly.parent.matrixWorld,steering=rig.steerAngle||0;
+ if(before===goal&&rig.supportHost?.equals(host)&&rig.supportSteer===steering)return;
+ (rig.supportHost||=new T.Matrix4()).copy(host);rig.supportSteer=steering;
  rig.supportBlend=before+(goal-before)*(1-Math.exp(-Math.max(0,Math.min(.1,dt))*12));
  if(Math.abs(goal-rig.supportBlend)<.001)rig.supportBlend=goal;
  // Tip gently onto the left support foot. Both wheel contacts stay near ground.
