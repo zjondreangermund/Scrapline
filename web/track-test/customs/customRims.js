@@ -24,7 +24,7 @@ function mergeParts(parts){
  if(!result)throw Error('Rim geometry merge failed');result.computeBoundingSphere();return result;
 }
 export function buildRim(style,dark=false){
- style=wheelStyle(style);if(style==='e36-stock')return buildE36RestorationRim(dark);const group=new THREE.Group();group.name='ScraplineCustomRim';
+ style=wheelStyle(style);if(style==='e36-stock')return buildE36StandardRim(dark);if(style==='e36-m3-preview')return buildE36RestorationRim(dark);const group=new THREE.Group();group.name='ScraplineCustomRim';
  const metal=[],lip=[],detail=[];
  // Rolled barrel and polished outer flange. Back side remains hollow.
  lip.push(ring([[.81,-.35],[.90,-.35],[.98,-.29],[1,-.20],[1,-.025],[.98,0],[.89,0],[.87,-.035],[.87,-.26],[.81,-.35]]));
@@ -119,7 +119,7 @@ function fit(pivot,car,original){
 export function supportsRims(car){if(!car?.userData?.vehicleId||!car.userData.preparedAsset||!car.getObjectByName('ScraplineWheelRig'))return false;const pivots=[];car.traverse(o=>{if(o.name.startsWith('WheelSpin_'))pivots.push(o);});return pivots.length===4&&pivots.every(p=>originalRims(p).length>0);}
 export function applyRims(car,style,dark=false){
  if(!supportsRims(car))return false;
- style=wheelStyle(style);if(style==='e36-stock')return applyE36RestorationWheels(car,dark);restoreE36ImportedWheels(car);car.updateWorldMatrix(true,true);
+ style=wheelStyle(style);if(['e36-stock','e36-m3-preview'].includes(style))return applyE36RestorationWheels(car,dark,style);restoreE36ImportedWheels(car);car.updateWorldMatrix(true,true);
  const pivots=[];car.traverse(o=>{if(o.name.startsWith('WheelSpin_'))pivots.push(o)});
  if(pivots.length!==4)return false;
  const plans=pivots.map(pivot=>({pivot,original:originalRims(pivot)}));
@@ -164,13 +164,13 @@ export function buildE36RestorationRim(dark=false){
 function restoreE36ImportedWheels(car){
  const state=e36Wheels.get(car);if(!state?.active)return;
  for(const r of state.records){r.wheel.removeFromParent();r.wheel.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});for(const [o,visible] of r.visibility)o.visible=visible;r.pivot.userData.spinAxis=[...r.axis];r.pivot.userData.radius=r.radius;}
- state.active=false;
+ state.active=false;car.userData.factoryRideHeight=0;
 }
-function applyE36RestorationWheels(car,dark){
+function applyE36RestorationWheels(car,dark,style='e36-stock'){
  if(car.userData.vehicleId!=='bmw-e36')return false;
- let state=e36Wheels.get(car);if(state?.active){for(const r of state.records)r.wheel.traverse(o=>{if(o.name==='CustomRimFace')o.material.color.set(dark?'#252c35':'#b9bdc1');});car.userData.wheelStyle='e36-stock';return true;}
+ let state=e36Wheels.get(car);if(state?.active&&state.style!==style)restoreE36ImportedWheels(car);if(state?.active){for(const r of state.records)r.wheel.traverse(o=>{if(o.name==='CustomRimFace')o.material.color.set(dark?'#252c35':'#b9bdc1');});car.userData.wheelStyle=style;return true;}
  const pivots=[];car.traverse(o=>{if(o.name.startsWith('WheelSpin_'))pivots.push(o);});if(pivots.length!==4)return false;
- car.updateWorldMatrix(true,true);const scale=car.getWorldScale(new THREE.Vector3()).x,records=[];
+ car.updateWorldMatrix(true,true);const scale=car.getWorldScale(new THREE.Vector3()).x,records=[],m3=style==='e36-m3-preview',rimRadius=m3?.2159:.1905,tyreRadius=m3?.3099:.3135,halfWidth=m3?.1175:.1025;
  for(const pivot of pivots){
   const old=pivot.getObjectByName('ScraplineCustomRim');if(old){old.removeFromParent();old.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});}
   const visibility=new Map();pivot.traverse(o=>{if(o.isMesh){visibility.set(o,o.visible);o.visible=false;}});
@@ -178,10 +178,18 @@ function applyE36RestorationWheels(car,dark){
   // visibility rather than that temporary selection when leaving this preview.
   for(const [o] of visibility)if(o.userData.originalRimVisible!==undefined)visibility.set(o,o.userData.originalRimVisible);
   const wheel=new THREE.Group();wheel.name='ScraplineCustomRim';const side=Math.sign(pivot.position.x)||1;wheel.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),new THREE.Vector3(side,0,0));wheel.scale.setScalar(1/scale);
-  const rim=buildE36RestorationRim(dark);rim.name='E36RestorationRim';rim.scale.setScalar(.2159);rim.position.z=.1175;wheel.add(rim);
-  const tyre=new THREE.Mesh(ring([[.211,-.092],[.244,-.118],[.285,-.116],[.307,-.095],[.3099,-.075],[.3099,.075],[.307,.095],[.285,.116],[.244,.118],[.211,.092],[.211,-.092]]),new THREE.MeshStandardMaterial({name:'E36RestorationTyreRubber',color:'#17191b',roughness:.91}));tyre.name='CustomRimRestorationTyre';wheel.add(tyre);
+  const rim=m3?buildE36RestorationRim(dark):buildE36StandardRim(dark);rim.name='E36RestorationRim';rim.scale.setScalar(rimRadius);rim.position.z=halfWidth;wheel.add(rim);
+  const tyre=new THREE.Mesh(ring([[rimRadius-.005,-halfWidth*.78],[rimRadius+.018,-halfWidth],[tyreRadius-.025,-halfWidth],[tyreRadius-.003,-halfWidth*.81],[tyreRadius,-halfWidth*.64],[tyreRadius,halfWidth*.64],[tyreRadius-.003,halfWidth*.81],[tyreRadius-.025,halfWidth],[rimRadius+.018,halfWidth],[rimRadius-.005,halfWidth*.78],[rimRadius-.005,-halfWidth*.78]]),new THREE.MeshStandardMaterial({name:'E36RestorationTyreRubber',color:'#17191b',roughness:.91}));tyre.name='CustomRimRestorationTyre';wheel.add(tyre);
   const disc=new THREE.Mesh(cylinder(.136,.012,.015,48),new THREE.MeshStandardMaterial({name:'E36RestorationBrakeDisc',color:'#5c6064',metalness:.78,roughness:.58}));disc.name='CustomRimRestorationBrake';wheel.add(disc);
-  records.push({pivot,wheel,visibility,axis:[...pivot.userData.spinAxis],radius:pivot.userData.radius});pivot.userData.spinAxis=[1,0,0];pivot.userData.radius=.3099;pivot.add(wheel);
+  records.push({pivot,wheel,visibility,axis:[...pivot.userData.spinAxis],radius:pivot.userData.radius});pivot.userData.spinAxis=[1,0,0];pivot.userData.radius=tyreRadius;pivot.add(wheel);
  }
- state={records,active:true};e36Wheels.set(car,state);car.userData.wheelStyle='e36-stock';return true;
+ state={records,active:true,style};car.userData.factoryRideHeight=m3?0:.06;e36Wheels.set(car,state);car.userData.wheelStyle=style;return true;
+}
+
+// Rounded five-spoke production alloy, referenced against genuine BMW Style 18.
+export function buildE36StandardRim(dark=false){
+ const group=new THREE.Group();group.name='ScraplineCustomRim';const parts=[ring([[.86,-.70],[.96,-.70],[1,-.65],[1,-.005],[.975,.025],[.90,.025],[.865,-.025],[.86,-.70]]),cylinder(.36,.075,-.080)];
+ for(let i=0;i<5;i++){const s=new THREE.Shape();s.moveTo(.20,-.15);s.quadraticCurveTo(.45,-.20,.82,-.14);s.quadraticCurveTo(.94,-.14,.94,-.085);s.lineTo(.94,.085);s.quadraticCurveTo(.94,.14,.82,.14);s.quadraticCurveTo(.45,.20,.20,.15);s.closePath();const g=new THREE.ExtrudeGeometry(s,{depth:.065,bevelEnabled:true,bevelSize:.028,bevelThickness:.024,bevelSegments:4,curveSegments:10}),p=g.attributes.position;for(let j=0;j<p.count;j++)p.setZ(j,p.getZ(j)-.12+.10*THREE.MathUtils.smoothstep(p.getX(j),.3,.9));g.computeVertexNormals();g.rotateZ(i*2*Math.PI/5);parts.push(g);}
+ const face=new THREE.Mesh(mergeParts(parts),new THREE.MeshStandardMaterial({name:'E36StandardProductionAlloy',color:dark?'#252c35':'#b9bdc1',roughness:.34,metalness:.74}));face.name='CustomRimFace';group.add(face);
+ const bolts=[];for(let i=0;i<5;i++){const a=i*2*Math.PI/5+.6,g=cylinder(.045,.012,-.015,12);g.translate(.255*Math.cos(a),.255*Math.sin(a),0);bolts.push(g);}const lugs=new THREE.Mesh(mergeParts(bolts),new THREE.MeshStandardMaterial({color:'#343b40',metalness:.7,roughness:.4}));lugs.name='CustomRimLugBolts';group.add(lugs);const cap=new THREE.Mesh(cylinder(.13,.018,-.018,24),new THREE.MeshStandardMaterial({color:'#303942',roughness:.4,metalness:.45}));cap.name='CustomRimCentreCap';group.add(cap);return group;
 }

@@ -1,6 +1,7 @@
 // Cosmetic only; stable identifiers are shared with the multiplayer server.
 export const WHEEL_STYLES=Object.freeze([
- {id:'e36-stock',name:'E36 17-inch five-spoke · restoration preview'},
+ {id:'e36-stock',name:'Factory E36 15-inch round-spoke alloy'},
+ {id:'e36-m3-preview',name:'M3-style 17-inch five-spoke'},
  {id:'original',name:'Original imported alloys'},
  {id:'stock-steel',name:'Factory-style steel wheels'},
  {id:'classic-mesh',name:'Classic mesh'},
