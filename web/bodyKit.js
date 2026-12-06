@@ -1,6 +1,5 @@
 import * as T from 'three';
 import {modularSetup} from './modularStyles.js';
-import {aerofoilGeometry} from './bodyPanelMeshes.js';
 import {groundVehicle} from './carDetails.js';
 const states=new WeakMap();
 export function bodyKitFrame(car){
@@ -23,6 +22,5 @@ export function applyBodyKit(car,value,paint='#dfded8'){
  if(setup.front!=='original')add('KitFrontSplitter',lipGeometry(w*.91,unit*(setup.front==='track'?.27:.14),unit),carbon(),0,mountY,l*.487);
  if(setup.rear!=='original'){const m=add('KitRearDiffuser',lipGeometry(w*.74,unit*.24,unit),setup.rear==='sport'?paintMat():carbon(),0,mountY,-l*.48);m.rotation.y=Math.PI;if(setup.rear==='track')for(const x of [-.32,-.12,.12,.32]){const shape=new T.Shape();shape.moveTo(-.17*unit,0);shape.lineTo(.14*unit,.08*unit);shape.quadraticCurveTo(.16*unit,-.07*unit,.05*unit,-.10*unit);shape.lineTo(-.17*unit,-.035*unit);shape.closePath();const g=new T.ExtrudeGeometry(shape,{depth:.018*unit,bevelEnabled:true,bevelSize:.004*unit,bevelThickness:.003*unit,bevelSegments:2});g.rotateY(Math.PI/2);add('KitDiffuserFin',g,carbon(),x*w,mountY,-l*.48);}}
  if(setup.skirts!=='original')for(const side of [-1,1])add('KitSideSkirt',skirtGeometry(l*.49,.12*unit,.09*unit),setup.skirts==='track'?carbon():paintMat(),side*w*.485,mountY+.015*unit,0);
- if(['lip','wing'].includes(setup.spoiler)){const y=setup.spoiler==='wing'?h*.94:h*.73;add('KitRearWing',aerofoilGeometry(w*.76,.22*unit,.045*unit),carbon(),0,y,-l*.39);if(setup.spoiler==='wing')for(const side of [-1,1]){const g=skirtGeometry(.035*unit,.045*unit,.18*unit);add('KitWingMount',g,carbon(),side*w*.28,y-.15*unit,-l*.39);}}
  if(s.rig){s.rig.position.y=s.baseY-setup.height/1000/car.getWorldScale(new T.Vector3()).y;groundVehicle(car,.006);}car.userData.modular=setup;return true;
 }
