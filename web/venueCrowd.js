@@ -8,11 +8,15 @@ import {normalizeDriverGLB} from './workshopAssets.js';
 export const CROWD_SOURCES=Object.freeze({male:'/assets/workshop/racer_bikecar.glb',female:'/game/assets/race-starter.glb'});
 const BUDGET=360000;
 function aim(model,find,bone,child,direction){const b=find(bone),end=find(child);if(!b||!end)return;model.updateMatrixWorld(true);const from=end.getWorldPosition(new T.Vector3()).sub(b.getWorldPosition(new T.Vector3())).normalize(),q=new T.Quaternion().setFromUnitVectors(from,new T.Vector3(...direction).normalize()).multiply(b.getWorldQuaternion(new T.Quaternion()));b.quaternion.copy(b.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(q));model.updateMatrixWorld(true);}
-export function bakeSpectator(asset,kind,pose=0){
+export function poseSpectator(asset,kind,pose=0){
  const model=asset.scene;
  if(kind==='female'){const idle=asset.animations.find(c=>c.name.split('|').pop()==='Idle_Neutral');if(idle){const clip=idle.clone();clip.tracks=clip.tracks.filter(t=>!/^Root\.position$/.test(t.name));const mixer=new T.AnimationMixer(model);mixer.clipAction(clip).play();mixer.setTime(.48);}const find=n=>model.getObjectByName(n);for(const [s,d] of [['L',1],['R',-1]]){aim(model,find,'UpperArm'+s,'LowerArm'+s,pose&&s==='R'?[.28,.35,.55]:[d*.18,-1,.05]);aim(model,find,'LowerArm'+s,'Wrist'+s,pose&&s==='R'?[.05,.75,.2]:[-d*.16,-1,.20]);}}
  else {const find=n=>{let b;model.traverse(o=>{if(o.isBone&&o.name.includes(n+'_'))b=o;});return b;};for(const [s,d] of [['Left',1],['Right',-1]]){aim(model,find,s+'UpLeg',s+'Leg',[d*.08,-1,0]);aim(model,find,s+'Leg',s+'Foot',[0,-1,0]);aim(model,find,s+'Arm',s+'ForeArm',pose&&s==='Right'?[-.28,.30,.65]:[d*.2,-.9,.08]);aim(model,find,s+'ForeArm',s+'Hand',pose&&s==='Right'?[0,.8,.25]:[-d*.2,-.8,.12]);}}
  model.updateMatrixWorld(true);model.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.update();});
+ return model;
+}
+export function bakeSpectator(asset,kind,pose=0){
+ const model=poseSpectator(asset,kind,pose);
  const bounds=new T.Box3().setFromObject(model,true),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3()),height=kind==='female'?1.65:1.78;
  if(!Number.isFinite(size.y)||size.y<.01)throw Error('Invalid human asset bounds');
  const scale=height/size.y,parts=[];let triangles=0;
@@ -37,7 +41,7 @@ export function populateCrowd(templates,slots,{dense=false}={}){const group=new 
  }
  group.userData={people,triangles};return group;}
 export class VenueCrowd{
- constructor(track){this.track=track;this.epoch=0;this.group=null;this.loading=null;}
- async load(){if(this.loading)return this.loading;this.loading=Promise.allSettled(Object.entries(CROWD_SOURCES).map(async([kind,url])=>{const res=await fetch(url);if(!res.ok)throw Error('Human model not available');let bytes=await res.arrayBuffer();if(kind==='male')bytes=normalizeDriverGLB(bytes);const asset=await new GLTFLoader().parseAsync(bytes,'/');const alternate=bakeSpectator({scene:cloneRig(asset.scene),animations:asset.animations},kind,1),base=bakeSpectator(asset,kind);return [kind,{...base,alternate}];})).then(results=>Object.fromEntries(results.filter(r=>r.status==='fulfilled').map(r=>r.value)));return this.loading;}
- async show(slots=[],options={}){const epoch=++this.epoch;if(this.group){this.group.removeFromParent();this.group.traverse(o=>{if(o.isInstancedMesh)o.dispose();});this.group=null;}if(!slots.length)return 0;const templates=await this.load();if(epoch!==this.epoch)return 0;this.group=populateCrowd(templates,slots,options);this.track.add(this.group);return this.group.userData.people||0;}
+ constructor(track,{bake=bakeSpectator,warm=null,loadCharacter=null}={}){this.track=track;this.epoch=0;this.group=null;this.loading=null;this.bake=bake;this.warm=warm;this.loadCharacter=loadCharacter;}
+ async load(){if(this.loading)return this.loading;this.loading=Promise.allSettled(Object.entries(CROWD_SOURCES).map(async([kind,url])=>{let asset;if(this.loadCharacter)asset=await this.loadCharacter(kind);else{const res=await fetch(url);if(!res.ok)throw Error('Human model not available');let bytes=await res.arrayBuffer();if(kind==='male')bytes=normalizeDriverGLB(bytes);asset=await new GLTFLoader().parseAsync(bytes,'/');}const alternate=await this.bake({scene:cloneRig(asset.scene),animations:asset.animations},kind,1),base=await this.bake(asset,kind);return [kind,{...base,alternate}];})).then(results=>Object.fromEntries(results.filter(r=>r.status==='fulfilled').map(r=>r.value)));return this.loading;}
+ async show(slots=[],options={}){const epoch=++this.epoch;if(this.group){this.group.removeFromParent();this.group.traverse(o=>{if(o.isInstancedMesh)o.dispose();});this.group=null;}if(!slots.length)return 0;const templates=await this.load();if(epoch!==this.epoch)return 0;this.group=populateCrowd(templates,slots,options);const group=this.group;if(this.warm){await this.warm(group);if(epoch!==this.epoch)return 0;}this.track.add(group);return group.userData.people||0;}
 }
