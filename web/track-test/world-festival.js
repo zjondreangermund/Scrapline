@@ -1,9 +1,10 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js';
-import {bakeSpectator,CROWD_SOURCES} from '/venueCrowd.js';
+import {CROWD_SOURCES} from '/venueCrowd.js';
 import {normalizeDriverGLB} from '/workshopAssets.js';
 import {batchStaticScenery} from '/staticBatching.js';
+import {prepareCharacter,yieldPreparation} from './world-preparation.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function djPosition(state,now){const total=state.tracks.reduce((n,t)=>n+t.duration,0);if(!total)return null;let time=((now-state.epoch)/1000%total+total)%total;for(const t of state.tracks){if(time<t.duration)return {track:t,position:time};time-=t.duration;}return {track:state.tracks[0],position:0};}
 export function createDJ({getPosition,section}){
@@ -35,7 +36,7 @@ export function installVehicleLights(root,model,length,{bike=false}={}){
  for(const side of [-1,1])for(const isRear of [false,true]){const m=new T.SpriteMaterial({map:tex,color:isRear?0xff3939:0xdceeff,transparent:true,opacity:isRear ? .55 : .7,depthWrite:false,blending:T.AdditiveBlending}),p=new T.Sprite(m);p.position.set(local.x+side*width*.36,y,isRear?rear:front);p.scale.set(isRear ? .32 : .46,isRear ? .26 : .46,1);group.add(p);}
  let active=null;return {set(on){if(on===active)return;active=on;group.visible=on;for(const m of lamps)m.emissiveIntensity=on?1.65:0;},dispose(){group.removeFromParent();group.traverse(o=>o.material?.dispose());tex.dispose();}};
 }
-export function createFestivalStage(scene){
+export function createFestivalStage(scene,{preparation=null}={}){
  const stage=new T.Group();stage.name='CRANK live festival';scene.add(stage);const mat=(c,metalness=0)=>new T.MeshStandardMaterial({color:c,metalness,roughness:.65}),metal=mat(0x737e89,.7),black=mat(0x10151b),deck=mat(0x303842),grille=mat(0x252c34);
  function box(x,y,z,w,h,d,m){const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);stage.add(o);return o;}
  function beam(a,b,r=.07){const p=new T.Vector3(...a),q=new T.Vector3(...b),v=q.clone().sub(p),m=new T.Mesh(new T.CylinderGeometry(r,r,v.length(),6),metal);m.position.copy(p.add(q).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());stage.add(m);}
@@ -48,16 +49,16 @@ export function createFestivalStage(scene){
  const ledCanvas=document.createElement('canvas');ledCanvas.width=512;ledCanvas.height=128;const lc=ledCanvas.getContext('2d'),tex=new T.CanvasTexture(ledCanvas);tex.colorSpace=T.SRGBColorSpace;
  const screen=new T.Mesh(new T.PlaneGeometry(14,3.2),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));screen.position.set(101,4.9,43.1);stage.add(screen);
  const beams=[],colors=[0x874fff,0x30dbff,0xff368b,0x43ffc5,0xffa42e,0x7945ff];const coneGeo=new T.ConeGeometry(1,1,12,1,true);coneGeo.translate(0,-.5,0); // tip at origin, base below
- for(let i=0;i<6;i++){const x=91+i*4,fixture=box(x,6.25,51,.65,.6,.6,black),bulb=box(x,6,51.35,.42,.2,.12,new T.MeshBasicMaterial({color:colors[i]}));const m=new T.MeshBasicMaterial({color:colors[i],transparent:true,opacity:.08,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending}),cone=new T.Mesh(coneGeo,m);cone.position.set(x,6,51.35);stage.add(cone);beams.push({cone,bulb,x});}
+ for(let i=0;i<6;i++){const x=91+i*4,fixture=box(x,6.25,51,.65,.6,.6,black),bulb=box(x,6,51.35,.42,.2,.12,new T.MeshBasicMaterial({color:colors[i]}));const m=new T.MeshBasicMaterial({color:colors[i],transparent:true,opacity:.08,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,blending:T.AdditiveBlending}),cone=new T.Mesh(coneGeo,m);cone.position.set(x,6,51.35);stage.add(cone);beams.push({cone,bulb,x});}
  const dancers=[];let started=false,lastDraw=-Infinity;
  async function addDancers(){
   const positions=[[96,56],[100,56.8],[104,55.9],[108,57],[101,47.7]],loader=new GLTFLoader();
-  for(const [kind,url] of Object.entries(CROWD_SOURCES)){try{const res=await fetch(url);if(!res.ok)continue;let bytes=await res.arrayBuffer();if(kind==='male')bytes=normalizeDriverGLB(bytes);const asset=await loader.parseAsync(bytes,'/');const baked=bakeSpectator(asset,kind,1);for(const p of baked.parts){p.geo.dispose();for(const m of Array.isArray(p.material)?p.material:[p.material])m.dispose();}
-   const indices=kind==='male'?[0,2,4]:[1,3];for(const i of indices){const source=cloneRig(asset.scene),root=new T.Group();root.add(source);source.updateMatrixWorld(true);const b=new T.Box3().setFromObject(source,true),s=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3());if(!Number.isFinite(s.y)||s.y<.01)continue;const factor=(kind==='male'?1.78:1.65)/s.y;source.scale.multiplyScalar(factor);source.position.sub(new T.Vector3(c.x*factor,b.min.y*factor,c.z*factor));root.position.set(positions[i][0],i===4?1.7:0,positions[i][1]);root.rotation.y=i===4?Math.PI:Math.PI*.1*(i-2);stage.add(root);const bones=[];source.traverse(o=>{if(o.isBone&&/arm|forearm|spine|hip|leg|head/i.test(o.name))bones.push({bone:o,base:o.quaternion.clone(),arm:/arm/i.test(o.name),sign:/left|l$/i.test(o.name)?1:-1});});dancers.push({root,bones,baseY:root.position.y,yaw:root.rotation.y,phase:i*.83});}
+  for(const [kind,url] of Object.entries(CROWD_SOURCES)){try{let asset;if(preparation?.loadCharacter)asset=await preparation.loadCharacter(kind);else{const res=await fetch(url);if(!res.ok)continue;let bytes=await res.arrayBuffer();if(kind==='male')bytes=normalizeDriverGLB(bytes);asset=await loader.parseAsync(bytes,'/');}const prepared=await (preparation?.prepareCharacter||prepareCharacter)(asset,kind);if(preparation)await preparation.warm(asset.scene);
+   const indices=kind==='male'?[0,2,4]:[1,3];for(const i of indices){const source=cloneRig(asset.scene),root=new T.Group();root.add(source);source.updateMatrixWorld(true);const b=prepared.bounds,s=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3());if(!Number.isFinite(s.y)||s.y<.01)continue;const factor=(kind==='male'?1.78:1.65)/s.y;source.scale.multiplyScalar(factor);source.position.sub(new T.Vector3(c.x*factor,b.min.y*factor,c.z*factor));root.position.set(positions[i][0],i===4?1.7:0,positions[i][1]);root.rotation.y=i===4?Math.PI:Math.PI*.1*(i-2);stage.add(root);const bones=[];source.traverse(o=>{if(o.isBone&&/arm|forearm|spine|hip|leg|head/i.test(o.name))bones.push({bone:o,base:o.quaternion.clone(),arm:/arm/i.test(o.name),sign:/left|l$/i.test(o.name)?1:-1});});dancers.push({root,bones,baseY:root.position.y,yaw:root.rotation.y,phase:i*.83});await yieldPreparation();}
   }catch(e){console.warn('Festival dancer unavailable',e);}}
  }
  const down=new T.Vector3(0,-1,0),dir=new T.Vector3(),danceAxis=new T.Vector3(0,0,1),danceRotation=new T.Quaternion();
- return {frame(now,night,near,beat,close){stage.visible=near;if(!near)return;if(close&&!started){started=true;addDancers();}const t=now*.001;
+ return {root:stage,get loading(){return started&&dancers.length<5;},get dancers(){return dancers;},frame(now,night,near,beat,close){stage.visible=near;if(!near)return;if(!started){started=true;addDancers();}const t=now*.001;
   for(let i=0;i<beams.length;i++){const b=beams[i],phase=t*.65+i*1.1;dir.set(Math.sin(phase)*12, -6,13+Math.cos(phase*.81)*7);const len=dir.length();b.cone.quaternion.setFromUnitVectors(down,dir.normalize());b.cone.scale.set(2.8,len,2.8);b.cone.material.opacity=.035+night*.105;b.cone.material.color.setHSL((i/6+t*.035)%1,.85,.58);b.bulb.material.color.copy(b.cone.material.color);}
   if(now-lastDraw>100){lastDraw=now;lc.fillStyle='#101528';lc.fillRect(0,0,512,128);for(let j=0;j<32;j++){const h=12+Math.abs(Math.sin(beat*.9+j*.41)*Math.cos(beat*.33+j*.2))*100;lc.fillStyle='hsl('+((j*10+t*25)%360)+' 85% 55%)';lc.fillRect(j*16,128-h,12,h);}lc.fillStyle='#11182dda';lc.fillRect(96,26,320,74);lc.fillStyle='#fff';lc.font='bold 33px system-ui';lc.textAlign='center';lc.fillText('CRANK LIVE',256,69);lc.font='bold 14px system-ui';lc.fillText('NIGHT MEET • ON AIR',256,88);tex.needsUpdate=true;}
   for(const d of dancers){const a=beat*Math.PI+d.phase;d.root.position.y=d.baseY+.045*(1+Math.sin(a*2));d.root.rotation.y=d.yaw+.28*Math.sin(a*.5);d.root.rotation.z=.055*Math.sin(a);for(const b of d.bones){const angle=b.arm ? .32*Math.sin(a+b.sign*1.2):.055*Math.sin(a+b.sign);b.bone.quaternion.copy(b.base).multiply(danceRotation.setFromAxisAngle(danceAxis,angle));}}

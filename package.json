@@ -19,7 +19,9 @@
     "test:motorshow": "node tests/motorshow.mjs && node tests/motorshow_fallback.mjs",
     "test:world-next:browser": "node tests/private_world_cars_browser.mjs",
     "test:world-performance": "node tests/world_scenery.mjs",
-    "test:world-performance:browser": "node tests/world_performance_browser.mjs"
+    "test:world-performance:browser": "node tests/world_performance_browser.mjs",
+    "test:world-arrival": "node tests/world_preparation.mjs && node tests/track_venues.mjs",
+    "test:world-arrival:browser": "node tests/world_arrival_browser.mjs"
   },
   "engines": {
     "node": ">=22"
