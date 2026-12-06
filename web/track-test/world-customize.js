@@ -16,8 +16,8 @@ export function buildCustomizeShop(scene,obstacles){
  const metal=new T.MeshStandardMaterial({color:'#293b49',metalness:.6,roughness:.42}),concrete=new T.MeshStandardMaterial({color:'#7b8388',roughness:.85}),gold=new T.MeshStandardMaterial({color:'#dfa862',metalness:.45,roughness:.3}),light=new T.MeshBasicMaterial({color:'#d9f4ff'});
  const box=(name,x,y,z,w,h,d,m)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.name=name;o.position.set(x,y,z);root.add(o);return o;};
  box('Customs access road',-19,-.012,15,38,.08,11,new T.MeshStandardMaterial({color:'#34383c',roughness:.9}));box('Customs polished floor',0,.012,0,16,.04,23,concrete);box('Customs apron',0,-.012,15,16,.08,12,concrete);
- for(const side of [-1,1]){box('Workshop wall',side*8,2.4,0,.22,4.8,23,metal);obstacles.push({x:CUSTOMIZE_BAY.x+side*8,z:CUSTOMIZE_BAY.z,w:.22,d:23,margin:.9});for(const z of [-9,-4,1,6]){const pole=new T.Mesh(new T.CylinderGeometry(.11,.11,4.8,10),gold);pole.position.set(side*7.65,2.4,z);root.add(pole);}box('Light strip',side*7.7,3.8,0,.04,.1,20,light);}
- box('Rear wall',0,2.4,-11.5,16,4.8,.22,metal);obstacles.push({x:CUSTOMIZE_BAY.x,z:CUSTOMIZE_BAY.z-11.5,w:16,d:.22,margin:.9});
+ for(const side of [-1,1]){box('Workshop wall',side*8,2.4,0,.22,4.8,23,metal);obstacles.push({x:CUSTOMIZE_BAY.x+side*8,z:CUSTOMIZE_BAY.z,w:.22,d:23,margin:1.7});for(const z of [-9,-4,1,6]){const pole=new T.Mesh(new T.CylinderGeometry(.11,.11,4.8,10),gold);pole.position.set(side*7.65,2.4,z);root.add(pole);}box('Light strip',side*7.7,3.8,0,.04,.1,20,light);}
+ box('Rear wall',0,2.4,-11.5,16,4.8,.22,metal);obstacles.push({x:CUSTOMIZE_BAY.x,z:CUSTOMIZE_BAY.z-11.5,w:16,d:.22,margin:1.7});
  // Open central roof bay keeps orbit/top views clear; steel ribs frame the shop.
  for(const z of [-10,0,10]){box('Roof truss',0,4.85,z,16,.18,.17,metal);for(const side of [-1,1])box('Roof canopy',side*6.5,4.9,z,3,.13,3,metal);}
  for(const side of [-1,1])box('Service rail',side*1.1,.08,0,.32,.12,6,gold);
