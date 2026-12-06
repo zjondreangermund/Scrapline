@@ -12,11 +12,13 @@ export const BIKES=[
 ];
 export const bikeEntry=id=>BIKES.find(b=>b.id===id);
 function bikeRecording(b){
- const real=b.id==='hayabusa'?'hayabusa':b.id.startsWith('r6')?'r6':b.id==='ninja-zx6r'?'zx6r':null;
- const previews={'gsxr750':['gsxr-layout-preview.wav',5000,'750 cc inline-four'],'r1-race':['r1-crossplane-preview.wav',5000,'Uneven-firing crossplane inline-four'],'banshee350':['banshee-two-stroke-preview.wav',5000,'Two-stroke twin'],'bmw-s1000rr':['s1000rr-layout-preview.wav',5000,'999 cc inline-four'],'ninja-zx10r-2008':['zx10r-layout-preview.wav',5000,'998 cc inline-four'],'ninja-h2':['h2-supercharged-preview.wav',5000,'Supercharged inline-four']};
- const preview=previews[b.id],baseRpm=real==='zx6r'?2280:real==='r6'?1560:real?1200:preview[1],url='./motorcycles/'+(real?real+'-idle.wav':preview[0]);
- const p={mode:'recorded',worldBikeLoop:true,limiter:b.limit,cylinders:b.atv?2:4,baseRpm,steady:{url,baseRpm,role:'load'},startUrl:real?'./motorcycles/'+real+'-start.wav':null,recordingStatus:real?'recorded-family':'generated-preview',label:real?'Real '+(real==='r6'?'Yamaha R6':real==='zx6r'?'Kawasaki ZX-6R':'Hayabusa')+' recording · exact year/exhaust unverified':preview[2]+' · generated layout preview, authentic recording pending'};
- if(real==='zx6r'){delete p.steady;p.worldBikeLayers=true;p.layers=[{url,baseRpm:2280,role:'idle'},{url:'./motorcycles/zx6r-mid.wav',baseRpm:9000,role:'load'},{url:'./motorcycles/zx6r-load.wav',baseRpm:14300,role:'load'}];}
- return p;
+ const real=b.id==='hayabusa'?'hayabusa':b.id.startsWith('r6')?'r6':b.id==='ninja-zx6r'?'zx6r':b.id==='bmw-s1000rr'?'s1000':null;
+ const generated={'gsxr750':'gsxr','r1-race':'r1','banshee350':'banshee','ninja-zx10r-2008':'zx10r','ninja-h2':'h2'};
+ const bank=(name,points)=>points.map(([range,baseRpm],i)=>({url:'./motorcycles/'+name+'-'+range+'.wav',baseRpm,role:i?'load':'idle'}));
+ const ranges={hayabusa:[['idle',1200],['mid',4050],['load',5580]],r6:[['idle',1560],['low',2820],['mid',4290],['load',6750]],zx6r:[['idle',2280],['mid',9000],['load',14300]],s1000:[['idle',1620],['mid',4530],['load',6960]]};
+ const prefix=generated[b.id],layers=real?bank(real,ranges[real]):bank(prefix+'-range',[['idle',b.atv?1400:1300],['low',3000],['mid',6000],['load',b.atv?9000:11500]]);
+ return {mode:'recorded',worldBikeLoop:true,worldBikeLayers:true,limiter:b.limit,cylinders:b.atv?2:4,layers,startUrl:real&&real!=='s1000'?'./motorcycles/'+real+'-start.wav':null,
+ recordingStatus:real==='s1000'?'recorded-related':real?'recorded-family':'generated-preview',
+ label:real==='s1000'?'Real BMW S1000R Sport recording · temporary related model; exact RR recording pending':real?'Real '+(real==='r6'?'Yamaha R6':real==='zx6r'?'Kawasaki ZX-6R':'Hayabusa')+' RPM recordings · exact year/exhaust unverified':(b.atv?'Two-stroke twin':b.id==='r1-race'?'Crossplane inline-four':b.supercharged?'Supercharged inline-four':'Inline-four')+' RPM simulation · authentic recording pending'};
 }
 export function bikeProfile(b){const gears=b.atv?[0,24,41,60,79,98,120]:[0,95,145,187,220,249,280].map((v,i)=>i?v*Math.min(1.08,b.power/1.65):v);return {name:b.title,gearboxLabel:'6-SPEED · PREVIEW',equippedGearbox:'factory',engine:{power:b.power},traction:{drivenAxle:'rear'},drivetrain:{gears,idle:b.atv?1400:1300,limiter:b.limit,rpmAtTop:b.limit,shiftAt:b.limit-350,maxSpeed:gears.at(-1),earlyRpm:b.limit*.58,lateRpm:b.limit-100,shiftSeconds:.09},audio:bikeRecording(b)||{mode:'combustion',limiter:b.limit,cylinders:b.atv?2:4,synthesis:{cylinders:b.atv?2:4,banks:b.atv?[0,1]:[0,1,0,1],displacement:b.atv?.35:b.id==='hayabusa'?1.34:b.id==='r1-race'?1:b.id==='gsxr750'?.75:.6,exhaust:b.atv?[130,530,1600]:[180,720,2100],intake:[350,1800],pulse:.0018,rasp:.3,turbo:0,limiter:b.limit},label:'Generated preview — not a verified recording'}};}

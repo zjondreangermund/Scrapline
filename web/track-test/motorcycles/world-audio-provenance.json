@@ -212,5 +212,425 @@
     "identity": "ZX-6R family; exact year/exhaust unverified",
     "file": "zx6r-load.wav",
     "sha256": "ec83040dd63ccee2e121221479520483fb5f3530d75ed6ae9a4cf63540e3fdbf"
+  },
+  {
+    "file": "hayabusa-mid.wav",
+    "sha256": "540d562ac5cc0a19b55cbcbee92c8bb46e7dd3fcde1fc37ea9a9ab108337b3aa",
+    "type": "real recording excerpt",
+    "baseRpm": 4050,
+    "sourceSeconds": [
+      14.0,
+      14.4
+    ],
+    "sourceFile": "hayabusa.wav",
+    "author": "Heigh-hoo",
+    "source": "https://freesound.org/people/Heigh-hoo/sounds/49326/",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "identity": "Suzuki Hayabusa family; exact year/exhaust unverified",
+    "changes": "Mono 24 kHz; 30 Hz highpass, trim, DC removal, peak/RMS normalization, 25 ms loop crossfade; RPM estimated from harmonics"
+  },
+  {
+    "file": "hayabusa-load.wav",
+    "sha256": "a669c3fff40d730d16649b7767b5dcbbdf9785688e6d5e7b79c1aa02869731cb",
+    "type": "real recording excerpt",
+    "baseRpm": 5580,
+    "sourceSeconds": [
+      17.3,
+      17.75
+    ],
+    "sourceFile": "hayabusa.wav",
+    "author": "Heigh-hoo",
+    "source": "https://freesound.org/people/Heigh-hoo/sounds/49326/",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "identity": "Suzuki Hayabusa family; exact year/exhaust unverified",
+    "changes": "Mono 24 kHz; 30 Hz highpass, trim, DC removal, peak/RMS normalization, 25 ms loop crossfade; RPM estimated from harmonics"
+  },
+  {
+    "file": "s1000-idle.wav",
+    "sha256": "6f3b4ef9216ebe9b4d66f4694ab9af17b7f94fb312207629a0e823bf21ae56d1",
+    "type": "real recording excerpt",
+    "baseRpm": 1620,
+    "sourceSeconds": [
+      3.4,
+      4.3
+    ],
+    "sourceFile": "s1000.wav",
+    "author": "Joe.L85",
+    "source": "https://freesound.org/people/Joe.L85/sounds/578059/",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "identity": "2021 BMW S1000R Sport with Black Widow exhaust; related recording, NOT an exact S1000RR match",
+    "changes": "Mono 24 kHz; 30 Hz highpass, trim, DC removal, peak/RMS normalization, 25 ms loop crossfade; RPM estimated from harmonics",
+    "downloadByteRange": [
+      0,
+      1799999
+    ]
+  },
+  {
+    "file": "s1000-mid.wav",
+    "sha256": "8a76a6b5672153ad77910b46687c1a31f62640b4f0bee011d7c995f6bc738cac",
+    "type": "real recording excerpt",
+    "baseRpm": 4530,
+    "sourceSeconds": [
+      57.3,
+      58.2
+    ],
+    "sourceFile": "s1000.wav",
+    "author": "Joe.L85",
+    "source": "https://freesound.org/people/Joe.L85/sounds/578059/",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "identity": "2021 BMW S1000R Sport with Black Widow exhaust; related recording, NOT an exact S1000RR match",
+    "changes": "Mono 24 kHz; 30 Hz highpass, trim, DC removal, peak/RMS normalization, 25 ms loop crossfade; RPM estimated from harmonics",
+    "downloadByteRange": [
+      0,
+      1799999
+    ]
+  },
+  {
+    "file": "s1000-load.wav",
+    "sha256": "f7374411270c43d21c4d7b965982984b74f434761b5cb4148446be5b9799dc4b",
+    "type": "real recording excerpt",
+    "baseRpm": 6960,
+    "sourceSeconds": [
+      13.7,
+      14.2
+    ],
+    "sourceFile": "s1000.wav",
+    "author": "Joe.L85",
+    "source": "https://freesound.org/people/Joe.L85/sounds/578059/",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "identity": "2021 BMW S1000R Sport with Black Widow exhaust; related recording, NOT an exact S1000RR match",
+    "changes": "Mono 24 kHz; 30 Hz highpass, trim, DC removal, peak/RMS normalization, 25 ms loop crossfade; RPM estimated from harmonics",
+    "downloadByteRange": [
+      0,
+      1799999
+    ]
+  },
+  {
+    "file": "r6-low.wav",
+    "sha256": "db3b1d1be373cddc36db7f80682d6313b819b286c098676ea7319be95d728bf3",
+    "type": "real recording excerpt",
+    "baseRpm": 2820,
+    "sourceSeconds": [
+      52.0,
+      53.1
+    ],
+    "sourceFile": "r6-ride.wav",
+    "author": "bodhistone",
+    "source": "https://freesound.org/people/bodhistone/sounds/855305/",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "identity": "Yamaha R6 family; exact year/exhaust unverified",
+    "changes": "Mono 24 kHz; 30 Hz highpass, trim, DC removal, peak/RMS normalization, 25 ms loop crossfade; RPM estimated from harmonics",
+    "downloadByteRange": [
+      20000000,
+      21499999
+    ]
+  },
+  {
+    "file": "r6-mid.wav",
+    "sha256": "acd280324754abcbc563d9b3b7e86ff0c7d4dcab17fab56b46f7057dfb526e1f",
+    "type": "real recording excerpt",
+    "baseRpm": 4290,
+    "sourceSeconds": [
+      23.0,
+      23.6
+    ],
+    "sourceFile": "r6-58000000.wav",
+    "author": "bodhistone",
+    "source": "https://freesound.org/people/bodhistone/sounds/855305/",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "identity": "Yamaha R6 family; exact year/exhaust unverified",
+    "changes": "Mono 24 kHz; 30 Hz highpass, trim, DC removal, peak/RMS normalization, 25 ms loop crossfade; RPM estimated from harmonics",
+    "downloadByteRange": [
+      58000000,
+      58799999
+    ]
+  },
+  {
+    "file": "r6-load.wav",
+    "sha256": "724a4140b73f4317fae4fbc5f0b0bb9f21a89d5f6e8b1b36776a06e421e0cb90",
+    "type": "real recording excerpt",
+    "baseRpm": 6750,
+    "sourceSeconds": [
+      13.6,
+      14.15
+    ],
+    "sourceFile": "r6-58000000.wav",
+    "author": "bodhistone",
+    "source": "https://freesound.org/people/bodhistone/sounds/855305/",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "identity": "Yamaha R6 family; exact year/exhaust unverified",
+    "changes": "Mono 24 kHz; 30 Hz highpass, trim, DC removal, peak/RMS normalization, 25 ms loop crossfade; RPM estimated from harmonics",
+    "downloadByteRange": [
+      58000000,
+      58799999
+    ]
+  },
+  {
+    "file": "gsxr-range-idle.wav",
+    "sha256": "8c78bb3cd29239e71a8e88e1b28169ba9252a05e5733b1dec745a693a8720e64",
+    "type": "generated engine-layout RPM bank, NOT an authentic vehicle recording",
+    "baseRpm": 1300,
+    "firingsPerTwoRevolutions": [
+      0,
+      0.25,
+      0.5,
+      0.75
+    ],
+    "changes": "Original deterministic combustion/resonator synthesis at native RPM; fixed exhaust formants, seeded cycle variation; DC removal and normalized PCM"
+  },
+  {
+    "file": "gsxr-range-low.wav",
+    "sha256": "cb10d30869becc2595f9585828d81e114cc7fe1a8e089eb234b5e69b0b275796",
+    "type": "generated engine-layout RPM bank, NOT an authentic vehicle recording",
+    "baseRpm": 3000,
+    "firingsPerTwoRevolutions": [
+      0,
+      0.25,
+      0.5,
+      0.75
+    ],
+    "changes": "Original deterministic combustion/resonator synthesis at native RPM; fixed exhaust formants, seeded cycle variation; DC removal and normalized PCM"
+  },
+  {
+    "file": "gsxr-range-mid.wav",
+    "sha256": "ab699ae0bcade329c6424880d98b81a4b9928599aee7b2e81ad46bdbe0511a07",
+    "type": "generated engine-layout RPM bank, NOT an authentic vehicle recording",
+    "baseRpm": 6000,
+    "firingsPerTwoRevolutions": [
+      0,
+      0.25,
+      0.5,
+      0.75
+    ],
+    "changes": "Original deterministic combustion/resonator synthesis at native RPM; fixed exhaust formants, seeded cycle variation; DC removal and normalized PCM"
+  },
+  {
+    "file": "gsxr-range-load.wav",
+    "sha256": "f0f962c7dba2f1ae935b86ff81467e53d16a293dc70ac4a9231dccad76fbbef8",
+    "type": "generated engine-layout RPM bank, NOT an authentic vehicle recording",
+    "baseRpm": 11500,
+    "firingsPerTwoRevolutions": [
+      0,
+      0.25,
+      0.5,
+      0.75
+    ],
+    "changes": "Original deterministic combustion/resonator synthesis at native RPM; fixed exhaust formants, seeded cycle variation; DC removal and normalized PCM"
+  },
+  {
+    "file": "r1-range-idle.wav",
+    "sha256": "7f997c63ea0854397113bd7003740198443a6950d428288dd5592ada684101ee",
+    "type": "generated engine-layout RPM bank, NOT an authentic vehicle recording",
+    "baseRpm": 1300,
+    "firingsPerTwoRevolutions": [
+      0,
+      0.375,
+      0.625,
+      0.75
+    ],
+    "changes": "Original deterministic combustion/resonator synthesis at native RPM; fixed exhaust formants, seeded cycle variation; DC removal and normalized PCM"
+  },
+  {
+    "file": "r1-range-low.wav",
+    "sha256": "11d44316e90fa1187c02de749ff6d65b48bef030160c00d969bb4fd52c871486",
+    "type": "generated engine-layout RPM bank, NOT an authentic vehicle recording",
+    "baseRpm": 3000,
+    "firingsPerTwoRevolutions": [
+      0,
+      0.375,
+      0.625,
+      0.75
+    ],
+    "changes": "Original deterministic combustion/resonator synthesis at native RPM; fixed exhaust formants, seeded cycle variation; DC removal and normalized PCM"
+  },
+  {
+    "file": "r1-range-mid.wav",
+    "sha256": "100882f9d35eb93acffe348814e9479c4c251799cb298085f1b1329f09581f07",
+    "type": "generated engine-layout RPM bank, NOT an authentic vehicle recording",
+    "baseRpm": 6000,
+    "firingsPerTwoRevolutions": [
+      0,
+      0.375,
+      0.625,
+      0.75
+    ],
+    "changes": "Original deterministic combustion/resonator synthesis at native RPM; fixed exhaust formants, seeded cycle variation; DC removal and normalized PCM"
+  },
+  {
+    "file": "r1-range-load.wav",
+    "sha256": "c81cc6b234cec3952ece438685c02aaf7917340f73d3bcaeedc5879fbcc18037",
+    "type": "generated engine-layout RPM bank, NOT an authentic vehicle recording",
+    "baseRpm": 11500,
+    "firingsPerTwoRevolutions": [
+      0,
+      0.375,
+      0.625,
+      0.75
+    ],
+    "changes": "Original deterministic combustion/resonator synthesis at native RPM; fixed exhaust formants, seeded cycle variation; DC removal and normalized PCM"
+  },
+  {
+    "file": "banshee-range-idle.wav",
+    "sha256": "8f2353c40e9bc51d7b695e9a9034e5df88ec5659a14302da13573b13cc940d84",
+    "type": "generated engine-layout RPM bank, NOT an authentic vehicle recording",
+    "baseRpm": 1400,
+    "firingsPerTwoRevolutions": [
+      0,
+      0.25,
+      0.5,
+      0.75
+    ],
+    "changes": "Original deterministic combustion/resonator synthesis at native RPM; fixed exhaust formants, seeded cycle variation; DC removal and normalized PCM"
+  },
+  {
+    "file": "banshee-range-low.wav",
+    "sha256": "729ce63632b396afb60ad00775bcaf9c31158441b7222b3d2d8f2d0c44524d57",
+    "type": "generated engine-layout RPM bank, NOT an authentic vehicle recording",
+    "baseRpm": 3000,
+    "firingsPerTwoRevolutions": [
+      0,
+      0.25,
+      0.5,
+      0.75
+    ],
+    "changes": "Original deterministic combustion/resonator synthesis at native RPM; fixed exhaust formants, seeded cycle variation; DC removal and normalized PCM"
+  },
+  {
+    "file": "banshee-range-mid.wav",
+    "sha256": "33d185d8183f91d838552d50e3df348461b443c0b19f062fcd00c430aab27c96",
+    "type": "generated engine-layout RPM bank, NOT an authentic vehicle recording",
+    "baseRpm": 6000,
+    "firingsPerTwoRevolutions": [
+      0,
+      0.25,
+      0.5,
+      0.75
+    ],
+    "changes": "Original deterministic combustion/resonator synthesis at native RPM; fixed exhaust formants, seeded cycle variation; DC removal and normalized PCM"
+  },
+  {
+    "file": "banshee-range-load.wav",
+    "sha256": "3c3bc1a2dfe21de650960faa2e440f1e064187fa2df22f75cd5d796ab04618e2",
+    "type": "generated engine-layout RPM bank, NOT an authentic vehicle recording",
+    "baseRpm": 9000,
+    "firingsPerTwoRevolutions": [
+      0,
+      0.25,
+      0.5,
+      0.75
+    ],
+    "changes": "Original deterministic combustion/resonator synthesis at native RPM; fixed exhaust formants, seeded cycle variation; DC removal and normalized PCM"
+  },
+  {
+    "file": "zx10r-range-idle.wav",
+    "sha256": "831c6ee1af24e70b289da9232abaed2c116265fd8619ae4e09a5552e6bb4bcb5",
+    "type": "generated engine-layout RPM bank, NOT an authentic vehicle recording",
+    "baseRpm": 1300,
+    "firingsPerTwoRevolutions": [
+      0,
+      0.25,
+      0.5,
+      0.75
+    ],
+    "changes": "Original deterministic combustion/resonator synthesis at native RPM; fixed exhaust formants, seeded cycle variation; DC removal and normalized PCM"
+  },
+  {
+    "file": "zx10r-range-low.wav",
+    "sha256": "cd38c43f40c34bfd980b2664f993104bfcae0a8fdc360a45629d13284f7afe90",
+    "type": "generated engine-layout RPM bank, NOT an authentic vehicle recording",
+    "baseRpm": 3000,
+    "firingsPerTwoRevolutions": [
+      0,
+      0.25,
+      0.5,
+      0.75
+    ],
+    "changes": "Original deterministic combustion/resonator synthesis at native RPM; fixed exhaust formants, seeded cycle variation; DC removal and normalized PCM"
+  },
+  {
+    "file": "zx10r-range-mid.wav",
+    "sha256": "fea3649f6897ea289fea84120da9e699b0db65504d56bd25e42e382a455764eb",
+    "type": "generated engine-layout RPM bank, NOT an authentic vehicle recording",
+    "baseRpm": 6000,
+    "firingsPerTwoRevolutions": [
+      0,
+      0.25,
+      0.5,
+      0.75
+    ],
+    "changes": "Original deterministic combustion/resonator synthesis at native RPM; fixed exhaust formants, seeded cycle variation; DC removal and normalized PCM"
+  },
+  {
+    "file": "zx10r-range-load.wav",
+    "sha256": "6dda456c883c81b4b9ec2d02bb2fa8443addd5b90deefa4e41e8b317c94fd9bc",
+    "type": "generated engine-layout RPM bank, NOT an authentic vehicle recording",
+    "baseRpm": 11500,
+    "firingsPerTwoRevolutions": [
+      0,
+      0.25,
+      0.5,
+      0.75
+    ],
+    "changes": "Original deterministic combustion/resonator synthesis at native RPM; fixed exhaust formants, seeded cycle variation; DC removal and normalized PCM"
+  },
+  {
+    "file": "h2-range-idle.wav",
+    "sha256": "9727e14b18ab7c446c3e7b8e77b4c0d985e8849b366c5bae8e5796192df4e912",
+    "type": "generated engine-layout RPM bank, NOT an authentic vehicle recording",
+    "baseRpm": 1300,
+    "firingsPerTwoRevolutions": [
+      0,
+      0.25,
+      0.5,
+      0.75
+    ],
+    "changes": "Original deterministic combustion/resonator synthesis at native RPM; fixed exhaust formants, seeded cycle variation; DC removal and normalized PCM"
+  },
+  {
+    "file": "h2-range-low.wav",
+    "sha256": "c4116c0bdb5d7f508e35ea817034957389505899a288bd23095844c9ef6008d9",
+    "type": "generated engine-layout RPM bank, NOT an authentic vehicle recording",
+    "baseRpm": 3000,
+    "firingsPerTwoRevolutions": [
+      0,
+      0.25,
+      0.5,
+      0.75
+    ],
+    "changes": "Original deterministic combustion/resonator synthesis at native RPM; fixed exhaust formants, seeded cycle variation; DC removal and normalized PCM"
+  },
+  {
+    "file": "h2-range-mid.wav",
+    "sha256": "f12c1dcf1b9b9f0035d9a8b5177ad6fc8e648ccb7cd30cb0fd97906e0a04890c",
+    "type": "generated engine-layout RPM bank, NOT an authentic vehicle recording",
+    "baseRpm": 6000,
+    "firingsPerTwoRevolutions": [
+      0,
+      0.25,
+      0.5,
+      0.75
+    ],
+    "changes": "Original deterministic combustion/resonator synthesis at native RPM; fixed exhaust formants, seeded cycle variation; DC removal and normalized PCM"
+  },
+  {
+    "file": "h2-range-load.wav",
+    "sha256": "79672b2589df18c8b0bff5777678ee49ff0ee2e45fccebfa463cbc05ddd30c2a",
+    "type": "generated engine-layout RPM bank, NOT an authentic vehicle recording",
+    "baseRpm": 11500,
+    "firingsPerTwoRevolutions": [
+      0,
+      0.25,
+      0.5,
+      0.75
+    ],
+    "changes": "Original deterministic combustion/resonator synthesis at native RPM; fixed exhaust formants, seeded cycle variation; DC removal and normalized PCM"
   }
 ]
