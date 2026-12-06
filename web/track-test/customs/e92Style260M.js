@@ -1,0 +1,55 @@
+import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+
+// Private development prototype, metres; local axle +Z points outboard.
+// BMW MY2008 fitment table and manufacturer's Style 260M image:
+// https://myair-bdr.bmwgroup.com/static/manual/RadReif/RadReif/00/M-GmbH/MJ2008/e92_m3_2008.htm
+// Authored approximation, not a scan. Do not attach to the imported E92 until
+// its hub positions, arch clearance and source-wheel restoration are measured.
+export const E92_260M=Object.freeze({
+ front:Object.freeze({rimDiameter:18*.0254,rimWidth:8.5*.0254,offset:.029,tyreWidth:.245,aspect:.40}),
+ rear:Object.freeze({rimDiameter:18*.0254,rimWidth:9.5*.0254,offset:.023,tyreWidth:.265,aspect:.40})
+});
+export function e92WheelDimensions(axle){
+ const spec=E92_260M[axle];if(!spec)throw new RangeError('Expected front or rear axle');
+ return {...spec,beadRadius:spec.rimDiameter/2,tyreRadius:spec.rimDiameter/2+spec.tyreWidth*spec.aspect};
+}
+const lathe=points=>{const g=new T.LatheGeometry(points.map(([r,z])=>new T.Vector2(r,z)),64);g.rotateX(Math.PI/2);return g;};
+function cylinder(r,h,z){const g=new T.CylinderGeometry(r,r,h,32);g.rotateX(Math.PI/2);g.translate(0,0,z);return g;}
+function combine(gs){const pieces=gs.map(g=>g.index?g.toNonIndexed():g.clone());const merged=mergeGeometries(pieces);pieces.forEach(g=>g.dispose());gs.forEach(g=>g.dispose());if(!merged)throw new Error('260M geometry merge failed');merged.computeBoundingBox();merged.computeBoundingSphere();return merged;}
+const material=(name,color,metalness,roughness)=>new T.MeshStandardMaterial({name,color,metalness,roughness});
+function mesh(parent,name,geometry,mat){const m=new T.Mesh(geometry,mat);m.name=name;parent.add(m);return m;}
+function spoke(side,angle,outer,face,hubFace){
+ // Ten narrow twin-spoke groups, curved cast profiles and real openings.
+ const s=new T.Shape();const y=side;
+ s.moveTo(.073,y*.012);s.quadraticCurveTo(.105,y*.020,.15,y*.018);
+ s.quadraticCurveTo(.20,y*.015,outer-.004,y*.012);
+ s.lineTo(outer-.004,y*.025);s.quadraticCurveTo(.18,y*.030,.14,y*.030);
+ s.quadraticCurveTo(.10,y*.035,.073,y*.032);s.closePath();
+ const g=new T.ExtrudeGeometry(s,{depth:.009,bevelEnabled:true,bevelSize:.002,bevelThickness:.002,bevelSegments:2,curveSegments:8});
+ const p=g.attributes.position;for(let i=0;i<p.count;i++){
+  const t=T.MathUtils.smoothstep(p.getX(i),.075,outer-.006);
+  p.setZ(i,p.getZ(i)+T.MathUtils.lerp(hubFace,face,t)-.009);
+ }
+ g.computeVertexNormals();g.rotateZ(angle);return g;
+}
+export function buildE92Style260M(axle='front'){
+ const d=e92WheelDimensions(axle),r=d.beadRadius,half=d.rimWidth/2,outer=r+.010,front=half+.003,back=-front,hubFace=d.offset+.018;
+ const group=new T.Group();group.name='E92_260M_Prototype';
+ group.userData={axle,...d,spokePairs:10,fitVerified:false};
+ const alloy=material('E92_260M_FerricGrey','#777c82',.78,.34);
+ const barrel=lathe([[r-.015,back],[r+.004,back],[outer,back+.006],[outer,back+.012],[r-.003,back+.020],[r-.004,front-.020],[outer,front-.012],[outer,front-.005],[r+.004,front],[r-.014,front],[r-.019,front-.013],[r-.019,back+.013],[r-.015,back]]);
+ mesh(group,'E92_260M_Barrel',barrel,alloy);
+ const hub=new T.Shape();hub.absarc(0,0,.088,0,Math.PI*2,false);
+ for(let i=0;i<5;i++){const a=Math.PI/2+i*2*Math.PI/5,h=new T.Path();h.absarc(.060*Math.cos(a),.060*Math.sin(a),.012,0,Math.PI*2,true);hub.holes.push(h);}
+ const hubGeo=new T.ExtrudeGeometry(hub,{depth:.012,bevelEnabled:true,bevelSize:.002,bevelThickness:.002,bevelSegments:2,curveSegments:32});hubGeo.translate(0,0,hubFace-.012);
+ const cast=[hubGeo];for(let i=0;i<10;i++)for(const side of [-1,1])cast.push(spoke(side,i*Math.PI/5,outer,front-.003,hubFace));
+ mesh(group,'E92_260M_CastFace',combine(cast),alloy);
+ const bolts=[];for(let i=0;i<5;i++){const a=Math.PI/2+i*2*Math.PI/5,g=cylinder(.008,.009,hubFace-.005);g.translate(.060*Math.cos(a),.060*Math.sin(a),0);bolts.push(g);}
+ mesh(group,'E92_260M_LugBolts',combine(bolts),material('E92_LugSteel','#35383c',.7,.4));
+ mesh(group,'E92_260M_CentreCap',cylinder(.034,.005,hubFace+.003),material('E92_CentreCap','#22272c',.4,.36));
+ const t=d.tyreRadius,w=d.tyreWidth/2;
+ const tyre=lathe([[r-.002,-half],[r+.012,-w+.004],[t-.020,-w],[t-.004,-w*.86],[t,-w*.70],[t,w*.70],[t-.004,w*.86],[t-.020,w],[r+.012,w-.004],[r-.002,half],[r-.002,-half]]);
+ mesh(group,'E92_260M_Tyre',tyre,material('E92_StockTyre','#151719',0,.94));
+ return group;
+}
