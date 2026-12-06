@@ -1,4 +1,7 @@
 export const BUMPER_FITS=Object.freeze({
+ 'supra-mk4':{front:{minZ:1.55,maxY:.68},rear:{maxZ:-1.55,maxY:.86}},
+ 'toyota-runx-2001':{front:{minZ:1.40,maxY:.74},rear:{maxZ:-1.53,maxY:.80}},
+ 'skyline-r33':{rear:{maxZ:-2.06,maxY:.73}},
  'bmw-e36':{front:{minZ:1.60,maxY:.52},rear:{maxZ:-1.40,maxY:.65}},
  'bmw-e39':{rear:{maxZ:-1.45,maxY:.56}},
  'bmw-m3-e92':{front:{minZ:1.40,maxY:.76}},
