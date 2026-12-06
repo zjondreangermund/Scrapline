@@ -9,7 +9,9 @@ export const MODIFIED_SOURCE_MODELS=Object.freeze({
  'audi-rs7-r-2022':'ABT RS7-R'
 });
 export function factoryStatus(id){
- if(id==='bmw-e36')return 'FACTORY RESTORATION IN PROGRESS · 17-inch wheels and slim sills preview. Bumpers and remaining bodywork still under review.';
+ if(id==='bmw-e36')return 'FACTORY RESTORATION IN PROGRESS · Standard coupe exterior: plain bumpers, glass-covered headlights, 15-inch wheels and no wing. Visual verification pending.';
  if(MODIFIED_SOURCE_MODELS[id])return 'FACTORY BASE PENDING · Current '+MODIFIED_SOURCE_MODELS[id]+' retained for modification options.';
  return 'FACTORY REVIEW PENDING · Reset clears game upgrades; the source model still needs factory verification.';
 }
+
+export function factoryReadiness(id){return {vehicle:id,factoryReady:false,stage:id==='bmw-e36'?'standard-exterior-review':'factory-base-pending',parts:id==='bmw-e36'?['front','rear','lamps','skirts','wheels','spoiler']:[],modifiedSource:!!MODIFIED_SOURCE_MODELS[id]};}
