@@ -17,7 +17,9 @@
     "test:world-bikes": "node tests/shared_world_bikes.mjs && node tests/private_world_next.mjs && node tests/private_wheel_splits.mjs && node tests/world_camera_rider.mjs && node tests/world_bike_ranges.mjs",
     "test:world-bikes:browser": "node tests/world_bikes_browser.mjs",
     "test:motorshow": "node tests/motorshow.mjs && node tests/motorshow_fallback.mjs",
-    "test:world-next:browser": "node tests/private_world_cars_browser.mjs"
+    "test:world-next:browser": "node tests/private_world_cars_browser.mjs",
+    "test:world-performance": "node tests/world_scenery.mjs",
+    "test:world-performance:browser": "node tests/world_performance_browser.mjs"
   },
   "engines": {
     "node": ">=22"

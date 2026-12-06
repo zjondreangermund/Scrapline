@@ -44,7 +44,7 @@ export const OFFROAD_FLAGS=[
  {x:-448,z:-72,label:'STEEP CLIMB',kind:'vasbyt'},
  {x:-575,z:-72,label:'VASBYT FINISH',kind:'vasbyt'}
 ];
-export function buildDunes(scene){
+export function buildDunes(scene,obstacles=[]){
  const root=new T.Group();root.name='CRANK Dune & Vasbyt park';scene.add(root);const p=[],colors=[],indices=[],nx=180,nz=112,co=new T.Color();
  for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const x=-655+450*i/nx,z=-135+280*j/nz,h=terrainHeight(x,z),s=terrainSlope(x,z);p.push(x,h+.045,z);const stripe=.5+.5*Math.sin(x*1.5+Math.sin(z*.19)*1.7);co.setHSL(.087+Math.min(.025,h*.00055),.47+.06*stripe,.49+.035*stripe-.045*Math.abs(s.x));colors.push(co.r,co.g,co.b);if(i<nx&&j<nz){const k=j*(nx+1)+i;indices.push(k,k+nx+1,k+1,k+1,k+nx+1,k+nx+2);}}
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(p,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();
@@ -58,6 +58,6 @@ export function buildDunes(scene){
  // Rounded exposed sandstone formations beside (not across) the crawl route.
  const rockGeo=new T.IcosahedronGeometry(1,1),rockMat=new T.MeshStandardMaterial({color:0x9a7550,roughness:1,flatShading:true}),rocks=new T.InstancedMesh(rockGeo,rockMat,42),o=new T.Object3D();let seed=31;
  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
- for(let i=0;i<42;i++){const x=-268-rand()*345,z=-72+(i%2?1:-1)*(13+rand()*10);o.position.set(x,terrainHeight(x,z)+.2,z);o.scale.set(.35+rand()*1.2,.25+rand()*.8,.4+rand()*.9);o.rotation.set(rand()*.4,rand()*6.28,rand()*.4);o.updateMatrix();rocks.setMatrixAt(i,o.matrix);}root.add(rocks);
+ for(let i=0;i<42;i++){const x=-268-rand()*345,z=-72+(i%2?1:-1)*(13+rand()*10);o.position.set(x,terrainHeight(x,z)+.2,z);o.scale.set(.35+rand()*1.2,.25+rand()*.8,.4+rand()*.9);o.rotation.set(rand()*.4,rand()*6.28,rand()*.4);o.updateMatrix();rocks.setMatrixAt(i,o.matrix);const r=Math.hypot(o.scale.x,o.scale.z);obstacles.push({x,z,w:r*2,d:r*2,margin:.55,kind:'dune-rock'});}root.add(rocks);
  return root;
 }
