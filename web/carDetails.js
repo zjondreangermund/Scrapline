@@ -75,8 +75,9 @@ export function wheelAxis(root,centre,fallback){
   if(values[dominant]<0)axis.negate();return axis;
 }
 function isChildOf(o,parent){for(let p=o.parent;p;p=p.parent)if(p===parent)return true;return false;}
+const spinAxes=new WeakMap();
 export function spinWheel(wheel,travel,extraAngle=0){
-  const axis=new THREE.Vector3().fromArray(wheel.userData.spinAxis);
+  let axis=spinAxes.get(wheel);if(!axis){axis=new THREE.Vector3();spinAxes.set(wheel,axis);}axis.fromArray(wheel.userData.spinAxis);
   const radius=Math.max(.12,wheel.userData.radius||.30);
   wheel.rotateOnAxis(axis,travel/radius+extraAngle);
 }

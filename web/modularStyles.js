@@ -1,9 +1,10 @@
+import {hasBumperFit,replacementBumperOptions} from './bodyBumperCatalog.js';
 // Stable cosmetic IDs; used by both client and server.
 export const MODULAR_OPTIONS=Object.freeze({
  roof:[['original','Solid roof'],['single','Single glass sunroof'],['double','Double glass sunroof']],
  tint:[['original','Factory glass'],['light','Light smoke'],['medium','Medium smoke'],['dark','Dark privacy']],
- front:[['original','Original front bumper'],['street','Street bumper · replaces factory'],['sport','Sport front lip'],['track','Track splitter']],
- rear:[['original','Original rear bumper'],['street','Street bumper · replaces factory'],['sport','Sport rear valance'],['track','Rear diffuser']],
+ front:[['original','Original front bumper'],['street','Street bumper · replaces factory'],['sport','Sport front lip'],['track','Track splitter'],...replacementBumperOptions],
+ rear:[['original','Original rear bumper'],['street','Street bumper · replaces factory'],['sport','Sport rear valance'],['track','Rear diffuser'],...replacementBumperOptions],
  skirts:[['original','Original sills'],['sport','Sport skirts'],['track','Track side extensions']],
  exhaust:[['original','Original exhaust'],['single','Single polished tip'],['twin','Twin polished tips'],['burnt','Burnt titanium tip']],
  lamps:[['original','Original lights'],['clear','Clear headlight lenses'],['smoke','Smoked headlight lenses']],
@@ -17,3 +18,5 @@ export function modularSetup(value,defaultHeight=0){
  for(const [key,options] of Object.entries(MODULAR_OPTIONS))out[key]=options.some(([id])=>src[key]===id)?src[key]:'original';
  out.height=Number.isFinite(src.height)?Math.max(-20,Math.min(65,Math.round(src.height/5)*5)):defaultHeight;return out;
 }
+
+export function modularOptionsFor(id,key){return MODULAR_OPTIONS[key].filter(([value])=>!['touring','circuit'].includes(value)||hasBumperFit(id,key));}

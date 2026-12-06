@@ -1,3 +1,4 @@
+import {applyBodyBumpers} from './bodyBumpers.js';
 import * as T from 'three';
 import {modularSetup} from './modularStyles.js';
 import {groundVehicle} from './carDetails.js';
@@ -19,8 +20,9 @@ export function applyBodyKit(car,value,paint='#dfded8'){
  if(!car?.userData.preparedAsset)return false;let s=states.get(car);if(!s){const frame=bodyKitFrame(car),root=new T.Group();root.name='VehicleBodyKit';root.position.set(frame.center.x,frame.bounds.min.y,frame.center.z);car.add(root);const rig=car.getObjectByName('ScraplineWheelRig');s={...frame,root,rig,baseY:rig?.position.y||0,key:null};states.set(car,s);}const setup=modularSetup(value),key=JSON.stringify([setup,paint]);if(s.key===key)return true;s.key=key;destroy(s.root);
  const {x:w,y:h,z:l}=s.size,unit=l/4.3,mountY=Math.max(.16*unit,s.paintBounds.isEmpty()?.19*unit:s.paintBounds.min.y-s.bounds.min.y+.01*unit),paintMat=()=>new T.MeshStandardMaterial({name:'BodyKitPaint',color:paint,roughness:.32,metalness:.17}),carbon=()=>new T.MeshStandardMaterial({name:'BodyKitCarbon',color:'#141a21',roughness:.38,metalness:.2});
  const add=(name,geo,mat,x,y,z)=>{const m=new T.Mesh(geo,mat);m.name=name;m.position.set(x,y,z);s.root.add(m);return m;};
- if(setup.front!=='original')add('KitFrontSplitter',lipGeometry(w*.91,unit*(setup.front==='track'?.27:.14),unit),carbon(),0,mountY,l*.487);
- if(setup.rear!=='original'){const m=add('KitRearDiffuser',lipGeometry(w*.74,unit*.24,unit),setup.rear==='sport'?paintMat():carbon(),0,mountY,-l*.48);m.rotation.y=Math.PI;if(setup.rear==='track')for(const x of [-.32,-.12,.12,.32]){const shape=new T.Shape();shape.moveTo(-.17*unit,0);shape.lineTo(.14*unit,.08*unit);shape.quadraticCurveTo(.16*unit,-.07*unit,.05*unit,-.10*unit);shape.lineTo(-.17*unit,-.035*unit);shape.closePath();const g=new T.ExtrudeGeometry(shape,{depth:.018*unit,bevelEnabled:true,bevelSize:.004*unit,bevelThickness:.003*unit,bevelSegments:2});g.rotateY(Math.PI/2);add('KitDiffuserFin',g,carbon(),x*w,mountY,-l*.48);}}
+ applyBodyBumpers(car,setup,paint);
+ if(setup.front!=='original'&&setup.front!=='touring')add('KitFrontSplitter',lipGeometry(w*.91,unit*(['track','circuit'].includes(setup.front)?.27:.14),unit),carbon(),0,mountY,l*.487);
+ if(setup.rear!=='original'&&setup.rear!=='touring'){const m=add('KitRearDiffuser',lipGeometry(w*.74,unit*.24,unit),setup.rear==='sport'?paintMat():carbon(),0,mountY,-l*.48);m.rotation.y=Math.PI;if(['track','circuit'].includes(setup.rear))for(const x of [-.32,-.12,.12,.32]){const shape=new T.Shape();shape.moveTo(-.17*unit,0);shape.lineTo(.14*unit,.08*unit);shape.quadraticCurveTo(.16*unit,-.07*unit,.05*unit,-.10*unit);shape.lineTo(-.17*unit,-.035*unit);shape.closePath();const g=new T.ExtrudeGeometry(shape,{depth:.018*unit,bevelEnabled:true,bevelSize:.004*unit,bevelThickness:.003*unit,bevelSegments:2});g.rotateY(Math.PI/2);add('KitDiffuserFin',g,carbon(),x*w,mountY,-l*.48);}}
  if(setup.skirts!=='original')for(const side of [-1,1])add('KitSideSkirt',skirtGeometry(l*.49,.12*unit,.09*unit),setup.skirts==='track'?carbon():paintMat(),side*w*.485,mountY+.015*unit,0);
  if(s.rig){s.rig.position.y=s.baseY-setup.height/1000/car.getWorldScale(new T.Vector3()).y;groundVehicle(car,.006);}car.userData.modular=setup;return true;
 }

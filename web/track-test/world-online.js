@@ -103,5 +103,5 @@ export function createWorldOnline({scene,getPose,getConfig,onSpawn,shareRadioTra
  }
  function silence(){relayRange={voice:0,radio:0};relayOutput?.levels(0,0,0);peerEngine?.stop();if(mic)mic.enabled=false;if(radioTrack)radioTrack.enabled=false;}
  document.addEventListener('visibilitychange',()=>{if(document.hidden){silence();sendPose(true);}else if(wantsOnline&&!room){scheduleRejoin();}else if(room&&!dropped){sendPose(true);audioCtx?.resume().catch(()=>{});}});addEventListener('online',()=>{if(wantsOnline&&!room)scheduleRejoin();});addEventListener('pagehide',e=>{silence();if(e.persisted)return;const old=room;cleanup();old?.leave().catch(()=>{});});
- buttons();return {frame,peers,refreshBuild:async()=>{if(room)return send('build',await getConfig());return false;},close:cleanup};
+ buttons();return {frame,peers,get wanted(){return wantsOnline;},async leaveForGarage(){const old=room;cleanup();await old?.leave().catch(()=>{});},resumeAtReturn(){if(wantsOnline)return;wantsOnline=true;dropped=false;connectionGeneration++;connect(true);},refreshBuild:async()=>{if(room)return send('build',await getConfig());return false;},close:cleanup};
 }

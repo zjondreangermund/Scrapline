@@ -11,6 +11,10 @@ export const WHEEL_STYLES=Object.freeze([
  {id:'basketweave',name:'Basketweave 16-spoke'},
  {id:'dish-four',name:'Classic 4-spoke dish'},
  {id:'rally-eight',name:'Rally 8-spoke'},
- {id:'directional',name:'Directional 7-spoke'}
+ {id:'directional',name:'Directional 7-spoke'},
+ {id:'twin-five',name:'Concave twin five-spoke'},
+ {id:'light-six',name:'Lightweight six-spoke'},
+ {id:'racing-twelve',name:'Racing twelve-spoke'},
+ {id:'mesh-lock',name:'Centre-lock cross mesh'}
 ]);
 export function wheelStyle(value){return WHEEL_STYLES.some(s=>s.id===value)?value:'original';}
