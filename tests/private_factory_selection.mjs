@@ -1,5 +1,26 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';import {setTimeout as delay} from 'node:timers/promises';import {Client} from '@colyseus/sdk';
+import {buildE92Style260M,e92WheelDimensions} from '../web/track-test/customs/e92Style260M.js';
+import {Box3,Vector3} from 'three';
+for(const axle of ['front','rear']){
+ const d=e92WheelDimensions(axle),wheel=buildE92Style260M(axle);
+ assert.equal(wheel.userData.fitVerified,false);assert.equal(wheel.userData.spokePairs,10);
+ assert.equal(wheel.children.length,5);
+ assert.ok(Math.abs(d.tyreRadius-(axle==='front'?.3266:.3346))<1e-8);
+ assert.ok(Math.abs(d.offset-(axle==='front'?.029:.023))<1e-8);
+ const tyre=wheel.getObjectByName('E92_260M_Tyre');tyre.geometry.computeBoundingBox();
+ const size=tyre.geometry.boundingBox.getSize(new Vector3());
+ assert.ok(Math.abs(size.x-d.tyreRadius*2)<.0001);assert.ok(Math.abs(size.y-d.tyreRadius*2)<.0001);
+ assert.ok(Math.abs(size.z-d.tyreWidth)<.0001);
+ const bounds=new Box3().setFromObject(wheel);assert.ok(bounds.min.z<0&&bounds.max.z>0);
+ let triangles=0;const materials=new Set();
+ wheel.traverse(o=>{if(!o.isMesh)return;const g=o.geometry;triangles+=(g.index?.count??g.attributes.position.count)/3;
+ assert.ok(g.attributes.position.array.every(Number.isFinite));assert.ok(g.attributes.normal.array.every(Number.isFinite));g.dispose();materials.add(o.material);});
+ assert.ok(triangles>1000&&triangles<35000,'Prototype should remain inside mobile wheel geometry budget');materials.forEach(m=>m.dispose());
+}
+assert.throws(()=>e92WheelDimensions('unknown'),RangeError);
+console.log('PRIVATE_E92_260M_PROTOTYPE_OK staggered dimensions, finite geometry, mobile budget; vehicle fit not yet certified');
+
 const key='a'.repeat(32);process.env.CRANK_WORLD_PREVIEW_HASH=createHash('sha256').update(key).digest('hex');const {worldSelection}=await import('../multiplayer/PrivateWorldRoom.js');
 import {selection} from '../multiplayer/RaceSimulation.js';
 import {factoryReadiness,factoryStatus,MODIFIED_SOURCE_MODELS} from '../web/track-test/customs/factoryStatus.js';
