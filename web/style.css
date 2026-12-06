@@ -731,3 +731,7 @@ body.car-meet-open #community-chat.meet-chat-collapsed{overflow:visible}
 #community-unread.mention-unread{background:#ffbc62;color:#15212e;box-shadow:0 0 8px #ffbc6288}
 #community-unread[hidden],#opponent-chat-unread[hidden]{display:none!important}
 #meet-chat-toggle.chat-has-unread,#opponent-chat-toggle.chat-has-unread{border-color:#ff5067;box-shadow:0 0 0 1px #ff5067,0 0 8px #ff506750}
+
+#challenge-feedback{display:grid;grid-template-columns:1fr auto;gap:0 10px;position:fixed;z-index:90;top:max(76px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(420px,90vw);box-sizing:border-box;padding:12px 16px;border:1px solid #e3b65b;border-radius:12px;background:#102437f5;color:#fff;box-shadow:0 6px 24px #0007;pointer-events:auto;font-size:13px}#challenge-feedback[hidden]{display:none}#challenge-message{grid-column:1;grid-row:1;margin:0;line-height:1.5}#challenge-feedback button{margin:8px 8px 0 0;padding:8px 12px;background:#28485d;color:white;border:1px solid #7292a5;border-radius:6px;font-weight:800;touch-action:manipulation}#challenge-feedback[data-state=accepted],#challenge-feedback[data-state=joined]{border-color:#7ddb9a}#challenge-feedback[data-state=failed]{border-color:#ef8e7f}
+
+#challenge-cancel{grid-column:1 / -1;justify-self:start}#challenge-feedback #challenge-dismiss{grid-column:2;grid-row:1;align-self:start;margin:0;padding:5px 9px}

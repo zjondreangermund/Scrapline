@@ -1,3 +1,4 @@
+import {TessellateModifier} from 'three/addons/modifiers/TessellateModifier.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import * as T from 'three';
 import {components} from './golfComponents.js';
@@ -15,7 +16,26 @@ export function bumperDesignGeometry(width,height,wrap,{circuit=false,honda=fals
  const w=width/2,h=height/2,s=new T.Shape();s.moveTo(-w*.91,-h*.88);s.quadraticCurveTo(-w*1.01,-h*.5,-w,h*.72);s.quadraticCurveTo(-w*.97,h,w*.0,h);s.quadraticCurveTo(w*.97,h,w,h*.72);s.quadraticCurveTo(w*1.01,-h*.5,w*.91,-h*.88);s.quadraticCurveTo(0,-h*(circuit?1.03:.92),-w*.91,-h*.88);
  const hole=(x,y,a,b)=>{const p=new T.Path();p.moveTo(x-a,y-b);p.lineTo(x+a,y-b);p.quadraticCurveTo(x+a*1.08,y,x+a*.88,y+b);p.lineTo(x-a*.88,y+b);p.quadraticCurveTo(x-a*1.08,y,x-a,y-b);p.closePath();s.holes.push(p);};
  if(rear){for(const side of [-1,1])hole(side*w*.67,-h*.48,w*.15,h*.22);}else{hole(0,-h*.25,w*(honda?.57:.47),h*(circuit?.43:.30));for(const side of [-1,1])hole(side*w*.78,-h*.16,w*(circuit?.12:.10),h*(circuit?.34:.24));}
- const unit=width/1.7,g=new T.ExtrudeGeometry(s,{depth:.045*unit,bevelEnabled:true,bevelSize:.009*unit,bevelThickness:.008*unit,bevelSegments:3,curveSegments:20}),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i);p.setZ(i,p.getZ(i)-wrap*Math.pow(Math.abs(x)/w,4)+.012*unit*Math.cos(y/h));}g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();return g;
+ // Subdivide cap triangles before wrapping the bumper around the corners.
+ // Smooth normals follow the bend; long, flat cap triangles otherwise crease
+ // across the paint and can intersect the recessed intake backing.
+ const unit=width/1.7,source=new T.ExtrudeGeometry(s,{depth:.045*unit,bevelEnabled:true,bevelSize:.009*unit,bevelThickness:.008*unit,bevelSegments:3,curveSegments:20});
+ // Collinear cap triangles have no area in the flat shape. Bending those
+ // triangles would turn them into overlapping slivers and cause flicker.
+ const positions=source.attributes.position,keep=[],a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3();
+ for(let i=0;i<positions.count;i+=3){
+  a.fromBufferAttribute(positions,i);b.fromBufferAttribute(positions,i+1).sub(a);c.fromBufferAttribute(positions,i+2).sub(a);
+  if(b.cross(c).lengthSq()>1e-16*Math.pow(unit,4))keep.push(i,i+1,i+2);
+ }
+ source.setIndex(keep);source.clearGroups();
+ const g=new TessellateModifier(.10*unit,12).modify(source);source.dispose();
+ const p=g.attributes.position,n=g.attributes.normal,normal=new T.Vector3();
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),dx=-4*wrap*Math.pow(x,3)/Math.pow(w,4),dy=-.012*unit/h*Math.sin(y/h);
+  p.setZ(i,p.getZ(i)-wrap*Math.pow(Math.abs(x)/w,4)+.012*unit*Math.cos(y/h));
+  normal.fromBufferAttribute(n,i);normal.set(normal.x-dx*normal.z,normal.y-dy*normal.z,normal.z).normalize();n.setXYZ(i,normal.x,normal.y,normal.z);
+ }
+ g.computeBoundingBox();g.computeBoundingSphere();return g;
 }
 function clearParts(root){for(const o of [...root.children]){o.removeFromParent();o.traverse(m=>{if(m.isMesh){m.geometry.dispose();for(const mat of Array.isArray(m.material)?m.material:[m.material])mat.dispose();}});}}
 export function applyBodyBumpers(car,setup,paint){

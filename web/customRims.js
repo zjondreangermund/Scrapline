@@ -30,7 +30,15 @@ export function buildRim(style,dark=false){
  lip.push(ring([[.81,-.35],[.90,-.35],[.98,-.29],[1,-.20],[1,-.025],[.98,0],[.89,0],[.87,-.035],[.87,-.26],[.81,-.35]]));
  let hub=.25,face=-.12;
  const repeat=(count,fn)=>{for(let i=0;i<count;i++)fn(i*Math.PI*2/count,i);};
- if(style==='twin-five'){
+ if(style==='concave-five'){
+  hub=.24;face=-.30;repeat(5,a=>{const g=spoke(a,.17,.90,.105,.095,.025,face,.075),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,p.getZ(i)+.23*Math.max(0,Math.min(1,(Math.hypot(p.getX(i),p.getY(i))-.17)/.73)));g.computeVertexNormals();metal.push(g);});
+ }else if(style==='split-six'){
+  hub=.23;face=-.19;repeat(6,a=>{for(const side of [-1,1])metal.push(spoke(a+side*.065,.18,.9,.045,.030,side*.09,face,.06));});
+ }else if(style==='retro-three'){
+  hub=.28;face=-.20;repeat(3,a=>{const g=polygon([[.16,-.12],[.55,-.22],[.90,-.17],[.9,.17],[.55,.22],[.16,.12]],face,.085,.02);g.rotateZ(a);metal.push(g);});
+ }else if(style==='rally-disc'){
+  hub=.26;face=-.10;const disc=new THREE.Shape();disc.absarc(0,0,.88,0,Math.PI*2,false);repeat(10,a=>{const hole=new THREE.Path();hole.absellipse(.68*Math.cos(a),.68*Math.sin(a),.073,.14,0,Math.PI*2,true,a);disc.holes.push(hole);});const g=new THREE.ExtrudeGeometry(disc,{depth:.055,bevelEnabled:true,bevelSize:.008,bevelThickness:.008,bevelSegments:2,curveSegments:12});g.translate(0,0,face);metal.push(g);
+ }else if(style==='twin-five'){
   hub=.23;face=-.29;repeat(5,a=>{for(const offset of [-.075,.075]){const g=spoke(a+offset,.18,.90,.047,.036,offset*.3,face,.055),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,p.getZ(i)+.22*Math.max(0,Math.min(1,(Math.hypot(p.getX(i),p.getY(i))-.18)/.72)));g.computeVertexNormals();metal.push(g);}});
  }else if(style==='light-six'){
   hub=.22;face=-.14;repeat(6,a=>metal.push(spoke(a,.18,.90,.063,.055,-.025,face,.055)));
@@ -71,7 +79,7 @@ export function buildRim(style,dark=false){
  }else repeat(5,a=>metal.push(spoke(a,.2,.88,.10,.10,0,face)));
  metal.push(cylinder(hub,.13,face-.005));
  detail.push(cylinder(.085,.035,face+.08,24));
- repeat(style==='mesh-lock'?0:['twin-five','light-six'].includes(style)?5:4,a=>{const bolt=cylinder(.047,.042,face+.075,6);bolt.translate(.155*Math.cos(a+Math.PI/4),.155*Math.sin(a+Math.PI/4),0);detail.push(bolt);});
+ repeat(style==='mesh-lock'?0:['twin-five','light-six','concave-five','split-six','rally-disc'].includes(style)?5:4,a=>{const bolt=cylinder(.047,.042,face+.075,6);bolt.translate(.155*Math.cos(a+Math.PI/4),.155*Math.sin(a+Math.PI/4),0);detail.push(bolt);});
  const material=new THREE.MeshStandardMaterial({name:'CustomRimFace',color:dark?'#252c35':style==='classic-mesh'?'#c7a56c':'#adb9c6',metalness:.78,roughness:.28});
  const edge=new THREE.MeshStandardMaterial({name:'CustomRimLip',color:'#c5ccd3',metalness:.87,roughness:.22});
  const hardware=new THREE.MeshStandardMaterial({name:'CustomRimHardware',color:'#69747c',metalness:.8,roughness:.35});
