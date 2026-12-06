@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {customsGarageURL,saveWorldTransfer} from '/worldGarageTransfer.js';
+import {saveWorldTransfer} from '/worldGarageTransfer.js';
 export const CUSTOMIZE_BAY={x:38,z:15,entryZ:30,width:16,depth:23};
 export function inCustomizeBay(p,speed){return Math.abs(p.x-CUSTOMIZE_BAY.x)<5&&p.z>5&&p.z<25&&speed<.4;}
 export function buildCustomizeShop(scene,obstacles){
@@ -18,6 +18,6 @@ export function buildCustomizeShop(scene,obstacles){
 }
 export function createCustomizeShop({entry,getModel,getReturnState,beforeNavigate,flush,document:doc=globalThis.document}){
  const enter=doc.createElement('button');enter.id='customs-enter';enter.textContent='ENTER ORIGINAL GARAGE';enter.hidden=true;Object.assign(enter.style,{position:'fixed',bottom:'150px',left:'50%',transform:'translateX(-50%)',zIndex:'8',borderColor:'#e6b678',background:'#1c2b38ef',color:'#f6cf98'});doc.body.append(enter);let leaving=false;
- async function open(){if(leaving||!getModel())return;leaving=true;enter.disabled=true;enter.textContent='OPENING GARAGE…';try{await flush?.();saveWorldTransfer({...getReturnState(),path:location.pathname,car:entry.id});await beforeNavigate?.();location.assign(customsGarageURL(entry.id));}catch(e){leaving=false;enter.disabled=false;enter.textContent='RETRY GARAGE · '+e.message;}}
+ async function open(){if(leaving||!getModel())return;leaving=true;enter.disabled=true;enter.textContent='OPENING GARAGE…';try{await flush?.();saveWorldTransfer({...getReturnState(),path:location.pathname,car:entry.id});await beforeNavigate?.();location.assign(location.pathname.replace(/world\.html$/,'garage/')+'?screen=customize&from=world&car='+encodeURIComponent(entry.id));}catch(e){leaving=false;enter.disabled=false;enter.textContent='RETRY GARAGE · '+e.message;}}
  enter.onclick=open;return {get active(){return leaving;},open,frame(){return false;},refresh(p,speed){enter.hidden=leaving||!getModel()||!inCustomizeBay(p,speed);}};
 }
