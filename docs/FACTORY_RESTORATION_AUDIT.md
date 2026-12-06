@@ -1,6 +1,6 @@
 # Private factory restoration audit
 
-Target: every car starts in its verified factory trim; existing aftermarket parts must remain optional catalogue entries. Full factory verification: **0/43**. E36 standard exterior is merged in PR #148 but the initial Railway image build failed; visual confirmation and remaining details are outstanding. E92 research is started, not implemented. No public gameplay or save changes are authorized.
+Target: every car starts in its verified factory trim; existing aftermarket parts must remain optional catalogue entries. Full factory verification: **0/43**. E36 standard exterior is merged in PR #148 but Railway deployment 82ea5eb5-f9e7-4dc5-a27b-7b5b5cafd59c succeeded; live visual confirmation and remaining details are outstanding. E92 has a standalone wheel prototype; it is not installed on the car. No public gameplay or save changes are authorized.
 
 ## Manufacturer queue (43 cars)
 
@@ -25,7 +25,7 @@ Legend: P = pending inspection or conversion; R = replacement built, visual veri
 
 | Manufacturer | Vehicle | Stage | Modified source | Body | Lights | Wheels | Trim | Suspension | Interior | Runtime verification |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| BMW | BMW M3 E92 | Reference research started | Yes | Ref | Ref | Ref | Ref | Ref | Ref | P |
+| BMW | BMW M3 E92 | Standalone wheel prototype; vehicle fitting pending | Yes | Ref | Ref | Prototype | Ref | Ref | Ref | P |
 | BMW | BMW E39 | Factory conversion pending | Not yet verified | P | P | P | P | P | P | P |
 | BMW | BMW M4 F82 | Factory conversion pending | Not yet verified | P | P | P | P | P | P | P |
 | BMW | BMW E36 | Exterior merged, review pending | Yes | R (bumpers/sills/wing) | R (front only) | R | P | R (stance only) | P | P (live) |
@@ -82,6 +82,8 @@ Manufacturer references:
 - https://myair-bdr.bmwgroup.com/static/manual/RadReif/RadReif/00/M-GmbH/MJ2008/e92_m3_2008.htm
 - https://www.bmw-m.com/en/topics/magazine-article-pool/bmw-m3-e92-e90-and-e93.html
 
+The standalone Style 260M prototype in `web/track-test/customs/e92Style260M.js` uses a ten-pair cast spoke layout, five recessed lug positions and distinct front/rear wheel and tyre dimensions. Factory rim and tyre geometry is authored from the BMW reference; hub placement, offset application on the actual vehicle, suspension stance, clearance, cap artwork, reversible source swaps and visual inspection remain pending. It is not imported by the public or private game runtime. Geometry assertions are part of `tests/private_factory_selection.mjs`. Do not activate it until fitted and reviewed.
+
 ## Release gates for every car
 
 1. Confirm exact year, body and factory trim against manufacturer imagery; document ambiguous trims rather than guessing.
@@ -91,5 +93,5 @@ Manufacturer references:
 5. Test private save/reload, private two-client synchronization, correct sounds, driving, race behavior, mobile rendering/draw calls and public-route/cookie/save isolation.
 6. Require passing CI, successful Railway deployment and live private visual review. Record evidence and commit for each completed component. No public release until owner approval.
 
-E36 outstanding: inspect the live build when available, rear light clusters, body/trim, cabin and suspension details; compare against the standard coupe reference. E36 remaining imported items are not certified OEM. Keep the public gameplay and saves unchanged throughout.
+E36 outstanding: inspect the deployed live build, rear light clusters, body/trim, cabin and suspension details; compare against the standard coupe reference. E36 remaining imported items are not certified OEM. Keep the public gameplay and saves unchanged throughout.
 
