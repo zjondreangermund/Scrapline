@@ -17,7 +17,7 @@ export class FriendSession{
    if(reply&&typeof reply==='object'&&this.serverClock.observe(sent,now,reply.serverTime))room.send('clockAck',reply.token);
   });
   const ping=()=>{if(this.room===room&&!this.dropped){this.pingSent=performance.now();room.send('ping',{version:2,sent:this.pingSent});}};this.pingTimer=setInterval(ping,2000);this.pingTimer.unref?.();ping();
-  room.onDrop(()=>{this.dropped=true;this.onConnection(false);this.onStatus('Connection lost — reconnecting for up to 30 seconds…');});
+  room.onDrop(()=>{this.dropped=true;this.onConnection(false,{reconnecting:true});this.onStatus('Connection lost — reconnecting for up to 30 seconds…');});
   room.onReconnect(()=>{this.serverClock=new ServerClock();this.lastInputAt=-Infinity;this.dropped=false;ping();this.seq=0;save();this.onStatus('Connected. Restoring race…');room.send('sync');room.send('chatSync');room.send('voiceSync');this.onConnection(true);});
   room.onLeave(()=>{if(this.room===room){this.room=null;this.onConnection(false);clearInterval(this.pingTimer);this.pingMs=null;this.dropped=true;this.clearToken();this.onStatus('Room closed. Return to the garage to race again.');this.onClosed();}});
   room.onError(()=>this.onStatus('Connection error. Trying to restore the room…'));

@@ -1,6 +1,6 @@
 # CRANK Android app
 
-`web/downloads/crank.apk` is the signed, installable Android release (package `com.prism.crank`, version 1.0.2, min Android 8 / API 26, target API 35). It loads the same HTTPS production game and multiplayer server as the website in an accelerated Android WebView, with the CRANK graffiti/Golf icon, fullscreen landscape, file imports and shared online garage saves.
+`web/downloads/crank.apk` is the signed, installable Android release (package `com.prism.crank`, version 1.0.3, min Android 8 / API 26, target API 35). It loads the same HTTPS production game and multiplayer server as the website in an accelerated Android WebView, with the CRANK graffiti/Golf icon, fullscreen landscape, file imports and shared online garage saves.
 
 ## Updates and saved data
 
@@ -29,3 +29,11 @@ Version code 3 adds optional microphone support. Install it over the existing CR
 Race voice remains OFF until the racer taps the voice toggle. WebView capture requests are restricted to the HTTPS production origin and audio only. Android RECORD_AUDIO permission is requested at that point; camera and other capture resources are denied. A cancelled request, page navigation or backgrounding cannot grant a delayed capture request. Backgrounding dispatches the same microphone-stop event handled by the website. A native permission dialog is allowed to finish the initial opt-in instead of cancelling itself.
 
 The APK loads the live game, including the new RS3-inspired R8 roar. APK v2/v3 signatures, matching release certificate, version/package, optional microphone feature, minimum/target Android levels and compilation against Android 35 were verified. Browser tests cover both R8 audio paths and the native background microphone-stop event. Android permission-dialog behavior and microphone quality still require physical-device testing.
+
+## Microphone routing correction (1.0.3)
+
+Version code 4 adds MODIFY_AUDIO_SETTINGS alongside RECORD_AUDIO. Chromium WebView needs audio-route access to start its communication capture device; omitting this normal permission in 1.0.2 could cause “Could not start audio source” after the microphone was allowed. WebView continues to control its own routing; the app does not force a global communication mode or speaker selection. The release is signed with the same certificate. Versions 1.0.0–1.0.2 now offer an update.
+
+The hosted voice client retries a failed device start once with optional audio processing disabled, never after permission denial or cancellation. This compatibility mode recommends headphones. Startup errors now explain recovery steps. A dropped connection closes the microphone and explicitly asks both racers to turn voice back on after the race reconnects. Physical phone confirmation is still required for hardware routing and voice quality.
+
+An input-lag pause no longer disables race voice when both WebSocket connections remain alive. The actual disconnect and background microphone-stop rules are unchanged.

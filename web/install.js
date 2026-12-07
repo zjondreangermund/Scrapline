@@ -1,7 +1,7 @@
 // Download the signed Android app; game updates come from the live server.
 export function bindInstall(win=window,doc=document){
  const $=id=>doc.getElementById(id),nav=win.navigator,b=$('install-crank'),panel=$('app-install-panel'),action=$('app-install-action'),status=$('app-install-status'),permission=$('app-permission-status');
- const androidApp=/CRANKAndroid\//.test(nav.userAgent),androidUpdate=androidApp&&/CRANKAndroid\/1\.0\.[01](?:\s|$)/.test(nav.userAgent);
+ const androidApp=/CRANKAndroid\//.test(nav.userAgent),androidUpdate=androidApp&&/CRANKAndroid\/1\.0\.[012](?:\s|$)/.test(nav.userAgent);
  const android=/Android/i.test(nav.userAgent),ios=/iPad|iPhone|iPod/i.test(nav.userAgent)||(nav.platform==='MacIntel'&&nav.maxTouchPoints>1),standalone=()=>!!win.matchMedia?.('(display-mode: standalone)').matches||nav.standalone===true;
  const storage=nav.storage;let vibration=false,notifications=false;try{vibration=win.localStorage.getItem('crank-vibration')==='1';notifications=win.localStorage.getItem('crank-notifications')==='1';}catch{}
  const remember=(k,v)=>{try{win.localStorage.setItem(k,v?'1':'0');}catch{}};

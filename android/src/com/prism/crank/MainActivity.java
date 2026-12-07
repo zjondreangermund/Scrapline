@@ -59,7 +59,7 @@ public final class MainActivity extends Activity {
         settings.setAllowContentAccess(true); // Android's document picker returns content URIs.
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT); // Server revalidates game JS and wall art.
-        settings.setUserAgentString(settings.getUserAgentString() + " CRANKAndroid/1.0.2");
+        settings.setUserAgentString(settings.getUserAgentString() + " CRANKAndroid/1.0.3");
         CookieManager.getInstance().setAcceptCookie(true);
         game.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
