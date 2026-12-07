@@ -5,7 +5,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {VEHICLE_CATALOG} from '../web/vehicleCatalog.js';
 import {rigWheels} from '../web/carDetails.js';
-import {buildE92Style260M} from '../web/track-test/customs/e92Style260M.js';
+import {buildE92Style260M,applyE92Preview,restoreE92Preview} from '../web/track-test/customs/e92Style260M.js';
 globalThis.self=globalThis;
 globalThis.createImageBitmap=async()=>({width:1,height:1,close(){}});
 const bmws=VEHICLE_CATALOG.filter(v=>/^BMW| BMW /i.test(v.title));
@@ -56,6 +56,17 @@ for(const v of bmws){
    assert.deepEqual(w.userData.spinAxis,baseline.axis);assert.equal(w.userData.radius,baseline.radius);
   }
   assert.equal(report.e92Candidate.length,4);
+  const before=wheels.map(w=>({axis:[...w.userData.spinAxis],radius:w.userData.radius,visible:new Map()}));
+  wheels.forEach((w,i)=>w.traverse(o=>{if(o.isMesh)before[i].visible.set(o,o.visible);}));
+  for(let cycle=0;cycle<3;cycle++){
+   assert.ok(applyE92Preview(car));assert.ok(applyE92Preview(car,true));
+   assert.equal(car.userData.wheelStyle,'e92-260m-preview');
+   assert.ok(wheels.every(w=>w.children.filter(o=>o.name==='ScraplineCustomRim').length===1));
+   assert.ok(wheels.every(w=>w.userData.spinAxis[1]===0));
+   restoreE92Preview(car);
+   wheels.forEach((w,i)=>{assert.ok(!w.getObjectByName('ScraplineCustomRim'));assert.deepEqual(w.userData.spinAxis,before[i].axis);assert.equal(w.userData.radius,before[i].radius);for(const [o,v] of before[i].visible)assert.equal(o.visible,v);});
+  }
+  console.log('BMW_E92_PRIVATE_PREVIEW_OK repeated selection, no stacked wheels, exact source restoration');
   console.log('BMW_E92_REVERSIBLE_FIT_TEST_OK test scene only; camber and spin checked, no live visual certification');
  }
  console.log('BMW_FACTORY_ASSET '+JSON.stringify(report));

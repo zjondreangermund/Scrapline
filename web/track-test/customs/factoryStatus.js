@@ -10,6 +10,7 @@ export const MODIFIED_SOURCE_MODELS=Object.freeze({
 });
 export function factoryStatus(id){
  if(id==='bmw-e36')return 'FACTORY RESTORATION IN PROGRESS · Standard coupe exterior: plain bumpers, glass-covered headlights, 15-inch wheels, black mouldings, clear glass, amber/red rear lights and no wing. Visual verification pending.';
+ if(id==='bmw-m3-e92')return 'FACTORY RESTORATION IN PROGRESS · Select E92 Style 260M fit preview in Wheels; imported parts remain available. Body and final fit pending.';
  if(MODIFIED_SOURCE_MODELS[id])return 'FACTORY BASE PENDING · Current '+MODIFIED_SOURCE_MODELS[id]+' retained for modification options.';
  return 'FACTORY REVIEW PENDING · Reset clears game upgrades; the source model still needs factory verification.';
 }
