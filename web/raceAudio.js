@@ -1,7 +1,7 @@
 import {RecordedEngine} from './recordedEngineCore.js';
 import {engineStartPcm} from './engineStart.js';
-import {limiterIgnition} from './engineSoundVoices.js';
-import {driveShift} from './driveShift.js';
+import {EngineSoundPreview,limiterIgnition} from './engineSoundVoices.js';
+import {driveShift,driveShiftEnvelope} from './driveShift.js';
 import {shiftEffectPcm} from './gearClick.js';
 import {engineLayerMix,lockedEngineMix,shiftEnvelope} from "./engineMix.js";
 import {steadyEngineLoop} from "./engineLoop.js";
@@ -11,7 +11,7 @@ import { dryEngineWave } from "./engineWave.js";
 const workletLoads=new WeakMap(),recordedWorkletLoads=new WeakMap(),r8WorkletLoads=new WeakMap();
 const isR8=p=>p?.recordedProcessor==='scrapline-r8-recorded'&&p.recordedBank?.length>0;
 export class RaceAudio {
-  constructor(){this.ctx=null;this.synthNode=null;this.muted=false;this.osc=null;this.gain=null;this.lastPitch=1100;this.windGain=null;this.sample=null;this.sampleSource=null;this.sampleGain=null;this.profile=null;this.engineLoadVersion=0;this.engineVoices=[];this.engineFilter=null;this.engineBus=null;this.shiftState=null;this.lastThrottle=0;this.launchTone=null;this.shiftUntil=0;this.shiftVoices=new Set();this.shiftClickBuffer=null;this.tyreVoices=new Set();this.tyreBuffer=null;this.tyreLoading=null;this.pageActive=true;this.ownerChannel=null;
+  constructor(){this.ctx=null;this.synthNode=null;this.previewFallback=null;this.muted=false;this.osc=null;this.gain=null;this.lastPitch=1100;this.windGain=null;this.sample=null;this.sampleSource=null;this.sampleGain=null;this.profile=null;this.engineLoadVersion=0;this.engineVoices=[];this.engineFilter=null;this.engineBus=null;this.shiftState=null;this.lastThrottle=0;this.launchTone=null;this.shiftUntil=0;this.shiftVoices=new Set();this.shiftClickBuffer=null;this.tyreVoices=new Set();this.tyreBuffer=null;this.tyreLoading=null;this.pageActive=true;this.ownerChannel=null;
     if(typeof window!=='undefined'&&typeof window.BroadcastChannel==='function'){
       this.ownerChannel=new window.BroadcastChannel('scrapline-engine-owner');
       this.ownerChannel.onmessage=e=>{if(e.data?.type==='claim')this.setPageActive(false);};
@@ -25,6 +25,7 @@ export class RaceAudio {
   clearEngine(){
     this.stopShiftClicks();
     this.engineLoadVersion++;this.recordedLayers=null;
+    if(this.previewFallback){this.previewFallback.node.onaudioprocess=null;this.previewFallback.node.disconnect();this.previewFallback=null;}
     if(this.synthNode){this.synthNode.port.postMessage({type:"dispose"});this.synthNode.disconnect();this.synthNode.port.close();this.synthNode=null;}
     for(const voice of this.engineVoices){voice.source.stop();voice.source.disconnect();voice.gain.disconnect();}
     this.engineVoices=[];this.engineFilter?.disconnect();this.engineBus?.disconnect();
@@ -73,7 +74,15 @@ export class RaceAudio {
       if(this.profile===profile&&this.ctx===ctx&&version===this.engineLoadVersion)return this.loadEngineProfile(profile);
     }
   }
+  loadPreviewFallback(profile){
+    if(this.profile!==profile)return;const ctx=this.ctx,node=ctx.createScriptProcessor(1024,0,1),engine=new EngineSoundPreview(ctx.sampleRate,profile.synthesis.previewVoice,profile.limiter);
+    const voice={node,engine,rpm:850,throttle:0,level:0,frames:0,shift:null};
+    node.onaudioprocess=e=>{const envelope=driveShiftEnvelope(voice.frames/ctx.sampleRate,voice.shift),out=e.outputBuffer.getChannelData(0);engine.render(out,envelope.rpm??voice.rpm,voice.throttle*Math.min(1,envelope.torque),voice.level*envelope.torque);voice.frames+=out.length;};
+    node.connect(ctx.destination);this.previewFallback=voice;this.sample={procedural:true,compatibility:true};
+  }
   async loadEngineProfile(profile){
+    // Use the same RS3-inspired R8 engine when a WebView refuses AudioWorklet.
+    if(profile.synthesis?.rs3Roar)return this.loadPreviewFallback(profile);
     const version=this.engineLoadVersion,ctx=this.ctx,descriptors=isR8(profile)?profile.recordedBank:profile.steady?[profile.steady]:profile.layers||[{url:profile.url,baseRpm:profile.baseRpm||3000}];
     const decoded=await Promise.all(descriptors.map(async descriptor=>{
       try{
@@ -130,6 +139,7 @@ export class RaceAudio {
     const now=this.ctx?.currentTime||0,duration=fast?.065:.14;
     const engineShift=driveShift(from,to,fast);
     if(engineShift&&this.synthNode&&this.profile?.synthesis&&!this.profile?.recordedBank&&this.pageActive&&!this.muted)this.synthNode.port.postMessage({type:"shift",...engineShift});
+    if(engineShift&&this.previewFallback)this.previewFallback.shift={start:this.previewFallback.frames/this.ctx.sampleRate,...engineShift};
     this.shiftUntil=now+duration;this.shiftState={start:now,end:now+duration,from,to};
     if(this.profile?.gearClick&&Number.isFinite(from)&&Number.isFinite(to)&&to<from)this.playShiftClick(duration);
   }
@@ -189,6 +199,7 @@ export class RaceAudio {
     if(!this.ctx||!this.pageActive)return;
     const now=this.ctx.currentTime,live=active&&!this.muted&&now>=(this.engineStartUntil||0);
     const shift=shiftEnvelope(now,this.shiftState),audibleRpm=shift.rpm??rpm;
+    if(this.previewFallback){Object.assign(this.previewFallback,{rpm,throttle:Math.max(0,Math.min(1,throttle)),level:live?.42:0});this.windGain?.gain.setTargetAtTime(live?Math.min(.004,(speed/60)**2*.004):0,now,.15);this.lastPitch=rpm;this.lastThrottle=throttle;return;}
     if(this.synthNode){
       const threaded=!!this.profile?.synthesis&&!this.profile?.recordedBank,torque=threaded?1:shift.torque;
       this.synthNode.parameters.get('rpm').setTargetAtTime(Math.max(0,threaded?rpm:audibleRpm),now,.018);

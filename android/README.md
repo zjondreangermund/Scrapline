@@ -1,6 +1,6 @@
 # CRANK Android app
 
-`web/downloads/crank.apk` is the signed, installable Android release (package `com.prism.crank`, version 1.0.1, min Android 8 / API 26, target API 35). It loads the same HTTPS production game and multiplayer server as the website in an accelerated Android WebView, with the CRANK graffiti/Golf icon, fullscreen landscape, file imports and shared online garage saves.
+`web/downloads/crank.apk` is the signed, installable Android release (package `com.prism.crank`, version 1.0.2, min Android 8 / API 26, target API 35). It loads the same HTTPS production game and multiplayer server as the website in an accelerated Android WebView, with the CRANK graffiti/Golf icon, fullscreen landscape, file imports and shared online garage saves.
 
 ## Updates and saved data
 
@@ -21,3 +21,11 @@ Release compiled and APK v2/v3 signatures verified with Android SDK tools. `aapt
 ## Graffiti icon update (1.0.1)
 
 The launcher, install, browser and loading icons now use the original neon graffiti CRANK lettering above the unchanged Golf artwork. Version code 2 is signed by the original release certificate, so it installs over 1.0.0. Existing players need this one native APK update to change the launcher icon; later hosted game updates continue to load automatically.
+
+## Race voice chat update (1.0.2)
+
+Version code 3 adds optional microphone support. Install it over the existing CRANK app; do not uninstall first. The release certificate SHA-256 remains `099527655ab0315514ea641acfe73fcc22923edcee5626e5cf182d6280a85893`, matching 1.0.0/1.0.1. Older apps now display UPDATE FOR VOICE CHAT in the app panel.
+
+Race voice remains OFF until the racer taps the voice toggle. WebView capture requests are restricted to the HTTPS production origin and audio only. Android RECORD_AUDIO permission is requested at that point; camera and other capture resources are denied. A cancelled request, page navigation or backgrounding cannot grant a delayed capture request. Backgrounding dispatches the same microphone-stop event handled by the website. A native permission dialog is allowed to finish the initial opt-in instead of cancelling itself.
+
+The APK loads the live game, including the new RS3-inspired R8 roar. APK v2/v3 signatures, matching release certificate, version/package, optional microphone feature, minimum/target Android levels and compilation against Android 35 were verified. Browser tests cover both R8 audio paths and the native background microphone-stop event. Android permission-dialog behavior and microphone quality still require physical-device testing.
