@@ -11,7 +11,7 @@ export const BMW_WHEEL_PREVIEWS=Object.freeze({
  'f82-513m-preview':pair('bmw-m4-f82','v','F82 M4 Style 513M · 18-inch fit preview',spec(18,9,255,40,29),spec(18,10,275,40,40)),
  'z4-style295-preview':pair('bmw-z4-35is','star','Z4 35is Style 295 · 18-inch fit preview',spec(18,8,225,40,29),spec(18,8.5,255,35,40))
 });
-export const wheelPreviewFor=(style,car)=>BMW_WHEEL_PREVIEWS[style]?.car===car;
+export const wheelPreviewFor=(style,car)=>!!BMW_WHEEL_PREVIEWS[style]&&BMW_WHEEL_PREVIEWS[style].car===car;
 const lathe=points=>{const g=new T.LatheGeometry(points.map(([r,z])=>new T.Vector2(r,z)),64);g.rotateX(Math.PI/2);return g;};
 function cylinder(r,h,z,segments=32){const g=new T.CylinderGeometry(r,r,h,segments);g.rotateX(Math.PI/2);g.translate(0,0,z);return g;}
 function merge(gs){const p=gs.map(g=>g.index?g.toNonIndexed():g.clone()),g=mergeGeometries(p);p.forEach(x=>x.dispose());gs.forEach(x=>x.dispose());if(!g)throw Error('BMW wheel mesh merge failed');g.computeBoundingBox();g.computeBoundingSphere();return g;}
