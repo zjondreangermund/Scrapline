@@ -19,13 +19,19 @@ function skin(shape,zAt,{depth=.035,front=true,highPrecision=false}={}){
  if(!front){const q=g.attributes.position;for(let i=0;i<q.count;i+=3){for(const attr of Object.values(g.attributes)){for(let k=0;k<attr.itemSize;k++){const a=attr.getComponent(i+1,k);attr.setComponent(i+1,k,attr.getComponent(i+2,k));attr.setComponent(i+2,k,a);}}}}
  g.computeBoundingBox();g.computeBoundingSphere();return g;
 }
-export function standardBumper(part,slot,paint,joinGeometry){
+// Smooth minimum joins two limiting surfaces with a continuous first derivative.
+ // Outside the narrow transition the measured surface remains unchanged.
+ export function smoothSeamMin(a,b,width=.008){
+  const h=Math.max(width-Math.abs(a-b),0)/width;
+  return Math.min(a,b)-h*h*width*.25;
+ }
+ export function standardBumper(part,slot,paint,joinGeometry){
  const front=slot==='front',w=front?1.63:1.666,top=front?.50065:.6268,bottom=front?.265:.335,direction=front?1:-1;
  // Monotone spline through measured upper-shell mounting points. A ray at
  // one height can hit an imported intake's back wall, creating false ridges.
  const points=front?[[0,2.0633],[.15,2.058],[.30,2.040],[.42,2.015],[.51,1.963],[.61,1.936],[.72,1.893],[.79,1.835],[.815,1.645]]:[[0,-2.147],[.3,-2.139],[.5,-2.116],[.65,-2.09],[.72,-2.05],[.79,-1.80],[.833,-1.441]];
  const slopes=points.slice(1).map((p,i)=>(p[1]-points[i][1])/(p[0]-points[i][0])),derivatives=points.map((p,i)=>i===0?slopes[0]:i===points.length-1?slopes.at(-1):slopes[i-1]*slopes[i]<=0?0:2/(1/slopes[i-1]+1/slopes[i]));
- const zAt=(x,y)=>{x=Math.abs(x);let i=points.findIndex((p,i)=>i<points.length-1&&x<=points[i+1][0]);if(i<0)i=points.length-2;const [a,za]=points[i],[b,zb]=points[i+1],h=b-a,t=T.MathUtils.clamp((x-a)/h,0,1);let z=(2*t*t*t-3*t*t+1)*za+(t*t*t-2*t*t+t)*h*derivatives[i]+(-2*t*t*t+3*t*t)*zb+(t*t*t-t*t)*h*derivatives[i+1]-direction*(front?.012:.016)*T.MathUtils.smoothstep(top-y,.10,.24);if(!front&&x>.79){const dy=y-.38,arch=-1.234-Math.sqrt(Math.max(0,.325*.325-dy*dy))-.008;z=Math.min(z,arch);}return z;};
+ const zAt=(x,y)=>{x=Math.abs(x);let i=points.findIndex((p,i)=>i<points.length-1&&x<=points[i+1][0]);if(i<0)i=points.length-2;const [a,za]=points[i],[b,zb]=points[i+1],h=b-a,t=T.MathUtils.clamp((x-a)/h,0,1);let z=(2*t*t*t-3*t*t+1)*za+(t*t*t-2*t*t+t)*h*derivatives[i]+(-2*t*t*t+3*t*t)*zb+(t*t*t-t*t)*h*derivatives[i+1]-direction*(front?.012:.016)*T.MathUtils.smoothstep(top-y,.10,.24);if(!front&&x>.79){const dy=y-.38,arch=-1.234-Math.sqrt(Math.max(0,.325*.325-dy*dy))-.008;z=smoothSeamMin(z,arch);}return z;};
  // Paint and rubber occupy separate bands. Layering a trim strip over a
  // differently tessellated curved cap caused intersections on mobile GPUs.
  const lowerBottom=front?bottom:.437,lowerTop=front?.4425:.5305,upperBottom=front?.480:.574;
