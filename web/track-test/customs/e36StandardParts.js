@@ -46,6 +46,11 @@ function frontFit(geometry,baseZ){
  const sample=(points,t)=>{let i=points.findIndex((p,i)=>i<points.length-1&&t<=points[i+1][0]);if(i<0)i=points.length-2;const a=points[i],b=points[i+1],f=T.MathUtils.clamp((t-a[0])/(b[0]-a[0]),0,1);return [T.MathUtils.lerp(a[1],b[1],f),T.MathUtils.lerp(a[2],b[2],f)];};
  const fit=(x,y,z)=>{const u=T.MathUtils.clamp(Math.abs(x)/.815,0,1),[topY,topZ]=sample(rail,Math.abs(x)),t=(y-.265)/(.50065-.265),yy=.265+t*(topY-.265),[archX,archZ]=sample(arch,yy),f=T.MathUtils.smoothstep(u,.79,1),xx=Math.sign(x)*(Math.abs(x)+(archX-.815)*f),zz=T.MathUtils.lerp(topZ+.022*(1-t),archZ,f);return new T.Vector3(xx,yy,zz+z-baseZ(x,y));};fit.edge=.815;return fit;
 }
+// A rounded trapezoidal opening in the same fitted panel coordinate space.
+function shapedVent(x,y,w,h,flare=.10){
+ const l=x-w/2,r=x+w/2,b=y-h/2,t=y+h/2,k=Math.min(.010,h*.15),f=w*flare;
+ const q=new T.Shape();q.moveTo(l+f+k,b);q.lineTo(r-f-k,b);q.quadraticCurveTo(r-f,b,r-f+k,b+k);q.lineTo(r-k,t-k);q.quadraticCurveTo(r,t,r-k,t);q.lineTo(l+k,t);q.quadraticCurveTo(l,t,l+k,t-k);q.lineTo(l+f-k,b+k);q.quadraticCurveTo(l+f,b,l+f+k,b);q.closePath();return q;
+}
 export function standardBumper(part,slot,paint,joinGeometry,style='original'){
  const front=slot==='front',w=front?1.63:1.666,top=front?.50065:.6268,bottom=front?.265:.335,direction=front?1:-1;
  // Monotone spline through measured upper-shell mounting points. A ray at
@@ -53,17 +58,21 @@ export function standardBumper(part,slot,paint,joinGeometry,style='original'){
  const points=front?[[0,2.0633],[.15,2.058],[.30,2.040],[.42,2.015],[.51,1.963],[.61,1.936],[.72,1.893],[.79,1.835],[.815,1.645]]:[[0,-2.147],[.3,-2.139],[.5,-2.116],[.65,-2.09],[.72,-2.05],[.79,-1.80],[.833,-1.441]];
  const slopes=points.slice(1).map((p,i)=>(p[1]-points[i][1])/(p[0]-points[i][0])),derivatives=points.map((p,i)=>i===0?slopes[0]:i===points.length-1?slopes.at(-1):slopes[i-1]*slopes[i]<=0?0:2/(1/slopes[i-1]+1/slopes[i]));
  const zAt=(x,y)=>{x=Math.abs(x);let i=points.findIndex((p,i)=>i<points.length-1&&x<=points[i+1][0]);if(i<0)i=points.length-2;const [a,za]=points[i],[b,zb]=points[i+1],h=b-a,t=T.MathUtils.clamp((x-a)/h,0,1);let z=(2*t*t*t-3*t*t+1)*za+(t*t*t-2*t*t+t)*h*derivatives[i]+(-2*t*t*t+3*t*t)*zb+(t*t*t-t*t)*h*derivatives[i+1]-direction*(front?.012:.016)*T.MathUtils.smoothstep(top-y,.10,.24);if(!front&&x>.79){const dy=y-.38,arch=-1.234-Math.sqrt(Math.max(0,.325*.325-dy*dy))-.008;z=Math.min(z,arch);}return z;};
- const aero=style==='e36-aero',meshStyle=style==='e36-mesh',custom=aero||meshStyle,fit=front?frontFit(joinGeometry,zAt):rearFit(joinGeometry,zAt),warp=(x,y,z)=>{const v=fit(x,y,z),f=(1-T.MathUtils.smoothstep(Math.abs(x),.62,.79))*(1-T.MathUtils.smoothstep(y,front?.37:.44,front?.49:.59));if(custom){v.y-=(aero?.018:.035)*f;v.z+=direction*(aero?.023:.044)*f;}return v;};warp.edge=front?.815:.833;const panel=(shape,z,options={})=>skin(shape,z,{...options,warp});
+ const aero=style==='e36-aero',meshStyle=style==='e36-mesh',custom=aero||meshStyle,fit=front?frontFit(joinGeometry,zAt):rearFit(joinGeometry,zAt),warp=(x,y,z)=>{const v=fit(x,y,z),f=(1-T.MathUtils.smoothstep(Math.abs(x),.62,.79))*(1-T.MathUtils.smoothstep(y,front?.37:.44,front?.49:.59));if(custom){v.y-=(aero?.032:.055)*f;v.z+=direction*(aero?.030:.055)*f;}return v;};warp.edge=front?.815:.833;const panel=(shape,z,options={})=>skin(shape,z,{...options,warp});
  // Paint and rubber occupy separate bands. Layering a trim strip over a
  // differently tessellated curved cap caused intersections on mobile GPUs.
  const lowerBottom=front?bottom:.437,lowerTop=front?.4425:.5305,upperBottom=front?.480:.574;
- const lower=rectangle(0,(lowerBottom+lowerTop)/2,w,lowerTop-lowerBottom,.005),upper=rectangle(0,(upperBottom+top)/2,w,top-upperBottom,.003),holes=front?(aero?[[0,.318,1.06,.112],[-.651,.324,.135,.085],[.651,.324,.135,.085]]:meshStyle?[[0,.315,.70,.103],[-.559,.321,.235,.095],[.559,.321,.235,.095]]:[[0,.320,.98,.084],[-.619,.319,.155,.076],[.619,.319,.155,.076]]):custom?[[-.56,.478,.18,.047],[.56,.478,.18,.047]]:[];
+ const lower=rectangle(0,(lowerBottom+lowerTop)/2,w,lowerTop-lowerBottom,.005),upper=rectangle(0,(upperBottom+top)/2,w,top-upperBottom,.003),holes=front?(aero?[[0,.318,1.06,.112],[-.651,.324,.135,.085],[.651,.324,.135,.085]]:meshStyle?[[0,.315,.70,.103],[-.559,.321,.235,.095],[.559,.321,.235,.095]]:[[0,.320,.98,.084],[-.619,.319,.155,.076],[.619,.319,.155,.076]]):custom?(aero?[[0,.405,.88,.093],[-.60,.436,.19,.070],[.60,.436,.19,.070]]:[[0,.408,1.08,.112],[-.638,.486,.19,.075],[.638,.486,.19,.075]]):[];
  if(front){upper.curves=[];upper.moveTo(-w/2,upperBottom);upper.lineTo(w/2,upperBottom);for(let x=w/2;x>=-w/2-.001;x-=w/40)upper.lineTo(x,.486+.014*T.MathUtils.smoothstep(Math.abs(x),.25,.42));upper.closePath();}
- for(const [x,y,width,height] of holes){const path=rectangle(x,y,width,height,.006);lower.holes.push(new T.Path(path.getPoints(2)));}
- mesh(part,'E36Standard_'+slot+'_PaintedShell',compactMerge([panel(lower,zAt,{front,highPrecision:true}),panel(upper,zAt,{front,highPrecision:true})]),new T.MeshPhysicalMaterial({name:'BodyPaintE36StandardBumper',color:paint,metalness:.15,roughness:.34,clearcoat:.65,clearcoatRoughness:.26}));
- const strip=rectangle(0,front?.461:.552,w-.008,front?.033:.039,.004);mesh(part,'E36Standard_'+slot+'_RubberMoulding',panel(strip,(x,y)=>zAt(x,y)+direction*.018,{front,depth:.009}),rubber());
+ const full=custom?rectangle(0,(bottom+top)/2,w,top-bottom,.005):null;
+ if(custom&&front){full.curves=[];full.moveTo(-w/2,bottom);full.quadraticCurveTo(-w/2+.01,bottom-.002,-w/2+.018,bottom);full.lineTo(w/2-.018,bottom);full.quadraticCurveTo(w/2-.01,bottom-.002,w/2,bottom);full.lineTo(w/2,.500);for(let x=w/2;x>=-w/2-.001;x-=w/40)full.lineTo(x,.486+.014*T.MathUtils.smoothstep(Math.abs(x),.25,.42));full.closePath();}
+ for(const [x,y,width,height] of holes){const path=custom?shapedVent(x,y,width,height,aero?.075:.14):rectangle(x,y,width,height,.006);(full||lower).holes.push(new T.Path(path.getPoints(custom?4:2)));}
+ // Modified bumpers have a continuous painted shell: no stock rubber band
+ // interrupting the face. The stock assembly remains exactly as before.
+ mesh(part,'E36Standard_'+slot+'_PaintedShell',custom?panel(full,zAt,{front}):compactMerge([panel(lower,zAt,{front,highPrecision:true}),panel(upper,zAt,{front,highPrecision:true})]),new T.MeshPhysicalMaterial({name:'BodyPaintE36StandardBumper',color:paint,metalness:.15,roughness:.34,clearcoat:.65,clearcoatRoughness:.26}));
+ if(!custom){const strip=rectangle(0,front?.461:.552,w-.008,front?.033:.039,.004);mesh(part,'E36Standard_'+slot+'_RubberMoulding',panel(strip,(x,y)=>zAt(x,y)+direction*.018,{front,depth:.009}),rubber());}
  if(front){
-  if(custom){const inserts=[];for(const [x,y,w,h] of holes){inserts.push(panel(rectangle(x,y,w-.006,h-.006,.004),(x,y)=>zAt(x,y)-.025,{depth:.005}));}mesh(part,'E36CustomRecessedVents',compactMerge(inserts),rubber());const bars=[];for(const [x,y,w,h] of holes)for(let a=x-w/2+.018;a<x+w/2-.01;a+=aero?.033:.025)bars.push(panel(rectangle(a,y,.003,h-.01,.001),(x,y)=>zAt(x,y)-.016,{depth:.003}));mesh(part,'E36CustomVentMesh',compactMerge(bars),standard('E36VentMetal','#343b41',.57,.5));
+  if(custom){const inserts=[];for(const [x,y,w,h] of holes){inserts.push(panel(shapedVent(x,y,w-.010,h-.010,aero?.075:.14),(x,y)=>zAt(x,y)-.026,{depth:.005}));}mesh(part,'E36CustomRecessedVents',compactMerge(inserts),rubber());const bars=[];for(const [x,y,w,h] of holes)for(let a=x-w/2+w*.15+.008;a<x+w/2-w*.15-.008;a+=aero?.033:.025)bars.push(panel(rectangle(a,y,.003,h-.01,.001),(x,y)=>zAt(x,y)-.016,{depth:.003}));mesh(part,'E36CustomVentMesh',compactMerge(bars),standard('E36VentMetal','#343b41',.57,.5));
   }else{
   const slats=[];for(let y=.286;y<.363;y+=.015)slats.push(panel(rectangle(0,y,.968,.007,.001),(x,y)=>zAt(x,y)-.020,{depth:.005}));
   mesh(part,'E36StandardHorizontalIntakeSlats',compactMerge(slats),rubber());mesh(part,'E36StandardRecessedIntake',panel(rectangle(0,.320,.985,.087),(x,y)=>zAt(x,y)-.040,{depth:.004}),standard('E36StandardIntakeShadow','#0a0d10',.95,0));
@@ -73,7 +82,18 @@ export function standardBumper(part,slot,paint,joinGeometry,style='original'){
   }
   }
   mesh(part,'E36StandardNumberPlateFrame',panel(rectangle(0,.445,.510,.094,.004),(x,y)=>zAt(x,y)+.011,{depth:.010}),rubber());mesh(part,'E36StandardNumberPlate',panel(rectangle(0,.445,.489,.075,.002),(x,y)=>zAt(x,y)+.023,{depth:.002}),standard('E36StandardPlate','#d9dad5',.65,.04));
- }else{if(custom){const vents=holes.map(([x,y,w,h])=>panel(rectangle(x,y,w-.004,h-.004,.004),(x,y)=>zAt(x,y)+.020,{front:false,depth:.003}));mesh(part,'E36CustomRearVentInserts',compactMerge(vents),rubber());}mesh(part,'E36StandardRearLowerValance',panel(rectangle(0,.385,w-.055,.100,.004),(x,y)=>zAt(x,y)-.004,{front:false,depth:.009}),rubber());}
+ }else if(custom){
+  const vents=holes.map(([x,y,w,h])=>panel(shapedVent(x,y,w-.008,h-.008,aero?.075:.14),(x,y)=>zAt(x,y)+.026,{front:false,depth:.004}));
+  mesh(part,'E36CustomRearVentInserts',compactMerge(vents),standard('E36RecessedDiffuser','#12171c',.56,.10));
+  const fins=[];for(const x of (aero?[-.28,0,.28]:[-.40,-.20,0,.20,.40])){
+   const a=warp(x,.375,zAt(x,.375)+.018),b=warp(x,.431,zAt(x,.431)+.018);
+   const shape=new T.Shape();shape.moveTo(a.z+.055,a.y+.004);shape.lineTo(a.z-.030,a.y-.011);shape.quadraticCurveTo(a.z-.038,a.y-.015,a.z-.028,a.y+.008);shape.lineTo(b.z+.006,b.y);shape.lineTo(b.z+.045,b.y);shape.closePath();
+   const fin=new T.ExtrudeGeometry(shape,{depth:.006,bevelEnabled:true,bevelSize:.0015,bevelThickness:.0015,bevelSegments:1,curveSegments:3});
+   // Original section in (z,y), extruded into x; the rotation keeps winding.
+   const p=fin.attributes.position;for(let i=0;i<p.count;i++)p.setXYZ(i,a.x-p.getZ(i)+.003,p.getY(i),p.getX(i));fin.computeVertexNormals();fins.push(fin);
+  }
+  mesh(part,'E36CustomDiffuserStrakes',compactMerge(fins),standard('E36DiffuserCarbon','#151a20',.44,.18));
+ }else mesh(part,'E36StandardRearLowerValance',panel(rectangle(0,.385,w-.055,.100,.004),(x,y)=>zAt(x,y)-.004,{front:false,depth:.009}),rubber());
  part.userData.factoryReference=custom?'CRANK E36 custom design / measured source joins':'BMW standard E36 coupe / AF-42285-1';part.userData.factoryGeometry=!custom;part.userData.design=style;
 }
 export function standardHeadlamp(part,side,paint,{cover,corner,backing},style='original'){
