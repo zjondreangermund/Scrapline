@@ -1,5 +1,6 @@
 // Cosmetic only; stable identifiers are shared with the multiplayer server.
 export const WHEEL_STYLES=Object.freeze([
+ {id:'e92-260m-preview',name:'E92 Style 260M · factory fit preview'},
  {id:'e36-stock',name:'Factory E36 15-inch round-spoke alloy'},
  {id:'e36-m3-preview',name:'M3-style 17-inch five-spoke'},
  {id:'original',name:'Original imported alloys'},
