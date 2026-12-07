@@ -1,0 +1,11 @@
+import {VoiceSampler,decodeVoice,VOICE_RATE} from './raceVoiceProtocol.js';
+export async function captureRaceVoice(ctx,stream,send){
+ const source=ctx.createMediaStreamSource(stream),high=ctx.createBiquadFilter(),low=ctx.createBiquadFilter(),silent=ctx.createGain();high.type='highpass';high.frequency.value=90;low.type='lowpass';low.frequency.value=6500;silent.gain.value=0;let processor;
+ if(ctx.audioWorklet&&typeof AudioWorkletNode!=='undefined')try{await ctx.audioWorklet.addModule(new URL('./raceVoiceCaptureWorklet.js',import.meta.url));processor=new AudioWorkletNode(ctx,'crank-race-voice',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});processor.port.onmessage=e=>send(e.data);}catch(error){if(ctx.state==='closed')throw error;}
+ if(!processor){const sampler=new VoiceSampler(ctx.sampleRate,send);processor=ctx.createScriptProcessor(2048,1,1);processor.onaudioprocess=e=>{e.outputBuffer.getChannelData(0).fill(0);sampler.push(e.inputBuffer.getChannelData(0));};}
+ source.connect(high);high.connect(low);low.connect(processor);processor.connect(silent);silent.connect(ctx.destination);return ()=>{processor.onaudioprocess=null;if(processor.port){processor.port.onmessage=null;processor.port.close();}for(const node of [source,high,low,processor,silent])node.disconnect();};
+}
+export function raceVoiceOutput(ctx){
+ const gain=ctx.createGain(),filter=ctx.createBiquadFilter(),sources=new Set();gain.gain.value=.8;filter.type='lowpass';filter.frequency.value=6500;filter.connect(gain);gain.connect(ctx.destination);let next=0,closed=false;
+ return {node:gain,receive(packet){if(closed||ctx.state!=='running')return false;const pcm=decodeVoice(packet);if(!pcm)return false;const now=ctx.currentTime;if(next>now+.18)return false;const buffer=ctx.createBuffer(1,pcm.length,VOICE_RATE);buffer.getChannelData(0).set(pcm);const source=ctx.createBufferSource();source.buffer=buffer;source.connect(filter);source.onended=()=>{sources.delete(source);source.disconnect();};sources.add(source);next=Math.max(now+.045,next);source.start(next);next+=buffer.duration;return true;},clear(){for(const source of sources){source.onended=null;try{source.stop();}catch{}source.disconnect();}sources.clear();next=0;},dispose(){if(closed)return;closed=true;this.clear();filter.disconnect();gain.disconnect();},get queued(){return sources.size;}};
+}

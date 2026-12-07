@@ -735,3 +735,10 @@ body.car-meet-open #community-chat.meet-chat-collapsed{overflow:visible}
 #challenge-feedback{display:grid;grid-template-columns:1fr auto;gap:0 10px;position:fixed;z-index:90;top:max(76px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(420px,90vw);box-sizing:border-box;padding:12px 16px;border:1px solid #e3b65b;border-radius:12px;background:#102437f5;color:#fff;box-shadow:0 6px 24px #0007;pointer-events:auto;font-size:13px}#challenge-feedback[hidden]{display:none}#challenge-message{grid-column:1;grid-row:1;margin:0;line-height:1.5}#challenge-feedback button{margin:8px 8px 0 0;padding:8px 12px;background:#28485d;color:white;border:1px solid #7292a5;border-radius:6px;font-weight:800;touch-action:manipulation}#challenge-feedback[data-state=accepted],#challenge-feedback[data-state=joined]{border-color:#7ddb9a}#challenge-feedback[data-state=failed]{border-color:#ef8e7f}
 
 #challenge-cancel{grid-column:1 / -1;justify-self:start}#challenge-feedback #challenge-dismiss{grid-column:2;grid-row:1;align-self:start;margin:0;padding:5px 9px}
+
+/* One opt-in voice button shares the existing chat dock's reserved space. */
+#race-voice-toggle{width:76px;min-width:76px;border-radius:8px;font:850 10px/1.15 system-ui;letter-spacing:.02em}
+#race-voice-toggle.voice-on{background:#186548;border-color:#74e7ad;color:#fff}
+#race-voice-toggle:disabled{opacity:.5}
+#race-voice-status{margin:7px 0;color:#bdd8ce;font:500 11px/1.4 system-ui}
+@media(max-width:360px){.opponent-chat-dock{gap:3px}#opponent-chat-quick{gap:3px}.opponent-chat-dock button{width:34px;min-width:34px}#race-voice-toggle{width:69px;min-width:69px;font-size:9px}}
