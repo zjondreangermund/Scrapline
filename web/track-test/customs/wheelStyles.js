@@ -1,5 +1,7 @@
+import {BMW_WHEEL_PREVIEWS,wheelPreviewFor} from './bmwFactoryWheelPreviews.js';
 // Cosmetic only; stable identifiers are shared with the multiplayer server.
 export const WHEEL_STYLES=Object.freeze([
+ ...Object.entries(BMW_WHEEL_PREVIEWS).map(([id,entry])=>({id,name:entry.label})),
  {id:'e92-260m-preview',name:'E92 Style 260M · factory fit preview'},
  {id:'e36-stock',name:'Factory E36 15-inch round-spoke alloy'},
  {id:'e36-m3-preview',name:'M3-style 17-inch five-spoke'},
@@ -25,3 +27,5 @@ export const WHEEL_STYLES=Object.freeze([
  {id:'rally-disc',name:'Vented rally disc'}
 ]);
 export function wheelStyle(value){return WHEEL_STYLES.some(s=>s.id===value)?value:'original';}
+
+export function wheelOptionsFor(car){return WHEEL_STYLES.filter(s=>BMW_WHEEL_PREVIEWS[s.id]?wheelPreviewFor(s.id,car):s.id.startsWith('e36-')?car==='bmw-e36':s.id==='e92-260m-preview'?car==='bmw-m3-e92':true);}
