@@ -37,3 +37,7 @@ Version code 4 adds MODIFY_AUDIO_SETTINGS alongside RECORD_AUDIO. Chromium WebVi
 The hosted voice client retries a failed device start once with optional audio processing disabled, never after permission denial or cancellation. This compatibility mode recommends headphones. Startup errors now explain recovery steps. A dropped connection closes the microphone and explicitly asks both racers to turn voice back on after the race reconnects. Physical phone confirmation is still required for hardware routing and voice quality.
 
 An input-lag pause no longer disables race voice when both WebSocket connections remain alive. The actual disconnect and background microphone-stop rules are unchanged.
+
+## Update prompts for existing players
+
+The hosted install module compares the APK user-agent version with the published release in web/androidRelease.js. Older apps show an UPDATE NOW / LATER dialog on launch or when returning to the garage. UPDATE NOW downloads the same signed APK through the normal Android installation flow. It never downloads automatically, interrupts a race, clears garage storage or prompts browsers/iPhones/current/newer APKs. LATER suppresses the reminder for that app session; the menu update action remains available. Publishing a new native version also requires updating ANDROID_RELEASE. Players with an already-loaded older page receive the prompt on their next full game launch/reload.

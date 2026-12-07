@@ -1,7 +1,8 @@
+import {ANDROID_RELEASE,needsAndroidUpdate,bindAppUpdateNotice} from './androidRelease.js';
 // Download the signed Android app; game updates come from the live server.
 export function bindInstall(win=window,doc=document){
  const $=id=>doc.getElementById(id),nav=win.navigator,b=$('install-crank'),panel=$('app-install-panel'),action=$('app-install-action'),status=$('app-install-status'),permission=$('app-permission-status');
- const androidApp=/CRANKAndroid\//.test(nav.userAgent),androidUpdate=androidApp&&/CRANKAndroid\/1\.0\.[012](?:\s|$)/.test(nav.userAgent);
+ const androidApp=/CRANKAndroid\//.test(nav.userAgent),androidUpdate=needsAndroidUpdate(nav.userAgent);
  const android=/Android/i.test(nav.userAgent),ios=/iPad|iPhone|iPod/i.test(nav.userAgent)||(nav.platform==='MacIntel'&&nav.maxTouchPoints>1),standalone=()=>!!win.matchMedia?.('(display-mode: standalone)').matches||nav.standalone===true;
  const storage=nav.storage;let vibration=false,notifications=false;try{vibration=win.localStorage.getItem('crank-vibration')==='1';notifications=win.localStorage.getItem('crank-notifications')==='1';}catch{}
  const remember=(k,v)=>{try{win.localStorage.setItem(k,v?'1':'0');}catch{}};
@@ -10,13 +11,15 @@ export function bindInstall(win=window,doc=document){
  b.addEventListener('click',()=>{if(doc.body.classList.contains('in-race'))return;panel.hidden=false;show();syncPermissions();});$('app-install-close').addEventListener('click',()=>{panel.hidden=true;});
  win.addEventListener('beforeinstallprompt',e=>{if(!ios)e.preventDefault();});
  win.addEventListener('focus',()=>{show();syncPermissions();});
- action.addEventListener('click',()=>{if(androidApp&&!androidUpdate)return;if(ios){const steps=$('app-ios-steps');if(steps)steps.hidden=false;show();return;}const link=doc.createElement('a');link.href='/downloads/crank.apk';link.download='CRANK.apk';doc.body.append(link);link.click();link.remove();status.textContent='Open CRANK.apk from Downloads to install. Android may ask you to allow this source. Shared cars, the driver and graffiti load automatically.';});
+ function download(){if(doc.body.classList.contains('in-race'))return;if(androidApp&&!androidUpdate)return;if(ios){const steps=$('app-ios-steps');if(steps)steps.hidden=false;show();return;}const link=doc.createElement('a');link.href=ANDROID_RELEASE.url;link.download='CRANK.apk';doc.body.append(link);link.click();link.remove();status.textContent='Open CRANK.apk from Downloads to install. Android may ask you to allow this source. Shared cars, the driver and graffiti load automatically.';}
+ action.addEventListener('click',download);
  $('app-notifications').addEventListener('click',async()=>{try{if(win.Notification.permission==='granted'){notifications=!notifications;}else{notifications=(await win.Notification.requestPermission())==='granted';}remember('crank-notifications',notifications);permission.textContent=notifications?'Mention alerts enabled while connected.':'Device alerts are off. In-game chat alerts still work.';}catch{permission.textContent='Notifications are unavailable on this device.';}syncPermissions();});
  $('app-storage').addEventListener('click',async()=>{if(win.crankCloudGarage){$('cloud-garage-open').click();return;}try{const ok=await storage.persist();permission.textContent=ok?'Browser granted persistent storage.':'Browser did not grant persistent storage. Keep using the same browser.';}catch{permission.textContent='Persistent storage is unavailable.';}syncPermissions();});
  $('app-vibration').addEventListener('click',()=>{vibration=!vibration;remember('crank-vibration',vibration);if(vibration)nav.vibrate?.(70);syncPermissions();});
  $('app-fullscreen').addEventListener('click',()=>$('fullscreen-garage').click());
  doc.addEventListener('crank-meet-mention',e=>{if(!doc.body.classList.contains('car-meet-open'))return;if(vibration)nav.vibrate?.([60,40,60]);if(notifications&&win.Notification?.permission==='granted'){nav.serviceWorker?.getRegistration?.().then(reg=>reg?.showNotification('CRANK · Mention',{body:String(e.detail?.name||'Racer')+' mentioned you in the car meet.',tag:'crank-meet-mention',icon:'/icon-192.png'})).catch(()=>{});}});
+ const updateNotice=bindAppUpdateNotice(win,doc,()=>{panel.hidden=false;show();syncPermissions();download();});
  show();syncPermissions();if(nav.serviceWorker)nav.serviceWorker.register('/sw.js').catch(()=>{});
- return {show,syncPermissions};
+ return {show,syncPermissions,updateNotice};
 }
 if(typeof document!=='undefined'&&document.getElementById('app-install-panel'))bindInstall();
