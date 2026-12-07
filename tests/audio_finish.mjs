@@ -10,7 +10,8 @@ import {vehicleProfile} from '../web/vehicles.js';
 import {RaceAudio} from '../web/raceAudio.js';
 globalThis.self=globalThis;globalThis.createImageBitmap=async()=>({width:1,height:1,close(){}});
 for(const entry of VEHICLE_CATALOG){
- const p=vehicleProfile(entry.id);assert.equal(p.audio.layers.length,4);
+ const p=vehicleProfile(entry.id);if(p.audio.synthesis?.rs3Roar){assert.equal(p.audio.synthesis.cylinders,10);assert.deepEqual(p.audio.layers,[]);}else{
+assert.equal(p.audio.layers.length,4);
  for(const layer of p.audio.layers){
   const wav=readFileSync('.'+layer.url);assert.equal(wav.toString('ascii',0,4),'RIFF');const pos=wav.indexOf(Buffer.from('data'));const pcm=wav.subarray(pos+8);let energy=0,peak=0;
   for(let i=0;i<pcm.length;i+=2){const x=pcm.readInt16LE(i)/32768;peak=Math.max(peak,Math.abs(x));energy+=x*x;}
@@ -21,6 +22,7 @@ for(const entry of VEHICLE_CATALOG){
   const mix=engineLayerMix(rpm,1,p.audio.layers);assert.ok(mix.filter(v=>v.weight>0).length<=2);assert.ok(mix.some(v=>v.weight>.4));
   assert.ok(mix.every(v=>Number.isFinite(v.rate)&&v.rate>=.5&&v.rate<=2.1));
   if(previous)assert.ok(mix.every((v,i)=>Math.abs(v.weight-previous[i].weight)<.03),'Timbre jumps between RPM layers');previous=mix;
+ }
  }
  const raw=gunzipSync(readFileSync('.'+entry.path+'.gz'));const {scene}=await new GLTFLoader().parseAsync(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength),'');
  const original=[];scene.traverse(o=>{if(o.isMesh)original.push({m:o.material,map:o.material.map,normal:o.material.normalMap,color:o.material.color.getHexString(),opacity:o.material.opacity})});
