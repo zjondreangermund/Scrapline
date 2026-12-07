@@ -9,6 +9,7 @@ import { dryEngineWave } from "./engineWave.js";
 // Original combustion audio runs on the audio thread. Legacy recordings are a
 // compatibility fallback for browsers without AudioWorklet.
 const workletLoads=new WeakMap(),recordedWorkletLoads=new WeakMap(),r8WorkletLoads=new WeakMap();
+const isR8=p=>p?.recordedProcessor==='scrapline-r8-recorded'&&p.recordedBank?.length>0;
 export class RaceAudio {
   constructor(){this.ctx=null;this.synthNode=null;this.muted=false;this.osc=null;this.gain=null;this.lastPitch=1100;this.windGain=null;this.sample=null;this.sampleSource=null;this.sampleGain=null;this.profile=null;this.engineLoadVersion=0;this.engineVoices=[];this.engineFilter=null;this.engineBus=null;this.shiftState=null;this.lastThrottle=0;this.launchTone=null;this.shiftUntil=0;this.shiftVoices=new Set();this.shiftClickBuffer=null;this.tyreVoices=new Set();this.tyreBuffer=null;this.tyreLoading=null;this.pageActive=true;this.ownerChannel=null;
     if(typeof window!=='undefined'&&typeof window.BroadcastChannel==='function'){
@@ -33,6 +34,14 @@ export class RaceAudio {
     if(!this.profile||!this.ctx)return Promise.resolve();
     if(this.sampleLoading)return this.sampleLoading;
     const profile=this.profile,version=this.engineLoadVersion,ctx=this.ctx;
+    // R8 must keep its real recording when a mobile browser refuses a worklet.
+    // Previously a worklet rejection jumped straight to the generic synth.
+    if(isR8(profile)){
+      const worklet=ctx.audioWorklet&&typeof AudioWorkletNode!=='undefined';
+      const loading=worklet?this.loadRecordedProfile(profile).catch(()=>{if(this.profile===profile&&this.ctx===ctx&&version===this.engineLoadVersion)return this.loadEngineProfile(profile);}):this.loadEngineProfile(profile);
+      this.sampleLoading=loading.catch(error=>{if(this.profile===profile&&this.ctx===ctx&&version===this.engineLoadVersion){this.sampleLoading=null;console.warn('R8 recording unavailable',error);}});
+      return this.sampleLoading;
+    }
     this.sampleLoading=this.profile.recordedBank&&(!this.ctx.audioWorklet||typeof AudioWorkletNode==='undefined')?this.loadEngineProfile(profile):this.profile.recordedBank?this.loadRecordedProfile(this.profile).catch(error=>{if(this.profile===profile&&this.ctx===ctx&&version===this.engineLoadVersion)return this.loadSynthProfile(profile);}):this.profile.synthesis&&this.ctx.audioWorklet&&typeof AudioWorkletNode!=='undefined'?this.loadSynthProfile(this.profile):this.loadEngineProfile(this.profile);return this.sampleLoading;
   }
   async loadRecordedProfile(profile){
@@ -65,17 +74,18 @@ export class RaceAudio {
     }
   }
   async loadEngineProfile(profile){
-    const version=this.engineLoadVersion,ctx=this.ctx,descriptors=profile.steady?[profile.steady]:profile.layers||[{url:profile.url,baseRpm:profile.baseRpm||3000}];
+    const version=this.engineLoadVersion,ctx=this.ctx,descriptors=isR8(profile)?profile.recordedBank:profile.steady?[profile.steady]:profile.layers||[{url:profile.url,baseRpm:profile.baseRpm||3000}];
     const decoded=await Promise.all(descriptors.map(async descriptor=>{
       try{
         if(!descriptor.url)throw new Error('No engine recording configured');
         const response=await fetch(descriptor.url);if(!response.ok)throw new Error('Engine recording unavailable');
         const buffer=await ctx.decodeAudioData(await response.arrayBuffer());
         for(let channel=0;channel<buffer.numberOfChannels;channel++){
-          const pcm=buffer.getChannelData(channel);if(!profile.steady)pcm.set(steadyEngineLoop(pcm,buffer.sampleRate));
+          const pcm=buffer.getChannelData(channel);if(!profile.steady&&!isR8(profile))pcm.set(steadyEngineLoop(pcm,buffer.sampleRate));
         }
         return {...descriptor,buffer,recorded:true};
       }catch(error){
+        if(isR8(profile)){console.warn('R8 recorded range unavailable; retaining other recorded ranges',descriptor.url,error);return null;}
         console.warn('Engine range unavailable; dry cylinder-matched fallback active',descriptor.url,error);
         const wave=dryEngineWave(ctx.sampleRate,{...profile,baseRpm:descriptor.baseRpm}),buffer=ctx.createBuffer(1,wave.length,ctx.sampleRate);buffer.getChannelData(0).set(wave);
         return {...descriptor,buffer,recorded:false};
@@ -86,7 +96,9 @@ export class RaceAudio {
     this.engineBus=ctx.createGain();this.engineBus.gain.value=0;
     this.engineFilter.connect(this.engineBus);this.engineBus.connect(ctx.destination);
     const startAt=ctx.currentTime+.025;
+    if(isR8(profile)){const layers=decoded.filter(Boolean);if(!layers.length){this.engineFilter.disconnect();this.engineBus.disconnect();this.engineFilter=this.engineBus=null;throw Error('No R8 recorded PCM could be decoded');}this.recordedLayers=layers.map(({buffer,...layer})=>({...layer,pcm:new Float32Array(buffer.getChannelData(0)),sampleRate:buffer.sampleRate}));}
     for(const [i,layer] of decoded.entries()){
+      if(!layer)continue;
       const source=ctx.createBufferSource();source.buffer=layer.buffer;source.loop=true;
       const gain=ctx.createGain();gain.gain.value=0;source.connect(gain);gain.connect(this.engineFilter);
       source.start(startAt,0);this.engineVoices.push({...layer,source,gain});
@@ -97,7 +109,7 @@ export class RaceAudio {
     if(!this.ctx||this.muted||!this.pageActive)return;
     if(this.profile?.recordedBank&&!this.recordedLayers&&!this.sample){
       this.stopEngineStart();const generation=this.startGeneration,version=this.engineLoadVersion,profile=this.profile;
-      this.loadSample().then(()=>{if(this.startGeneration===generation&&this.engineLoadVersion===version&&this.profile===profile&&this.pageActive)this.startEngine(idle);});return;
+      this.loadSample().then(()=>{if(this.startGeneration===generation&&this.engineLoadVersion===version&&this.profile===profile&&this.pageActive&&(!isR8(profile)||this.recordedLayers||this.sample))this.startEngine(idle);});return;
     }
     this.stopEngineStart();const key=JSON.stringify([this.ctx.sampleRate,this.profile?.synthesis,idle,this.profile?.recordedBank||null]);const cache=this.startBuffers||=new Map();let buffer=cache.get(key);
     if(!buffer){const recorded=this.recordedLayers?new RecordedEngine(this.ctx.sampleRate,this.recordedLayers,this.profile.cylinders):null;const pcm=engineStartPcm(this.ctx.sampleRate,this.profile?.synthesis,idle,recorded);if(!pcm)return;buffer=this.ctx.createBuffer(1,pcm.length,this.ctx.sampleRate);buffer.getChannelData(0).set(pcm);if(cache.size>=4)cache.delete(cache.keys().next().value);cache.set(key,buffer);}const source=this.ctx.createBufferSource();source.buffer=buffer;source.connect(this.ctx.destination);this.startSource=source;this.engineStartUntil=this.ctx.currentTime+buffer.duration;source.onended=()=>{source.disconnect();if(this.startSource===source)this.startSource=null;};source.start();
@@ -105,6 +117,7 @@ export class RaceAudio {
   stopEngineStart(){this.startGeneration=(this.startGeneration||0)+1;if(this.startSource){try{this.startSource.stop();}catch{}this.startSource.disconnect();this.startSource=null;}this.engineStartUntil=0;}
   beginStaging(){this.stopBurnout();this.launchTone=null;this.shiftState=null;this.shiftUntil=0;}
   lockLaunchTone(rpm,throttle){
+    if(isR8(this.profile)){this.launchTone=null;return;}
     const layers=this.profile?.steady?[this.profile.steady]:this.profile?.layers||this.engineVoices;
     if(!layers.length)return;
     const mix=this.profile?.steady?[{weight:1,rate:rpm/layers[0].baseRpm}]:engineLayerMix(rpm,throttle,layers);
