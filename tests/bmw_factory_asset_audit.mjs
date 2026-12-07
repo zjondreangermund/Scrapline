@@ -26,26 +26,37 @@ for(const v of bmws){
  const measurements=wheels.map(w=>({hub:rounded(car.worldToLocal(w.getWorldPosition(new T.Vector3())).toArray()),axis:rounded(w.userData.spinAxis),radius:w.userData.radius,sourceBounds:rounded(new T.Box3().setFromObject(w).getSize(new T.Vector3()).toArray())}));
  const report={id:v.id,title:v.title,asset:v.path,source:v.source,dimensions,meshCount:gltf.meshes?.length||0,materials:gltf.materials?.map(m=>m.name).filter(Boolean).slice(0,35),candidates,wheels:measurements,fitVerified:false};
  if(v.id==='bmw-m3-e92'&&wheels.length===4){
-  // Temporary candidate attached only to the test scene. Preserve source
-  // meshes, axis, position and radius; do not set any runtime stock default.
-  // carDetails uses -Z for front, +Z for rear.
+  // Test-only, reversible fitting of the real model. Keep original brake
+  // discs and stationary calipers, hide only the imported rolling surfaces.
   const fronts=new Set([...wheels].sort((a,b)=>a.position.z-b.position.z).slice(0,2));
   report.e92Candidate=[];
   for(const w of wheels){
    const axle=fronts.has(w)?'front':'rear',prototype=buildE92Style260M(axle);
-   const side=Math.sign(w.position.x)||1;
-   prototype.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(side,0,0));
+   const side=Math.sign(w.position.x)||1,baseline={axis:[...w.userData.spinAxis],radius:w.userData.radius,meshes:new Map()};
+   w.traverse(o=>{if(o.isMesh)baseline.meshes.set(o,o.visible);});
+   const rolling=[...baseline.meshes.keys()].filter(o=>/alloy|wheelout|wheelhub|tyre|tire|lugbolt|treadgroove/i.test(o.name+' '+[].concat(o.material||[]).map(m=>m.name).join(' '))&&!/brake|caliper/i.test(o.name+' '+[].concat(o.material||[]).map(m=>m.name).join(' ')));
+   assert.ok(rolling.length>0,'E92 imported rolling surfaces must be identifiable');
    const scale=w.getWorldScale(new T.Vector3());
-   if(Math.min(scale.x,scale.y,scale.z)<=0){dispose(prototype);continue;}
+   assert.ok(Math.min(scale.x,scale.y,scale.z)>0);
+   prototype.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(side,0,0));
    prototype.scale.set(1/scale.x,1/scale.y,1/scale.z);
-   // Offset is a provisional displacement from the source centre; exact
-   // mounting face and source hub offset still need physical mesh inspection.
    prototype.position.x=-side*prototype.userData.offset/scale.x;
-   w.add(prototype);car.updateWorldMatrix(true,true);
-   const box=new T.Box3().setFromObject(prototype);
-   report.e92Candidate.push({axle,sourceHub:rounded(w.position.toArray()),candidateMin:rounded(box.min.toArray()),candidateMax:rounded(box.max.toArray()),radius:prototype.userData.tyreRadius,requiresArchAndBrakeReview:true});
-   w.remove(prototype);dispose(prototype);
+   try{
+    rolling.forEach(o=>o.visible=false);w.userData.spinAxis=[1,0,0];w.userData.radius=prototype.userData.tyreRadius;
+    w.add(prototype);car.updateWorldMatrix(true,true);
+    const box=new T.Box3().setFromObject(prototype),axis=new T.Vector3(0,0,1).transformDirection(prototype.matrixWorld);
+    assert.ok(Math.abs(axis.dot(new T.Vector3(1,0,0)))>.999,'Candidate camber corrected');
+    assert.ok(rolling.every(o=>!o.visible));for(const [o,visible] of baseline.meshes)if(!rolling.includes(o))assert.equal(o.visible,visible,'Keep brake and other source details');
+    const before=w.getWorldPosition(new T.Vector3());w.rotateOnAxis(new T.Vector3(1,0,0),Math.PI/2);car.updateWorldMatrix(true,true);
+    assert.ok(w.getWorldPosition(new T.Vector3()).distanceTo(before)<1e-8,'Hub remains fixed during spin');
+    w.rotateOnAxis(new T.Vector3(1,0,0),-Math.PI/2);
+    report.e92Candidate.push({axle,sourceHub:rounded(w.position.toArray()),candidateMin:rounded(box.min.toArray()),candidateMax:rounded(box.max.toArray()),radius:prototype.userData.tyreRadius,hiddenRollingMeshes:rolling.length,requiresArchAndBrakeReview:true});
+   }finally{w.remove(prototype);dispose(prototype);for(const [o,visible] of baseline.meshes)o.visible=visible;w.userData.spinAxis=baseline.axis;w.userData.radius=baseline.radius;}
+   for(const [o,visible] of baseline.meshes)assert.equal(o.visible,visible,'Exact source visibility restored');
+   assert.deepEqual(w.userData.spinAxis,baseline.axis);assert.equal(w.userData.radius,baseline.radius);
   }
+  assert.equal(report.e92Candidate.length,4);
+  console.log('BMW_E92_REVERSIBLE_FIT_TEST_OK test scene only; camber and spin checked, no live visual certification');
  }
  console.log('BMW_FACTORY_ASSET '+JSON.stringify(report));
  }finally{dispose(car);}
