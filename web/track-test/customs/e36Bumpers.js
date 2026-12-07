@@ -1,3 +1,4 @@
+import {e36Spoiler} from './e36Accessories.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {standardBumper,standardHeadlamp} from './e36StandardParts.js';
 import * as T from 'three';
@@ -129,14 +130,14 @@ function addFittedSkirt(s,slot,style,paint){
    // A narrow closed sill with a straight lower edge, fitted to the authored
    // skirt's ends/top join. The bulky imported skirt is completely removed.
    const inner=Math.min(Math.abs(box.min.x),Math.abs(box.max.x)),top=box.max.y+.003,outer=inner+(style==='original'?.038:.062),bottom=top-(style==='original'?.085:style==='track'?.115:.105),shape=new T.Shape();
-   shape.moveTo(inner,top-.004);shape.lineTo(outer,top-.004);shape.quadraticCurveTo(outer+.004,top-.008,outer+.004,top-.018);shape.lineTo(inner+(style==='original'?.028:.043),bottom+.012);shape.lineTo(inner+(style==='original'?.032:style==='track'?.060:.045),bottom+.008);shape.lineTo(inner+(style==='original'?.032:style==='track'?.060:.045),bottom);shape.lineTo(inner,bottom);shape.closePath();
+   if(['e36-sculpt','e36-blade'].includes(style)){const blade=style==='e36-blade';shape.moveTo(inner,top-.004);shape.lineTo(inner+.024,top-.004);shape.quadraticCurveTo(inner+.043,top-.035,inner+.030,bottom+.024);if(blade){shape.lineTo(inner+.069,bottom+.018);shape.lineTo(inner+.069,bottom+.007);}else shape.quadraticCurveTo(inner+.070,bottom+.037,inner+.061,bottom+.010);shape.quadraticCurveTo(inner+.035,bottom-.002,inner,bottom+.003);shape.closePath();}else{shape.moveTo(inner,top-.004);shape.lineTo(outer,top-.004);shape.quadraticCurveTo(outer+.004,top-.008,outer+.004,top-.018);shape.lineTo(inner+(style==='original'?.028:.043),bottom+.012);shape.lineTo(inner+(style==='original'?.032:style==='track'?.060:.045),bottom+.008);shape.lineTo(inner+(style==='original'?.032:style==='track'?.060:.045),bottom);shape.lineTo(inner,bottom);shape.closePath();}
    g=new T.ExtrudeGeometry(shape,{depth:box.max.z-box.min.z,steps:40,bevelEnabled:true,bevelSize:.002,bevelThickness:.002,bevelSegments:1,curveSegments:5});g.translate(0,0,box.min.z);
    // Roll the ends back into the existing rocker/arch instead of leaving a
    // square step below it. Transform normals with the same smooth taper.
    const p=g.attributes.position,n=g.attributes.normal,f=z=>.5+.5*T.MathUtils.smoothstep(Math.min(z-box.min.z,box.max.z-z),0,.12),v=new T.Vector3();
    for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=f(z),d=(f(z+.0005)-f(z-.0005))/.001;v.fromBufferAttribute(n,i);v.set(v.x/a,v.y/a,v.z-d/a*((x-inner)*v.x+(y-top)*v.y)).normalize();n.setXYZ(i,v.x,v.y,v.z);p.setXYZ(i,inner+(x-inner)*a,top+(y-top)*a,z);}
   }
-  g.computeBoundingBox();g.computeBoundingSphere();const mat=sourceMaterial(source);mat.name=style==='track'?'E36SkirtCarbon':'BodyPaintE36FittedSkirt';mat.color.set(style==='track'?'#171c22':paint);if(style!=='imported')mat.map=null;const mesh=new T.Mesh(g,mat);mesh.name='E36FittedSkirt_'+side;if(style!=='imported'&&slot==='leftSkirt')mesh.scale.x=-1;mesh.userData.authoredBumperSource=source.mesh.name;part.add(mesh);
+  g.computeBoundingBox();g.computeBoundingSphere();const mat=sourceMaterial(source);mat.name=['track','e36-blade'].includes(style)?'E36SkirtCarbon':'BodyPaintE36FittedSkirt';mat.color.set(['track','e36-blade'].includes(style)?'#171c22':paint);if(style!=='imported')mat.map=null;const mesh=new T.Mesh(g,mat);mesh.name='E36FittedSkirt_'+side;if(style!=='imported'&&slot==='leftSkirt')mesh.scale.x=-1;mesh.userData.authoredBumperSource=source.mesh.name;part.add(mesh);
  }s.root.add(part);
 }
 export function applyE36Bumpers(car,setup={},paint='#dfded8'){
@@ -151,7 +152,7 @@ export function applyE36Bumpers(car,setup={},paint='#dfded8'){
   if(slot.endsWith('Skirt')){addFittedSkirt(s,slot,setup.skirts||'original',paint);continue;}
   const style=setup[slot]||'original',replacement=style!=='original',part=new T.Group();
   part.name=(replacement?'Replacement':'Factory')+(slot==='front'?'Front':'Rear')+'Bumper';part.userData={slot,style,replacesFactory:replacement,vehicleFit:'bmw-e36',assembly:true,mountBounds:{min:s.paintBounds[slot].min.toArray(),max:s.paintBounds[slot].max.toArray()}};
-  if(style==='original'){const source=s.sources.find(v=>v.mesh.material.name==='BodyPaint'),g=copyGeometry(source.original,source.parts.filter(p=>p.slot===slot).flatMap(p=>p.indices),source.matrix);standardBumper(part,slot,paint,g);g.dispose();s.root.add(part);continue;}
+  if(['original','e36-aero','e36-mesh'].includes(style)){const source=s.sources.find(v=>v.mesh.material.name==='BodyPaint'),g=copyGeometry(source.original,source.parts.filter(p=>p.slot===slot).flatMap(p=>p.indices),source.matrix);standardBumper(part,slot,paint,g,style);g.dispose();s.root.add(part);continue;}
   for(const source of s.sources){
    const indices=source.parts.filter(p=>p.slot===slot).flatMap(p=>p.indices);if(!indices.length)continue;
    const geo=copyGeometry(source.original,indices,source.matrix),isPaint=!!paintParts[source.mesh.material.name],lowerLip=source.mesh.material.name==='BodyPaint.003';
@@ -164,7 +165,7 @@ export function applyE36Bumpers(car,setup={},paint='#dfded8'){
   s.root.add(part);
  }
  for(const slot of ['leftLamp','rightLamp']){
-  const style=setup.lamps||'original',part=new T.Group();part.name=(style==='imported'?'Imported':'Factory')+'Headlight_'+(slot==='leftLamp'?'Left':'Right');part.userData={slot:'lamps',style,assembly:true,vehicleFit:'bmw-e36'};
+  const style=setup.lamps||'original',part=new T.Group();part.name=(style==='imported'?'Imported':style==='original'?'Factory':'Replacement')+'Headlight_'+(slot==='leftLamp'?'Left':'Right');part.userData={slot:'lamps',style,assembly:true,vehicleFit:'bmw-e36'};
   const prepared={cover:[],corner:[],backing:[]};
   for(const source of s.sources){const pieces=source.parts.filter(p=>p.slot===slot);if(!pieces.length)continue;
    if(style==='imported'){const mesh=new T.Mesh(copyGeometry(source.original,pieces.flatMap(p=>p.indices),source.matrix),sourceMaterial(source));mesh.name='E36ImportedHeadlampPart';part.add(mesh);}
@@ -179,14 +180,15 @@ export function applyE36Bumpers(car,setup={},paint='#dfded8'){
  }
  const glass=s.sources.find(v=>v.originalGlass);if(glass){const m=glass.mesh.material,finish=setup.tint||'original',o=glass.originalGlass;if(finish==='imported'){m.color.copy(o.color);for(const k of ['opacity','transparent','depthWrite','roughness','map'])m[k]=o[k];}else{m.color.set({original:'#c9d8d0',light:'#91a4ac',medium:'#697c88',dark:'#303c49'}[finish]||'#c9d8d0');m.opacity={original:.20,light:.36,medium:.53,dark:.72}[finish]??.20;m.transparent=true;m.depthWrite=false;m.roughness=.12;m.map=null;}m.needsUpdate=true;}
  for(const slot of ['leftTail','rightTail']){
-  const style=setup.tails||'original',part=new T.Group();part.name=(style==='imported'?'Imported':'Factory')+'TailLight_'+(slot==='leftTail'?'Left':'Right');part.userData={slot:'tails',style,assembly:true,vehicleFit:'bmw-e36',factoryGeometry:style!=='imported'};
+  const style=setup.tails||'original',part=new T.Group();part.name=(style==='imported'?'Imported':style==='original'?'Factory':'Replacement')+'TailLight_'+(slot==='leftTail'?'Left':'Right');part.userData={slot:'tails',style,assembly:true,vehicleFit:'bmw-e36',factoryGeometry:style==='original'};
   for(const source of s.sources)for(const piece of source.parts.filter(p=>p.slot===slot)){
    const g=copyGeometry(source.original,piece.indices,source.matrix),mat=sourceMaterial(source),i=source.parts.indexOf(piece);let name='E36ImportedTailLamp';
-   if(style!=='imported'){mat.map=null;mat.roughness=.23;mat.metalness=.07;if(source.mesh.material.name==='BMWE36_signal_L.003'){mat.color.set(style==='smoke'?'#535b60':'#cfd8d7');mat.opacity=style==='smoke'?.42:.16;mat.transparent=true;mat.depthWrite=false;name='E36StandardRearLampGlass';}else{const reverse=[2,3,9,10].includes(i),amber=[6,13].includes(i)&&style!=='red';mat.color.set(reverse?'#dce0d9':amber?'#df760e':'#981a13');name=reverse?'E36StandardReverseLens':amber?'E36StandardRearIndicator':'E36StandardTailLightStop';}}
+   if(style!=='imported'){mat.map=null;mat.roughness=.23;mat.metalness=.07;if(source.mesh.material.name==='BMWE36_signal_L.003'){mat.color.set(['smoke','e36-dark'].includes(style)?'#535b60':'#cfd8d7');mat.opacity=['smoke','e36-dark'].includes(style)?.42:style==='e36-clear'?.08:.16;mat.transparent=true;mat.depthWrite=false;name='E36StandardRearLampGlass';}else{const reverse=[2,3,9,10].includes(i),amber=[6,13].includes(i)&&style!=='red';mat.color.set(style==='e36-clear'?(reverse||amber?'#dce4e2':'#bd6b72'):reverse?'#dce0d9':amber?'#df760e':style==='e36-dark'?'#521511':'#981a13');name=reverse?'E36StandardReverseLens':amber?'E36StandardRearIndicator':'E36StandardTailLightStop';}}
    const mesh=new T.Mesh(g,mat);mesh.name=name;part.add(mesh);
   }mergeTailDetail(part);s.root.add(part);
  }
  const mouldings=new T.Group();mouldings.name='E36SideMouldings';mouldings.userData={slot:'mouldings',style:setup.mouldings||'original'};for(const source of s.sources){const indices=source.parts.filter(p=>p.slot==='mouldings').flatMap(p=>p.indices);if(!indices.length)continue;const mat=sourceMaterial(source);mat.name='E36SideMouldingFinish';mat.map=null;mat.color.set(setup.mouldings==='paint'?paint:'#222529');mat.roughness=setup.mouldings==='paint'?.34:.76;mat.metalness=setup.mouldings==='paint'?.15:.02;mouldings.add(new T.Mesh(copyGeometry(source.original,indices,source.matrix),mat));}s.root.add(mouldings);
+ if(['e36-lip','e36-ducktail','e36-club','e36-gt'].includes(setup.spoiler)){const source=s.sources.find(v=>v.mesh.material.name==='BodyPaint'),deck=copyGeometry(source.original,source.parts[14].indices,source.matrix);e36Spoiler(s.root,setup.spoiler,deck);deck.dispose();}
  if(setup.spoiler==='imported')for(const slot of ['spoiler','badges']){
   const part=new T.Group();part.name=slot==='spoiler'?'ImportedRearWing':'ImportedMBadging';part.userData={slot:'spoiler',style:'imported',assembly:slot==='spoiler',vehicleFit:'bmw-e36'};
   for(const source of s.sources){const indices=source.parts.filter(p=>p.slot===slot).flatMap(p=>p.indices);if(!indices.length)continue;const mat=sourceMaterial(source);if(source.mesh.material.name==='BodyPaint')mat.color.set(paint);part.add(new T.Mesh(copyGeometry(source.original,indices,source.matrix),mat));}s.root.add(part);

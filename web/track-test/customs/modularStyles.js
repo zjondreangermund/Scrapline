@@ -1,3 +1,4 @@
+import {E36_OPTIONS,isE36Option} from './e36Catalog.js';
 import {hasBumperFit,replacementBumperOptions} from './bodyBumperCatalog.js';
 // Stable cosmetic IDs; used by both client and server.
 export const MODULAR_OPTIONS=Object.freeze({
@@ -16,11 +17,11 @@ export const MODULAR_OPTIONS=Object.freeze({
 export const stockSetup=()=>({roof:'original',tint:'original',front:'original',rear:'original',skirts:'original',exhaust:'original',lamps:'original',tails:'original',spoiler:'original',mirrors:'original',height:0});
 export function modularSetup(value,defaultHeight=0){
  const src=value&&typeof value==='object'?value:{},out={};
- for(const [key,options] of Object.entries(MODULAR_OPTIONS))out[key]=options.some(([id])=>src[key]===id)?src[key]:'original';
+ for(const [key,options] of Object.entries(MODULAR_OPTIONS))out[key]=[...options,...(E36_OPTIONS[key]||[])].some(([id])=>src[key]===id)?src[key]:'original';
  out.height=Number.isFinite(src.height)?Math.max(-20,Math.min(65,Math.round(src.height/5)*5)):defaultHeight;return out;
 }
 
 export function modularOptionsFor(id,key){
  const e36=id==='bmw-e36',labels={front:'Factory standard coupe front bumper',rear:'Factory standard coupe rear bumper',skirts:'Factory plain sills',lamps:'Factory glass-covered headlights',spoiler:'No wing · standard coupe',tails:'Factory amber/red rear lights',tint:'Factory clear glass'};
- if(key==='mouldings'&&!e36)return [];return MODULAR_OPTIONS[key].map(([value,label])=>[value,value==='original'?(e36&&labels[key]||key==='skirts'&&'Source sills'||key==='spoiler'&&id!=='golf-mk1'&&'Source spoiler'||label):e36&&key==='spoiler'&&value==='imported'?'Imported M wing and badging':label]).filter(([value])=>(value!=='imported'||e36||key==='spoiler')&&(!e36||key!=='spoiler'||['original','imported'].includes(value))&&(!['touring','circuit'].includes(value)||hasBumperFit(id,key)));
+ if(key==='mouldings'&&!e36)return [];return [...MODULAR_OPTIONS[key],...(e36?E36_OPTIONS[key]||[]:[])].map(([value,label])=>[value,value==='original'?(e36&&labels[key]||key==='skirts'&&'Source sills'||key==='spoiler'&&id!=='golf-mk1'&&'Source spoiler'||label):e36&&key==='spoiler'&&value==='imported'?'Imported M wing and badging':label]).filter(([value])=>(value!=='imported'||e36||key==='spoiler')&&(!e36||key!=='spoiler'||(['original','imported'].includes(value)||isE36Option(key,value)))&&(!['touring','circuit'].includes(value)||hasBumperFit(id,key)));
 }
