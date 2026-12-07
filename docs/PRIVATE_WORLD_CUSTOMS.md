@@ -74,7 +74,7 @@ Factory visual reference: https://www.bmwgroup-classic.com/en/models/bmw-classic
 
 Private room validation accepts model-specific restoration wheel IDs and imported bumper/light/skirt choices only for E36. Public race validation, public cosmetic catalogues and public player saves remain unchanged. Tests cover exact source restoration, repeated stock/imported/custom wheel switching, ride height/caliper movement, real bumper openings, default/imported headlights and wing, complete assembly explosion, per-car paint, two-client synchronization, and the workshop's enabled model-specific controls.
 
-The standard replacement bumper/sill/light/moulding assemblies use 40,900 triangles in 36 meshes, with rear lamp detail merged by finish. Original source glazing properties are restored on disposal. Reference for amber/red rear lights: BMW Group, “50 years BMW 3 Series”, E36 rear three-car archive photograph (40-anniversary-bmw-3-v3-1280x854).
+The standard replacement bumper/sill/light/moulding assemblies use 43,668 triangles in 36 meshes, with rear lamp detail merged by finish. Original source glazing properties are restored on disposal. Reference for amber/red rear lights: BMW Group, “50 years BMW 3 Series”, E36 rear three-car archive photograph (40-anniversary-bmw-3-v3-1280x854).
 
 Factory paint and rubber occupy separate surface bands, avoiding intersections between differently tessellated curved paint and trim. The geometry check ray-tests the intake and trim band.
 
@@ -87,3 +87,10 @@ The boot lining crossed the painted deck near the former wing feet. A guarded, m
 Paint and bumper rubber use separate surface bands, preventing the overlapping curved caps that produced speckled joins. Checks cover the real source's visible export sheets, all old skirt tabs, measured boot-liner intersections, all three replacement skirt choices, exact source restoration, and close front/side/boot browser views. Existing E92 prototype work and factory checklist remain unchanged.
 
 Replacement sill ends now taper into the original rocker and wheel-arch line, with matching smooth normals. Imported physical skirt geometry is unchanged. The surface regression checks the end profile and keeps replacement body/light geometry under the existing 50,000-triangle budget.
+
+
+## E36 bumper fit follow-up
+
+Front bumper skins, numberplate and trim now share a clipping lattice before curvature is applied. This eliminates the bent T-junction cracks that remained after separating paint and rubber bands. The rear bumper is lofted from the actual source upper mounting rail and measured arch end rather than a constant-height/wide rectangular return. Its thin arch cap extrudes inward and no longer projects forward across the arch. Both the painted inner-wheel-well tip and its dark backing are tucked inside the rocker; exact original source geometry remains available on disposal.
+
+Regression checks cover closed front trim/plate and rear shell topology, removal of both low wheel-well tips, rear rail height, 43,668 triangles / 36 replacement meshes, original/imported part switching and save isolation. Front close-up and both rear arch views are included in the browser capture. This is an E36 fit correction for protected Customs only; it does not certify the complete factory restoration or release any modifications publicly.

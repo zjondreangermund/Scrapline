@@ -69,6 +69,16 @@ function tuckBootLining(source,s){
  if(moved){for(const i of vertices)touched.add(i);g.computeVertexNormals();const n=g.attributes.normal;for(let i=0;i<n.count;i++)if(!touched.has(i))for(let k=0;k<3;k++)n.setComponent(i,k,originalNormals[i*3+k]);g.computeBoundingBox();g.computeBoundingSphere();}
  source.mesh.userData.factorySurfaceCorrections=moved;deck.dispose();material.dispose();
 }
+// Two low vertices in each inner front wheel-well form an exposed white spike.
+// Tuck just that underbody tip into the rocker, preserving the fender and arch.
+function tuckWheelWellTips(source){
+ const body=source.mesh.material.name==='BodyPaint',liner=source.mesh.material.name==='BMWE36_black.008';
+ if(body&&![30,31].every(i=>source.parts[i]?.indices.length===216*3)||liner&&source.parts[159]?.indices.length!==1010*3||!body&&!liner)return;
+ const g=source.masked,p=g.attributes.position,inv=source.matrix.clone().invert(),v=new T.Vector3(),ids=new Set((body?[30,31]:[159]).flatMap(i=>source.parts[i].indices)),moved=new Set(),normals=g.attributes.normal.array.slice();
+ for(const i of ids){v.fromBufferAttribute(p,i).applyMatrix4(source.matrix);if(v.y>=.255||Math.abs(v.x)<.70||v.z<.63||v.z>.9)continue;v.y=.285;v.x=Math.sign(v.x)*Math.min(Math.abs(v.x),body?.755:.740);v.applyMatrix4(inv);p.setXYZ(i,v.x,v.y,v.z);moved.add(i);}
+ if(moved.size){g.computeVertexNormals();const n=g.attributes.normal;for(let i=0;i<n.count;i++)if(!moved.has(i))for(let k=0;k<3;k++)n.setComponent(i,k,normals[i*3+k]);}
+ source.mesh.userData.factoryWheelWellTips=moved.size;g.computeBoundingBox();g.computeBoundingSphere();
+}
 function mergeTailDetail(part){const groups=new Map();for(const m of part.children){const a=m.material,key=[m.name,a.name,a.color.getHexString(),a.opacity,a.map?.uuid].join('|');if(!groups.has(key))groups.set(key,[]);groups.get(key).push(m);}for(const group of groups.values()){if(group.length<2)continue;const geometry=mergeGeometries(group.map(m=>m.geometry));if(!geometry)continue;const first=group[0];first.geometry.dispose();first.geometry=geometry;for(const m of group.slice(1)){m.removeFromParent();m.geometry.dispose();m.material.dispose();}}}
 function sourceMaterial(source){const m=source.mesh.material.clone();if(source.originalGlass){const o=source.originalGlass;m.color.copy(o.color);for(const k of ['opacity','transparent','depthWrite','roughness','map'])m[k]=o[k];}return m;}
 function clear(root){
@@ -134,7 +144,7 @@ export function applyE36Bumpers(car,setup={},paint='#dfded8'){
  const key=JSON.stringify([setup.front||'original',setup.rear||'original',setup.skirts||'original',setup.lamps||'original',setup.spoiler||'original',setup.mouldings||'original',setup.tails||'original',setup.tint||'original',paint]);if(s.key===key)return true;s.key=key;
  clear(s.root);
  for(const source of s.sources){
-  if(!source.masked){source.masked=source.original.clone();source.masked.setIndex(source.parts.filter(p=>!p.slot).flatMap(p=>p.indices));source.masked.clearGroups();source.masked.computeBoundingSphere();tuckBootLining(source,s);source.mesh.geometry=source.masked;}
+  if(!source.masked){source.masked=source.original.clone();source.masked.setIndex(source.parts.filter(p=>!p.slot).flatMap(p=>p.indices));source.masked.clearGroups();source.masked.computeBoundingSphere();tuckBootLining(source,s);tuckWheelWellTips(source);source.mesh.geometry=source.masked;}
   source.mesh.userData.replacedBodyBumperTriangles=source.parts.filter(p=>p.slot).reduce((n,p)=>n+p.indices.length/3,0);
  }
  for(const slot of ['front','rear','leftSkirt','rightSkirt']){
@@ -185,6 +195,6 @@ export function applyE36Bumpers(car,setup={},paint='#dfded8'){
 }
 export function restoreE36Bumpers(car,{dispose=false}={}){
  const s=states.get(car);if(!s)return;
- clear(s.root);for(const source of s.sources){if(source.mesh.geometry===source.masked)source.mesh.geometry=source.original;source.masked?.dispose();source.masked=null;if(source.originalGlass){const m=source.mesh.material,o=source.originalGlass;m.color.copy(o.color);for(const k of ['opacity','transparent','depthWrite','roughness','map'])m[k]=o[k];m.needsUpdate=true;}source.mesh.userData.replacedBodyBumperTriangles=0;source.mesh.userData.factorySurfaceCorrections=0;}
+ clear(s.root);for(const source of s.sources){if(source.mesh.geometry===source.masked)source.mesh.geometry=source.original;source.masked?.dispose();source.masked=null;if(source.originalGlass){const m=source.mesh.material,o=source.originalGlass;m.color.copy(o.color);for(const k of ['opacity','transparent','depthWrite','roughness','map'])m[k]=o[k];m.needsUpdate=true;}source.mesh.userData.replacedBodyBumperTriangles=0;source.mesh.userData.factorySurfaceCorrections=0;source.mesh.userData.factoryWheelWellTips=0;}
  s.key=null;if(dispose){s.root.removeFromParent();states.delete(car);}
 }
