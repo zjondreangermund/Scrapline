@@ -1,6 +1,20 @@
 import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {createHash} from 'node:crypto';import {R8_RECORDED_BANK} from '../web/r8RecordedBank.js';import {vehicleProfile} from '../web/vehicles.js';import {drivingAudioProfile} from '../web/drivingAudio.js';import {RecordedEngine} from '../web/recordedEngineCore.js';import {RaceAudio} from '../web/raceAudio.js';
 const p=vehicleProfile('audi-r8-gt-2011'),profile=drivingAudioProfile(p),meta=JSON.parse(readFileSync('game/assets/audio/r8-recorded/provenance.json'));assert.equal(profile.recordedBank,R8_RECORDED_BANK);assert.equal(meta.license,'CC BY 4.0');assert.equal(meta.engineTrimVerified,false);assert.ok(profile.label.includes('recording'));assert.equal(profile.steady,null);assert.equal(profile.layers.length,4);
 const layers=R8_RECORDED_BANK.map((layer,i)=>{const b=readFileSync('.'+layer.url);assert.equal(createHash('sha256').update(b).digest('hex'),meta.regions[i].sha256);const at=b.indexOf(Buffer.from('data'))+8,pcm=Float32Array.from({length:(b.length-at)/2},(_,j)=>b.readInt16LE(at+j*2)/32768);assert.ok(Math.abs(pcm[0]-pcm.at(-1))<.0005);return {...layer,pcm,sampleRate:24000};});
+// Power around the strongest narrow band must not swallow the rest of the
+// loaded engine note. A mixed-microphone bank previously exceeded 80% here.
+function tonalShare(pcm,sr){
+ const n=8192,power=new Float64Array(n/2),re=new Float64Array(n),im=new Float64Array(n);
+ for(const start of [0,Math.floor((pcm.length-n)/2),pcm.length-n]){
+  im.fill(0);for(let i=0;i<n;i++)re[i]=pcm[start+i]*(.5-.5*Math.cos(2*Math.PI*i/(n-1)));
+  for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){const v=re[i];re[i]=re[j];re[j]=v;}}
+  for(let size=2;size<=n;size*=2){const c=Math.cos(-2*Math.PI/size),s=Math.sin(-2*Math.PI/size);for(let at=0;at<n;at+=size){let wr=1,wi=0;for(let j=0;j<size/2;j++){const a=at+j,b=a+size/2,tr=wr*re[b]-wi*im[b],ti=wr*im[b]+wi*re[b];re[b]=re[a]-tr;im[b]=im[a]-ti;re[a]+=tr;im[a]+=ti;const next=wr*c-wi*s;wi=wr*s+wi*c;wr=next;}}}
+  for(let i=0;i<n/2;i++)power[i]+=re[i]*re[i]+im[i]*im[i];
+ }
+ let strongest=0,total=0;const first=Math.ceil(65*n/sr),last=Math.floor(6000*n/sr);for(let i=first;i<=last;i++){total+=power[i];if(power[i]>power[strongest])strongest=i;}let band=0;for(let i=strongest-4;i<=strongest+4;i++)band+=power[i]||0;return band/total;
+}
+for(let i=1;i<layers.length;i++){assert.equal(meta.regions[i].sourceChannel,0,'Loaded R8 loops use the harmonic-rich microphone');const share=tonalShare(layers[i].pcm,layers[i].sampleRate);assert.ok(share<.60,'R8 '+layers[i].baseRpm+' RPM is dominated by a whistle: '+share.toFixed(3));}
+assert.equal(meta.regions[0].sha256,'0916374080d92475e5a2256d1fb0b14989ef6cf12a9c33d877af48809aaa10f3','Idle is preserved');
 for(const sr of [16000,24000,48000]){const e=new RecordedEngine(sr,layers,10),out=new Float32Array(128);let energy=0;for(let i=0;i<1600;i++){e.render(out,850+(i/1600)*7850,1,.42);for(const x of out){assert.ok(Number.isFinite(x)&&Math.abs(x)<.7);energy+=x*x;}}assert.ok(energy>10);for(let i=0;i<800;i++)e.render(out,7000,1,.42);assert.equal(e.previous,-1);}
 const a=new RaceAudio();a.ctx={};a.profile=profile;let fallback=0;a.loadEngineProfile=async q=>{assert.equal(q.recordedBank,R8_RECORDED_BANK);fallback++;};await a.loadSample();assert.equal(fallback,1,'older browsers lost real R8 audio');a.ownerChannel?.close();
 let Processor;globalThis.sampleRate=24000;globalThis.AudioWorkletProcessor=class{constructor(){this.port={}}};globalThis.registerProcessor=(_,c)=>Processor=c;await import('../web/r8RecordedEngineWorklet.js');const worklet=new Processor({processorOptions:{layers,cylinders:10,limiter:8700}});let low=1,high=0;for(let i=0;i<1000;i++){const b=new Float32Array(128);worklet.process([],[[b]],{rpm:[8700],throttle:[1],level:[.42]});low=Math.min(low,worklet.gate);high=Math.max(high,worklet.gate);}assert.ok(low<.15&&high>.9);delete globalThis.sampleRate;delete globalThis.AudioWorkletProcessor;delete globalThis.registerProcessor;
