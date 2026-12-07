@@ -742,3 +742,15 @@ body.car-meet-open #community-chat.meet-chat-collapsed{overflow:visible}
 #race-voice-toggle:disabled{opacity:.5}
 #race-voice-status{margin:7px 0;color:#bdd8ce;font:500 11px/1.4 system-ui}
 @media(max-width:360px){.opponent-chat-dock{gap:3px}#opponent-chat-quick{gap:3px}.opponent-chat-dock button{width:34px;min-width:34px}#race-voice-toggle{width:69px;min-width:69px;font-size:9px}}
+
+/* Native APK updates are offered outside races, with an explicit download tap. */
+#app-update-notice{box-sizing:border-box;width:min(430px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow:auto;padding:24px;border:1px solid #d5a557;border-radius:18px;background:#10202f;color:#edf4f8;font:15px/1.5 system-ui;box-shadow:0 12px 70px #0009}
+#app-update-notice::backdrop{background:#030b13c9}
+#app-update-notice[hidden]{display:none}
+#app-update-notice img{width:58px;height:58px;border-radius:12px;float:right;margin-left:12px}
+#app-update-notice .app-update-kicker{margin:0;color:#e5b96d;font-size:11px;font-weight:800;letter-spacing:.16em}
+#app-update-notice h2{margin:5px 0 14px;font-size:27px;line-height:1.2}
+#app-update-notice p{margin:12px 0}
+#app-update-notice>div{display:flex;gap:10px;margin-top:20px}
+#app-update-notice button{flex:1;min-height:46px;border:1px solid #647b8b;border-radius:9px;background:#203646;color:#edf4f8;font:800 13px system-ui;touch-action:manipulation}
+#app-update-notice [data-update-now]{background:#dfae60;border-color:#dfae60;color:#111a21}
