@@ -53,3 +53,40 @@ export function buildE92Style260M(axle='front'){
  mesh(group,'E92_260M_Tyre',tyre,material('E92_StockTyre','#151719',0,.94));
  return group;
 }
+
+ // A selectable private visual trial, NOT a certified factory fit. The
+ // source hubs and offset displacement were measured in the asset audit.
+ const activeE92=new WeakMap();
+ const rollingSurface=o=>{const n=o.name+' '+[].concat(o.material||[]).map(m=>m.name).join(' ');return /alloy|wheelout|wheelhub|tyre|tire|lugbolt|treadgroove/i.test(n)&&!/brake|caliper/i.test(n);};
+ function disposeWheel(w){w.removeFromParent();const materials=new Set();w.traverse(o=>{if(o.isMesh){o.geometry.dispose();materials.add(o.material);}});materials.forEach(m=>m.dispose());}
+ export function tintE92Preview(car,dark){car?.traverse(o=>{if(o.isMesh&&o.material?.name==='E92_260M_FerricGrey')o.material.color.set(dark?'#252c35':'#777c82');});}
+ export function restoreE92Preview(car){
+  const state=activeE92.get(car);if(!state)return;
+  for(const {pivot,wheel,visibility,axis,radius} of state){disposeWheel(wheel);for(const [o,v] of visibility)o.visible=v;pivot.userData.spinAxis=[...axis];pivot.userData.radius=radius;}
+  activeE92.delete(car);car.userData.factoryRideHeight=0;
+ }
+ export function applyE92Preview(car,dark=false){
+  if(car?.userData.vehicleId!=='bmw-m3-e92')return false;
+  if(activeE92.has(car)){tintE92Preview(car,dark);car.userData.wheelStyle='e92-260m-preview';return true;}
+  car.updateWorldMatrix(true,true);
+  const pivots=[];car.traverse(o=>{if(o.name.startsWith('WheelSpin_'))pivots.push(o);});if(pivots.length!==4)return false;
+  const fronts=new Set([...pivots].sort((a,b)=>a.position.z-b.position.z).slice(0,2));
+  // Validate each hub and rolling assembly before mutating any source.
+  const plans=pivots.map(pivot=>{
+   const previous=pivot.getObjectByName('ScraplineCustomRim'),visibility=new Map();
+   pivot.traverse(o=>{if(!o.isMesh)return;for(let p=o;p&&p!==pivot;p=p.parent)if(p===previous)return;if(rollingSurface(o))visibility.set(o,o.userData.originalRimVisible??o.visible);});
+   return {pivot,previous,visibility,scale:pivot.getWorldScale(new T.Vector3()),side:Math.sign(pivot.position.x)||1,axle:fronts.has(pivot)?'front':'rear'};
+  });
+  if(plans.some(p=>!p.visibility.size||Math.min(p.scale.x,p.scale.y,p.scale.z)<=0))return false;
+  const records=[];
+  for(const p of plans){
+   const {pivot,previous,visibility,scale,side,axle}=p,wheel=buildE92Style260M(axle);
+   wheel.name='ScraplineCustomRim';wheel.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(side,0,0));wheel.scale.set(1/scale.x,1/scale.y,1/scale.z);
+   wheel.position.x=-side*wheel.userData.offset/scale.x;
+   if(previous)disposeWheel(previous);
+   for(const o of visibility.keys())o.visible=false;
+   records.push({pivot,wheel,visibility,axis:[...pivot.userData.spinAxis],radius:pivot.userData.radius});
+   pivot.userData.spinAxis=[1,0,0];pivot.userData.radius=wheel.userData.tyreRadius;pivot.add(wheel);
+  }
+  activeE92.set(car,records);car.userData.wheelStyle='e92-260m-preview';tintE92Preview(car,dark);return true;
+ }
