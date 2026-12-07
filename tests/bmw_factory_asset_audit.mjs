@@ -5,7 +5,8 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {VEHICLE_CATALOG} from '../web/vehicleCatalog.js';
 import {rigWheels} from '../web/carDetails.js';
-import {buildE92Style260M,applyE92Preview,restoreE92Preview} from '../web/track-test/customs/e92Style260M.js';
+import {buildE92Style260M,applyE92Preview,applyBMWPreview,restoreE92Preview} from '../web/track-test/customs/e92Style260M.js';
+import {BMW_WHEEL_PREVIEWS,buildBMWWheelPreview} from '../web/track-test/customs/bmwFactoryWheelPreviews.js';
 globalThis.self=globalThis;
 globalThis.createImageBitmap=async()=>({width:1,height:1,close(){}});
 const bmws=VEHICLE_CATALOG.filter(v=>/^BMW| BMW /i.test(v.title));
@@ -68,6 +69,28 @@ for(const v of bmws){
   }
   console.log('BMW_E92_PRIVATE_PREVIEW_OK repeated selection, no stacked wheels, exact source restoration');
   console.log('BMW_E92_REVERSIBLE_FIT_TEST_OK test scene only; camber and spin checked, no live visual certification');
+ }
+ const style=Object.keys(BMW_WHEEL_PREVIEWS).find(k=>BMW_WHEEL_PREVIEWS[k].car===v.id);
+ if(style){
+  assert.equal(wheels.length,4);
+  for(const axle of ['front','rear']){
+   const trial=buildBMWWheelPreview(style,axle),tyre=trial.getObjectByName('BMWFactoryPreviewTyre');
+   tyre.geometry.computeBoundingBox();const size=tyre.geometry.boundingBox.getSize(new T.Vector3());
+   assert.ok(Math.abs(size.x-trial.userData.tyreRadius*2)<.0001);
+   assert.ok(Math.abs(size.z-trial.userData.tyreWidth)<.0001);
+   let triangles=0;trial.traverse(o=>{if(!o.isMesh)return;assert.ok(o.geometry.attributes.position.array.every(Number.isFinite));assert.ok(o.geometry.attributes.normal.array.every(Number.isFinite));triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;});
+   assert.ok(triangles>1000&&triangles<65000,'Wheel geometry budget');dispose(trial);
+  }
+  const before=wheels.map(w=>({axis:[...w.userData.spinAxis],radius:w.userData.radius,visible:new Map()}));
+  wheels.forEach((w,i)=>w.traverse(o=>{if(o.isMesh)before[i].visible.set(o,o.visible);}));
+  for(let cycle=0;cycle<2;cycle++){
+   assert.ok(applyBMWPreview(car,style));assert.ok(applyBMWPreview(car,style,true));
+   assert.ok(wheels.every(w=>w.children.filter(o=>o.name==='ScraplineCustomRim').length===1));
+   assert.ok(wheels.every(w=>w.userData.spinAxis[1]===0));
+   restoreE92Preview(car);
+   wheels.forEach((w,i)=>{assert.ok(!w.getObjectByName('ScraplineCustomRim'));assert.deepEqual(w.userData.spinAxis,before[i].axis);assert.equal(w.userData.radius,before[i].radius);for(const [o,v] of before[i].visible)assert.equal(o.visible,v);});
+  }
+  console.log('BMW_WHEEL_TRIAL_RESTORE_OK '+v.id+' '+style);
  }
  console.log('BMW_FACTORY_ASSET '+JSON.stringify(report));
  }finally{dispose(car);}

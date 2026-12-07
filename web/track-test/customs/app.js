@@ -42,7 +42,7 @@ import { VEHICLE_CATALOG,catalogVehicle } from "./vehicleCatalog.js";
 import { vehicleProfile,readGearbox,canAutoShift,GEARBOX_OPTIONS,gearboxSelection } from "./vehicles.js";
 import { rigWheels,groundVehicle } from "./carDetails.js";
 import {applyRims,supportsRims,tintRims} from "./customRims.js";
-import {WHEEL_STYLES,wheelStyle} from "./wheelStyles.js";
+import {WHEEL_STYLES,wheelStyle,wheelOptionsFor} from "./wheelStyles.js";
 import {BONNET_STYLES,INTERIOR_STYLES,bonnetStyle,interiorStyle} from "./golfPartStyles.js";
 import {partSupport,applyGolfParts} from "./golfParts.js";
 import {MODULAR_OPTIONS,modularOptionsFor,modularSetup,stockSetup} from "./modularStyles.js";
@@ -302,7 +302,7 @@ async function setModel(model,title,custom) {
   showroom?.setSelected(profile.id);document.querySelectorAll('[data-vehicle]').forEach(b=>{const chosen=!custom&&b.dataset.vehicle===profile.id;b.setAttribute('aria-pressed',String(chosen));if(chosen){const group=b.closest('details');if(group)group.open=true;}});
   updateGearbox();
   setupParts();
-  rimSelect.replaceChildren(...WHEEL_STYLES.filter(s=>(!s.id.startsWith('e36-')||currentCar.userData.vehicleId==='bmw-e36')&&(!s.id.startsWith('e92-')||currentCar.userData.vehicleId==='bmw-m3-e92')).map(s=>Object.assign(document.createElement('option'),{value:s.id,textContent:s.name})));
+  rimSelect.replaceChildren(...wheelOptionsFor(currentCar.userData.vehicleId).map(s=>Object.assign(document.createElement('option'),{value:s.id,textContent:s.name})));
   rimSelect.disabled=!supportsRims(currentCar);if(rimSelect.disabled)rimStyle="original";
   rimSelect.value=rimStyle;if(!rimSelect.disabled&&!applyRims(currentCar,rimStyle,wheelDark)){rimStyle="original";rimSelect.value=rimStyle;}
   const support=partSupport(currentCar);hoodSelect.disabled=!support.bonnet;trimSelect.disabled=!support.interior;

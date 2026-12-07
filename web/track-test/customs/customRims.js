@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {wheelStyle} from './wheelStyles.js';
-import {applyE92Preview,restoreE92Preview,tintE92Preview,buildE92Style260M} from './e92Style260M.js';
+import {BMW_WHEEL_PREVIEWS,buildBMWWheelPreview} from './bmwFactoryWheelPreviews.js';
+import {applyE92Preview,applyBMWPreview,restoreE92Preview,tintE92Preview,buildE92Style260M} from './e92Style260M.js';
 // Original, reusable procedural meshes. Face lies in XY, axle points +Z.
 // Geometry is normalized to the existing alloy's radius and fitted per wheel.
 const v2=(x,y)=>new THREE.Vector2(x,y);
@@ -25,7 +26,7 @@ function mergeParts(parts){
  if(!result)throw Error('Rim geometry merge failed');result.computeBoundingSphere();return result;
 }
 export function buildRim(style,dark=false){
- style=wheelStyle(style);if(style==='e92-260m-preview'){const g=buildE92Style260M('front');g.scale.setScalar(1/.2286);tintE92Preview(g,dark);return g;}if(style==='e36-stock')return buildE36StandardRim(dark);if(style==='e36-m3-preview')return buildE36RestorationRim(dark);const group=new THREE.Group();group.name='ScraplineCustomRim';
+ style=wheelStyle(style);if(BMW_WHEEL_PREVIEWS[style]){const g=buildBMWWheelPreview(style);g.scale.setScalar(2/g.userData.rimDiameter);g.userData.wheelStyle=style;tintE92Preview(g,dark);return g;}if(style==='e92-260m-preview'){const g=buildE92Style260M('front');g.scale.setScalar(1/.2286);tintE92Preview(g,dark);return g;}if(style==='e36-stock')return buildE36StandardRim(dark);if(style==='e36-m3-preview')return buildE36RestorationRim(dark);const group=new THREE.Group();group.name='ScraplineCustomRim';
  const metal=[],lip=[],detail=[];
  // Rolled barrel and polished outer flange. Back side remains hollow.
  lip.push(ring([[.81,-.35],[.90,-.35],[.98,-.29],[1,-.20],[1,-.025],[.98,0],[.89,0],[.87,-.035],[.87,-.26],[.81,-.35]]));
@@ -120,7 +121,7 @@ function fit(pivot,car,original){
 export function supportsRims(car){if(!car?.userData?.vehicleId||!car.userData.preparedAsset||!car.getObjectByName('ScraplineWheelRig'))return false;const pivots=[];car.traverse(o=>{if(o.name.startsWith('WheelSpin_'))pivots.push(o);});return pivots.length===4&&pivots.every(p=>originalRims(p).length>0);}
 export function applyRims(car,style,dark=false){
  if(!supportsRims(car))return false;
- style=wheelStyle(style);if(style==='e92-260m-preview')return applyE92Preview(car,dark);restoreE92Preview(car);if(['e36-stock','e36-m3-preview'].includes(style))return applyE36RestorationWheels(car,dark,style);restoreE36ImportedWheels(car);car.updateWorldMatrix(true,true);
+ style=wheelStyle(style);if(style==='e92-260m-preview')return applyE92Preview(car,dark);if(BMW_WHEEL_PREVIEWS[style])return applyBMWPreview(car,style,dark);restoreE92Preview(car);if(['e36-stock','e36-m3-preview'].includes(style))return applyE36RestorationWheels(car,dark,style);restoreE36ImportedWheels(car);car.updateWorldMatrix(true,true);
  const pivots=[];car.traverse(o=>{if(o.name.startsWith('WheelSpin_'))pivots.push(o)});
  if(pivots.length!==4)return false;
  const plans=pivots.map(pivot=>({pivot,original:originalRims(pivot)}));

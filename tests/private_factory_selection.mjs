@@ -28,6 +28,12 @@ assert.equal(worldSelection({car:'bmw-m3-e92',rimStyle:'e92-260m-preview'}).rimS
 assert.equal(worldSelection({car:'bmw-m3-e92'}).rimStyle,'original');
 assert.equal(worldSelection({car:'bmw-e36',rimStyle:'e92-260m-preview'}).rimStyle,'original');
 assert.equal(selection({car:'bmw-m3-e92',rimStyle:'e92-260m-preview'}).rimStyle,'original');
+const {BMW_WHEEL_PREVIEWS}=await import('../web/track-test/customs/bmwFactoryWheelPreviews.js');
+for(const [style,entry] of Object.entries(BMW_WHEEL_PREVIEWS)){
+ assert.equal(worldSelection({car:entry.car,rimStyle:style}).rimStyle,style);
+ assert.equal(worldSelection({car:'supra-mk4',rimStyle:style}).rimStyle,'original');
+ assert.equal(selection({car:entry.car,rimStyle:style}).rimStyle,'original');
+}
 const base=worldSelection({car:'bmw-e36'});assert.equal(base.rimStyle,'e36-stock');
 const imported=worldSelection({car:'bmw-e36',rimStyle:'original',modular:{front:'imported',rear:'imported',lamps:'imported',tails:'imported',tint:'imported',mouldings:'paint',skirts:'imported',spoiler:'imported'}});assert.equal(imported.rimStyle,'original');assert.equal(imported.modular.skirts,'imported');assert.equal(imported.modular.mouldings,'paint');for(const slot of ['front','rear','lamps','tails','tint'])assert.equal(worldSelection({car:'bmw-e36',modular:{[slot]:'imported'}}).modular[slot],'imported');assert.equal(worldSelection({car:'bmw-e36',rimStyle:'e36-m3-preview'}).rimStyle,'e36-m3-preview');assert.equal(factoryReadiness('bmw-e36').factoryReady,false);assert.equal(factoryReadiness('bmw-e36').parts.length,9);
 assert.equal(worldSelection({car:'supra-mk4',rimStyle:'e36-stock',modular:{front:'imported',rear:'imported',lamps:'imported',tails:'imported',tint:'imported',mouldings:'paint',skirts:'imported',spoiler:'imported'}}).rimStyle,'original');assert.equal(worldSelection({car:'supra-mk4',modular:{front:'imported',rear:'imported',lamps:'imported',tails:'imported',tint:'imported',mouldings:'paint',skirts:'imported',spoiler:'imported'}}).modular.skirts,'original');
