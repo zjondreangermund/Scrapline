@@ -1,0 +1,11 @@
+# Race voice chat
+
+Voice starts OFF for every race. Each human racer taps VOICE OFF and grants microphone access to enable their own microphone and opponent playback. Both racers must opt in. Tap VOICE ON to stop the microphone and opponent playback. This is available in friend/challenge races; solo AI, career and spectators have no voice channel.
+
+Leaving, backgrounding, losing the opponent or a connection drop stops all microphone tracks, queued playback and the voice AudioContext. Returning or reconnecting never reopens a microphone. Permission responses arriving after cancellation are discarded and their tracks stopped.
+
+The existing race WebSocket relays independent 40 ms mono 16 kHz IMA ADPCM packets only to the other opted-in racer in that room. Audio is not recorded, saved, included in race snapshots or sent to spectators. A 324-byte packet at 25 packets/second costs about 8.1 KB/second per active speaker before transport overhead. Silence suppression, a 28 packets/second server limit, 4 KB transport backpressure and bounded playback scheduling prevent unbounded voice queues. There is no additional voice service or credential setup.
+
+Microphone capture uses AudioWorklet, with ScriptProcessor compatibility fallback, echo cancellation, noise suppression and automatic gain control when supported. HTTPS and browser microphone permission are required. The existing Android APK 1.0.0/1.0.1 does not declare or handle RECORD_AUDIO; those players see instructions to use Chrome. A newly signed APK with native microphone support is needed for in-APK voice. This deployment does not replace the APK.
+
+Validation: `npm run test:race-voice` checks codec quality, opt-in/acknowledgement, lifecycle cleanup, real two-player relay while moving, rate limits, room/spectator isolation and reconnect defaults. `npm run test:race-voice:browser` uses Playwright and Chromium (set CRANK_BROWSER_TOOLS to a package.json resolving playwright-core and @sparticuz/chromium) to exercise the real game with synthetic MediaStreams, measure opponent audio, force the compatibility fallback, check portrait/landscape controls, mute, permission denial and automatic reconnect. Physical microphone quality and echo still need two-device testing.
