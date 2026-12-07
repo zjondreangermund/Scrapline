@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {EngineSoundPreview} from '../web/engineSoundVoices.js';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import * as THREE from 'three';
@@ -42,15 +43,18 @@ for(const entry of VEHICLE_CATALOG.slice(1)){
  v.shiftBlend=0;v.started=true;while(v.gear<t.gears.length-1){v.rpm=(p.shift.min+p.shift.max)/2;assert.equal(shift(v,true,p.shift.min,p.shift.max,p.traction),'perfect');v.shiftBlend=0;}
  assert.equal(shift(v,true),'max');assert.ok(Number.isFinite(v.rpm));
  const d=Object.create(DragRace.prototype);d.profile=p;assert.equal(d.drivenWheels(wheels).size,p.traction.drivenAxle==='all'?4:2);assert.ok(d.bestKey().endsWith(entry.id));
+ if(p.audio.synthesis?.rs3Roar){const engine=new EngineSoundPreview(24000,p.audio.synthesis.previewVoice,p.audio.limiter),pcm=new Float32Array(1024);for(let i=0;i<40;i++)engine.render(pcm,3500,.8,.42);assert.ok(pcm.every(Number.isFinite)&&pcm.some(x=>Math.abs(x)>.01));}else{
  const wav=readFileSync('.'+p.audio.url);assert.equal(wav.toString('ascii',0,4),'RIFF');const start=wav.indexOf(Buffer.from('data'));const frames=wav.subarray(start+8);let peak=0,energy=0;for(let i=0;i<frames.length;i+=2){const x=frames.readInt16LE(i)/32768;peak=Math.max(peak,Math.abs(x));energy+=x*x;}assert.ok(peak<.9&&Math.sqrt(energy/(frames.length/2))>.1);assert.ok(Math.abs(frames.readInt16LE(0)-frames.readInt16LE(frames.length-2))<16,'Engine loop clicks');
+ }
  const fallback=dryEngineWave(24000,p.audio);assert.ok(fallback.every(Number.isFinite));
  console.log('FLEET_MODEL_OK',entry.id,{count,triangles,maps,wheels:wheels.length,gears:t.gears.length-1});
 }
 assert.ok(Number(times['porsche-gt3-rs'])<Number(times['bmw-m3-e92']));
 // Recorded source is actually fetched/decoded for each profile and old voices stop.
-const fetchOriginal=globalThis.fetch,requests=[],sources=[];globalThis.fetch=async url=>({ok:true,arrayBuffer:async()=>{requests.push(url);return new ArrayBuffer(8)}});
+const fetchOriginal=globalThis.fetch,requests=[],sources=[],processors=[];globalThis.fetch=async url=>({ok:true,arrayBuffer:async()=>{requests.push(url);return new ArrayBuffer(8)}});
 const param={value:0,setTargetAtTime(){}};
-const audio=new RaceAudio();audio.ctx={sampleRate:24000,currentTime:1,destination:{},decodeAudioData:async()=>{const pcm=new Float32Array(24000);for(let i=0;i<pcm.length;i++)pcm[i]=.2*Math.sin(2*Math.PI*100*i/24000);return {recorded:true,numberOfChannels:1,sampleRate:24000,length:pcm.length,duration:1,getChannelData:()=>pcm};},createBufferSource(){const s={playbackRate:{...param},connect(){},disconnect(){},start(){},stop(){this.stopped=true}};sources.push(s);return s;},createGain(){return {gain:{...param},connect(){},disconnect(){}}},createBiquadFilter(){return {frequency:{...param},Q:{value:0},connect(){},disconnect(){}}}};
-for(const entry of VEHICLE_CATALOG.slice(1)){audio.setProfile(vehicleProfile(entry.id).audio);await audio.loadSample();assert.ok(audio.sample.recorded);assert.equal(audio.sampleSource.loop,true);}
+const audio=new RaceAudio();audio.ctx={sampleRate:24000,currentTime:1,destination:{},createScriptProcessor(){const p={connect(){},disconnect(){this.disconnected=true},onaudioprocess:null};processors.push(p);return p;},decodeAudioData:async()=>{const pcm=new Float32Array(24000);for(let i=0;i<pcm.length;i++)pcm[i]=.2*Math.sin(2*Math.PI*100*i/24000);return {recorded:true,numberOfChannels:1,sampleRate:24000,length:pcm.length,duration:1,getChannelData:()=>pcm};},createBufferSource(){const s={playbackRate:{...param},connect(){},disconnect(){},start(){},stop(){this.stopped=true}};sources.push(s);return s;},createGain(){return {gain:{...param},connect(){},disconnect(){}}},createBiquadFilter(){return {frequency:{...param},Q:{value:0},connect(){},disconnect(){}}}};
+for(const entry of VEHICLE_CATALOG.slice(1)){const profile=vehicleProfile(entry.id).audio;audio.setProfile(profile);await audio.loadSample();if(profile.synthesis?.rs3Roar){assert.ok(audio.sample.procedural&&audio.previewFallback);assert.equal(audio.sampleSource,null);}else{assert.ok(audio.sample.recorded);assert.equal(audio.sampleSource.loop,true);}}
+assert.ok(processors.length===1&&processors.every(p=>p.disconnected),'Procedural R8 voice was not released on vehicle change');
 assert.ok(sources.slice(0,-1).every(s=>s.stopped));assert.ok(requests.includes(vehicleProfile('supra-mk4').audio.steady.url));globalThis.fetch=fetchOriginal;
 console.log('SCRAPLINE_FLEET_OK',times);
