@@ -1,6 +1,6 @@
 # Private factory restoration audit
 
-Target: every car starts in its verified factory trim; existing aftermarket parts must remain optional catalogue entries. Full factory verification: **0/43**. E36 standard exterior is merged in PR #148 and Railway deployment 82ea5eb5-f9e7-4dc5-a27b-7b5b5cafd59c succeeded; live visual confirmation and remaining details are outstanding. E92 has a selectable private wheel fit preview awaiting CI and live inspection; original remains the default. No public gameplay or save changes are authorized.
+Target: every car starts in its verified factory trim; existing aftermarket parts must remain optional catalogue entries. Full factory verification: **0/43**. E36 standard exterior is merged in PR #148 and Railway deployment 82ea5eb5-f9e7-4dc5-a27b-7b5b5cafd59c succeeded; live visual confirmation and remaining details are outstanding. E92 and five additional BMWs have selectable private factory-reference wheel fit trials awaiting CI and live inspection; original remains the default except the already deployed E36. No public gameplay or save changes are authorized.
 
 ## Manufacturer queue (43 cars)
 
@@ -26,12 +26,12 @@ Legend: P = pending inspection or conversion; R = replacement built, visual veri
 | Manufacturer | Vehicle | Stage | Modified source | Body | Lights | Wheels | Trim | Suspension | Interior | Runtime verification |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | BMW | BMW M3 E92 | Selectable wheel fit preview; verification pending | Yes | Ref | Ref | Prototype | Ref | Ref | Ref | P |
-| BMW | BMW E39 | Factory conversion pending | Not yet verified | P | P | P | P | P | P | P |
-| BMW | BMW M4 F82 | Factory conversion pending | Not yet verified | P | P | P | P | P | P | P |
+| BMW | BMW E39 | Wheel trial authored; body conversion pending | Not yet verified | P | P | Prototype | P | P | P | P |
+| BMW | BMW M4 F82 | Wheel trial authored; body conversion pending | Not yet verified | P | P | Prototype | P | P | P | P |
 | BMW | BMW E36 | Exterior merged, review pending | Yes | R (bumpers/sills/wing) | R (front only) | R | P | R (stance only) | P | P (live) |
-| BMW | BMW M3 E30 | Factory conversion pending | Not yet verified | P | P | P | P | P | P | P |
-| BMW | BMW M3 GTR E46 | Factory conversion pending | Yes | P | P | P | P | P | P | P |
-| BMW | 2011 BMW Z4 sDrive35is | Factory conversion pending | Not yet verified | P | P | P | P | P | P | P |
+| BMW | BMW M3 E30 | Wheel trial authored; body conversion pending | Not yet verified | P | P | Prototype | P | P | P | P |
+| BMW | BMW M3 GTR E46 | Wheel trial authored; body conversion pending | Yes | P | P | Prototype | P | P | P | P |
+| BMW | 2011 BMW Z4 sDrive35is | Wheel trial authored; body conversion pending | Not yet verified | P | P | Prototype | P | P | P | P |
 | Volkswagen | Golf Mk1 | Factory conversion pending | Yes | P | P | P | P | P | P | P |
 | Volkswagen | Volkswagen Golf GTI Mk7 | Factory conversion pending | Not yet verified | P | P | P | P | P | P | P |
 | Volkswagen | 2025 Volkswagen Golf R | Factory conversion pending | Not yet verified | P | P | P | P | P | P | P |
@@ -134,3 +134,9 @@ E36 outstanding: inspect the deployed live build, rear light clusters, body/trim
 
 
 E36 bumper surface and arch-return improvements from PR #154 are deployed and retained unchanged. Visual inspection remains required.
+
+### Private wheel trial batch
+
+New model-specific curved 3D wheels and tyres for the E30 (Style 5, 15 inch), E46 GTR road version (19 inch paired-spoke, offset unverified), E39 (Style 33 16 inch as a candidate for 525i trim only), M4 F82 (513M 18 inch) and Z4 sDrive35is (Style 295 18 inch, not 325M). Geometry uses separate barrel, curved cast face, cap and tyre, with model-specific cross-spoke, radial, V or star patterns. The original import is reversible; tests exercise actual GLBs, dimensions, finite geometry, wheel swaps and private selection isolation. Bumper, arch clearance, brake mounting, source offset and interior inspection remain outstanding. E39 trim remains unresolved. Do not call these full factory restorations.
+
+References: https://myair-bdr.bmwgroup.com/static/manual/RadReif/RadReif/00/mj2003/e39lim_2003.htm ; https://www.bmw-m.com/en/topics/magazine-article-pool/bmw-m3-gtr-strassenversion.html ; https://e30empire.com/guides/bmw-e30-wheel-reference ; https://bimmertips.com/oem-bmw-f82-m4-wheel-style-specs/ ; https://www.press.bmwgroup.com/usa/article/detail/T0076414EN_US/bmw%E2%80%99s-roadster-gets-higher-performance-model-for-2011 ; https://bimmerref.com/en/wheels/295 .
