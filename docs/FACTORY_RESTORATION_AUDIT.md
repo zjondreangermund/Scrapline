@@ -84,6 +84,27 @@ Manufacturer references:
 
 The standalone Style 260M prototype in `web/track-test/customs/e92Style260M.js` uses a ten-pair cast spoke layout, five recessed lug positions and distinct front/rear wheel and tyre dimensions. Factory rim and tyre geometry is authored from the BMW reference; hub placement, offset application on the actual vehicle, suspension stance, clearance, cap artwork, reversible source swaps and visual inspection remain pending. It is not imported by the public or private game runtime. Geometry assertions are part of `tests/private_factory_selection.mjs`. Do not activate it until fitted and reviewed.
 
+## All seven BMWs: asset-based fitment batch
+
+A non-runtime audit in `tests/bmw_factory_asset_audit.mjs` loads the actual seven catalogued GLBs, measures the source body and wheel rig, inventories candidate body/light/trim/interior/suspension meshes and logs fitment evidence. It also temporarily mounts the E92 wheel prototype in the test scene to report candidate envelopes. It does not change assets, player settings, the private runtime or public gameplay. Candidate names and bounds are not evidence of OEM authenticity or clearance. Await CI output and visual review before using these measurements for replacements.
+
+| Model | Factory target (proposed unless already approved) | Specific restoration requirement |
+| --- | --- | --- |
+| E36 | Approved plain standard coupe | Inspect deployed front/rear views, retained rear lamps, cabin, trim and suspension; do not substitute M3 parts. |
+| E92 | 2007 M3 coupe, Style 260M | Fit staggered wheel prototype to measured hubs and brakes; restore ride height and retain stanced wheel package. |
+| E30 | Early production M3 road car, not DTM or Sport Evolution | Keep correct box flares and factory wing; compare basketweave alloys, bumpers, lamps, seats and cabin against production reference. |
+| E46 | M3 GTR Strassenversion, as catalog names GTR | Keep genuine homologation body and wing, not ordinary M3 or aftermarket AC Schnitzer parts; model-specific trim and wheel measurements required. |
+| E39 | Production 5 Series sedan, exact trim and facelift year not identified | Match source lamp/grille/body clues before choosing OEM bumper and wheel design; do not silently turn it into an M5. |
+| M4 F82 | 2014 production non-Competition M4 | 513M 18-inch wheels, 9J/255-40 front and 10J/275-40 rear; preserve genuine M aerodynamic and carbon-roof elements. |
+| Z4 | 2011 sDrive35is | Standard model-specific M Sport body, five-spoke 18-inch staggered wheels, sports seats, steering wheel and hardtop detail; do not substitute later facelift trim. |
+
+References for the remaining BMWs:
+- E30: https://www.bmw-m.com/en/topics/magazine-article-pool/bmw-m3-e30-portraet.html
+- E46 GTR: https://www.bmw-m.com/en/topics/magazine-article-pool/bmw-m3-gtr-strassenversion.html
+- E39: https://www.bmwgroup-classic.com/en/models/bmw-classics/product-description-page.ad-523-1.bmw-5-series-sedan-e39.html
+- M4: https://www.press.bmwgroup.com/south-africa/article/attachment/T0187882EN/275204
+- Z4: https://www.press.bmwgroup.com/usa/article/detail/T0076414EN_US/bmw%E2%80%99s-roadster-gets-higher-performance-model-for-2011
+
 ## Release gates for every car
 
 1. Confirm exact year, body and factory trim against manufacturer imagery; document ambiguous trims rather than guessing.
