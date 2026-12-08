@@ -1,6 +1,6 @@
 # Private factory restoration audit
 
-Target: every car starts in its verified factory trim; existing aftermarket parts must remain optional catalogue entries. Full factory verification: **0/43**. E36 standard exterior is merged in PR #148 and Railway deployment 82ea5eb5-f9e7-4dc5-a27b-7b5b5cafd59c succeeded; live visual confirmation and remaining details are outstanding. E92 has a selectable private wheel fit preview awaiting CI and live inspection; original remains the default. No public gameplay or save changes are authorized.
+Target: every car starts in its verified factory trim; existing aftermarket parts must remain optional catalogue entries. Full factory verification: **0/43**. E36 standard exterior is merged in PR #148 and Railway deployment 82ea5eb5-f9e7-4dc5-a27b-7b5b5cafd59c succeeded; live visual confirmation and remaining details are outstanding. E92 and five additional BMWs have selectable private factory-reference wheel fit trials awaiting CI and live inspection; original remains the default except the already deployed E36. No public gameplay or save changes are authorized.
 
 ## Manufacturer queue (43 cars)
 
@@ -25,13 +25,13 @@ Legend: P = pending inspection or conversion; R = replacement built, visual veri
 
 | Manufacturer | Vehicle | Stage | Modified source | Body | Lights | Wheels | Trim | Suspension | Interior | Runtime verification |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| BMW | BMW M3 E92 | Selectable wheel fit preview; verification pending | Yes | Ref | Ref | Prototype | Ref | Ref | Ref | P |
-| BMW | BMW E39 | Factory conversion pending | Not yet verified | P | P | P | P | P | P | P |
-| BMW | BMW M4 F82 | Factory conversion pending | Not yet verified | P | P | P | P | P | P | P |
+| BMW | BMW M3 E92 | Matching subpanel finish and corrected staggered wheel trial | Yes | R (finish only) | Ref | Prototype | Ref | Ref | Ref | R (garage) |
+| BMW | BMW E39 | Wheel trial authored; body conversion pending | Not yet verified | P | P | Prototype | P | P | P | P |
+| BMW | BMW M4 F82 | Wheel trial authored; body conversion pending | Not yet verified | P | P | Prototype | P | P | P | P |
 | BMW | BMW E36 | Exterior merged, review pending | Yes | R (bumpers/sills/wing) | R (front only) | R | P | R (stance only) | P | P (live) |
-| BMW | BMW M3 E30 | Factory conversion pending | Not yet verified | P | P | P | P | P | P | P |
-| BMW | BMW M3 GTR E46 | Factory conversion pending | Yes | P | P | P | P | P | P | P |
-| BMW | 2011 BMW Z4 sDrive35is | Factory conversion pending | Not yet verified | P | P | P | P | P | P | P |
+| BMW | BMW M3 E30 | Wheel trial authored; body conversion pending | Not yet verified | P | P | Prototype | P | P | P | P |
+| BMW | BMW M3 GTR E46 | Wheel trial authored; body conversion pending | Yes | P | P | Prototype | P | P | P | P |
+| BMW | 2011 BMW Z4 sDrive35is | Wheel trial authored; body conversion pending | Not yet verified | P | P | Prototype | P | P | P | P |
 | Volkswagen | Golf Mk1 | Factory conversion pending | Yes | P | P | P | P | P | P | P |
 | Volkswagen | Volkswagen Golf GTI Mk7 | Factory conversion pending | Not yet verified | P | P | P | P | P | P | P |
 | Volkswagen | 2025 Volkswagen Golf R | Factory conversion pending | Not yet verified | P | P | P | P | P | P | P |
@@ -112,7 +112,7 @@ All seven GLBs loaded successfully and each had four rigged wheels. Dimensions a
 | BMW | Source envelope W × H × L (m) | Wheel radius (m) | Source findings |
 | --- | --- | --- | --- |
 | E36 | 1.795 × 1.228 × 4.230 | 0.2874 | Original import cambered; deployed replacement work is separate. |
-| E92 | 2.008 × 1.336 × 4.617 | 0.3324 | Approximately 5.7° camber, source tyres about 0.336 m overall assembly width; front hubs at z=-1.427, rear at z=1.334. |
+| E92 | 2.008 × 1.336 × 4.617 | 0.3324 | Approximately 5.7° camber, source tyres about 0.336 m overall assembly width; front hubs at z=1.334, rear at z=-1.427. |
 | E39 | 1.999 × 1.432 × 4.770 | 0.3346 | Straight wheel axes; exact trim remains unknown. |
 | M4 | 2.034 × 1.425 × 4.703 | 0.3606 | Source tyre size and toe need review. |
 | E30 | 1.744 × 1.351 × 4.362 | 0.3116 | Source body merged into paint mesh; Brembo-labelled caliper; interior candidate names absent, inspect cabin. |
@@ -134,3 +134,25 @@ E36 outstanding: inspect the deployed live build, rear light clusters, body/trim
 
 
 E36 bumper surface and arch-return improvements from PR #154 are deployed and retained unchanged. Visual inspection remains required.
+
+### Private wheel trial batch
+
+New model-specific curved 3D wheels and tyres for the E30 (Style 5, 15 inch), E46 GTR road version (19 inch paired-spoke, offset unverified), E39 (Style 33 16 inch as a candidate for 525i trim only), M4 F82 (513M 18 inch) and Z4 sDrive35is (Style 295 18 inch, not 325M). Geometry uses separate barrel, curved cast face, cap and tyre, with model-specific cross-spoke, radial, V or star patterns. The original import is reversible; tests exercise actual GLBs, dimensions, finite geometry, wheel swaps and private selection isolation. Bumper, arch clearance, brake mounting, source offset and interior inspection remain outstanding. E39 trim remains unresolved. Do not call these full factory restorations.
+
+References: https://myair-bdr.bmwgroup.com/static/manual/RadReif/RadReif/00/mj2003/e39lim_2003.htm ; https://www.bmw-m.com/en/topics/magazine-article-pool/bmw-m3-gtr-strassenversion.html ; https://e30empire.com/guides/bmw-e30-wheel-reference ; https://bimmertips.com/oem-bmw-f82-m4-wheel-style-specs/ ; https://www.press.bmwgroup.com/usa/article/detail/T0076414EN_US/bmw%E2%80%99s-roadster-gets-higher-performance-model-for-2011 ; https://bimmerref.com/en/wheels/295 .
+
+### Integrated private BMW batch
+
+The previously passing wheel trials (#156) and the modified E36 bumpers (#158) have been reconciled with main after the public R8 audio deployment (#159). Only private geometry and selection code is included; public audio and player saves are left alone. The audit records real BodyPaint vertex sections around each wheel centre and verifies that repeated wheel swaps do not move or replace connected painted panels. The measurements are static hints for fitted replacements, not evidence of full tyre clearance or final visual quality. E36 Aero and Deep Sport retain the measured front and rear mounting profiles with a clearance correction for the lower front return. Factory reset is retained. No other BMW body is declared restored; the 43-car completion count remains zero fully verified.
+
+## Continuation on current main — 8 December 2026
+
+Recovered the unmerged #160 private integration onto the current tune-export/voice/audio release, without reverting those public fixes. Garage screenshots were inspected for all seven BMWs (front, side and rear); private wheel selection, restoration and save/reload passed for each. This establishes a testable private batch, not a factory-complete fleet.
+
+- E36: retain the plain standard coupe restoration and fitted Aero/Deep Sport alternatives. Rear arch mounting and front return profiles remain shared with the factory join, rather than stacking an extra shell. Cabin and remaining detail certification is outstanding.
+- E30: replace only the two curved rear lens islands and their underlying checker reflectors. The red centre, white inner reversing strip and amber outer indicator follow BMW's rear production-car photograph: https://www.bmw-m.com/content/dam/bmw/marketBMW_M/www_bmw-m_com/topics/magazine-article-pool/2018/bmw-m3-e30/bmw-m3-e30-article-image-01.jpg . Front lamps, fenders, bumper, original attributes and source files remain untouched. Lights offers the imported lenses, red and smoke finishes. The two real curved lamp assemblies separate in exploded view and return exactly. Brakes and cabin remain pending.
+- E92: apply the selected body paint consistently to the two authored e92_paint.001 subpanel meshes, including bonnet and rear/side details, without moving any body vertices. The source BodyPaint also has a white/magenta baked vertex-colour mask. Factory finish disables that mask and uses uniform paint; the original attribute buffer stays intact. Body kits → Panel finish restores the imported finish and its colour mask as a reversible option. Replacement subpanel materials disable vertex colours because those meshes have no colour attribute. The visual follow-up still shows red source seams around the screen, bonnet edge and intake: the finish option is not a completed mesh repair. Further panel, stance, interior and lamp inspection remains.
+- Corrected front/rear tyre assignment: prepared BMW lamp/bonnet geometry faces +Z. The old ascending-Z rule put rear dimensions at the front of staggered wheel sets. Runtime and real-asset assertions now agree on the axle direction for E92, M4 and Z4. Wheel/brake mounting and dynamic clearance are still separate review items.
+- Added CAR TO RESTORE in the private workshop, listing all 43 actual models, so the next car is accessible without leaving customization. This control is only in the protected app override.
+
+Run npm run test:private-customs, npm run test:private-bmw and npm run test:private-bmw:browser. Browser tools are optional as with the existing visual tests; CRANK_BMW_IDS can restrict a follow-up run to changed models. Screenshot/draw-call evidence goes to ignored builds/bmw-factory. Public-route access and public-cookie/save isolation remain mandatory.

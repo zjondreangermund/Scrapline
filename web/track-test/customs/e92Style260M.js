@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {BMW_WHEEL_PREVIEWS,buildBMWWheelPreview,wheelPreviewFor} from './bmwFactoryWheelPreviews.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 // Private development prototype, metres; local axle +Z points outboard.
@@ -59,18 +60,20 @@ export function buildE92Style260M(axle='front'){
  const activeE92=new WeakMap();
  const rollingSurface=o=>{const n=o.name+' '+[].concat(o.material||[]).map(m=>m.name).join(' ');return /alloy|wheelout|wheelhub|tyre|tire|lugbolt|treadgroove/i.test(n)&&!/brake|caliper/i.test(n);};
  function disposeWheel(w){w.removeFromParent();const materials=new Set();w.traverse(o=>{if(o.isMesh){o.geometry.dispose();materials.add(o.material);}});materials.forEach(m=>m.dispose());}
- export function tintE92Preview(car,dark){car?.traverse(o=>{if(o.isMesh&&o.material?.name==='E92_260M_FerricGrey')o.material.color.set(dark?'#252c35':'#777c82');});}
+ export function tintE92Preview(car,dark){car?.traverse(o=>{if(!o.isMesh)return;if(o.material?.name==='E92_260M_FerricGrey')o.material.color.set(dark?'#252c35':'#777c82');if(o.material?.name==='BMWFactoryPreviewAlloy')o.material.color.set(dark?'#252c35':car.userData.wheelStyle==='f82-513m-preview'?'#777e86':'#b9bec4');});}
  export function restoreE92Preview(car){
   const state=activeE92.get(car);if(!state)return;
-  for(const {pivot,wheel,visibility,axis,radius} of state){disposeWheel(wheel);for(const [o,v] of visibility)o.visible=v;pivot.userData.spinAxis=[...axis];pivot.userData.radius=radius;}
+  for(const {pivot,wheel,visibility,axis,radius} of state.records){disposeWheel(wheel);for(const [o,v] of visibility)o.visible=v;pivot.userData.spinAxis=[...axis];pivot.userData.radius=radius;}
   activeE92.delete(car);car.userData.factoryRideHeight=0;
  }
- export function applyE92Preview(car,dark=false){
-  if(car?.userData.vehicleId!=='bmw-m3-e92')return false;
-  if(activeE92.has(car)){tintE92Preview(car,dark);car.userData.wheelStyle='e92-260m-preview';return true;}
+ export function applyE92Preview(car,dark=false){return applyBMWPreview(car,'e92-260m-preview',dark);}
+ export function applyBMWPreview(car,style,dark=false){
+  const e92=style==='e92-260m-preview';if(e92?car?.userData.vehicleId!=='bmw-m3-e92':!wheelPreviewFor(style,car?.userData.vehicleId))return false;
+  if(activeE92.has(car)){if(activeE92.get(car).style===style){car.userData.wheelStyle=style;tintE92Preview(car,dark);return true;}restoreE92Preview(car);}
   car.updateWorldMatrix(true,true);
   const pivots=[];car.traverse(o=>{if(o.name.startsWith('WheelSpin_'))pivots.push(o);});if(pivots.length!==4)return false;
-  const fronts=new Set([...pivots].sort((a,b)=>a.position.z-b.position.z).slice(0,2));
+  // The prepared BMWs face +Z (lamp/bonnet geometry), including the E92.
+  const fronts=new Set([...pivots].sort((a,b)=>b.position.z-a.position.z).slice(0,2));
   // Validate each hub and rolling assembly before mutating any source.
   const plans=pivots.map(pivot=>{
    const previous=pivot.getObjectByName('ScraplineCustomRim'),visibility=new Map();
@@ -80,13 +83,13 @@ export function buildE92Style260M(axle='front'){
   if(plans.some(p=>!p.visibility.size||Math.min(p.scale.x,p.scale.y,p.scale.z)<=0))return false;
   const records=[];
   for(const p of plans){
-   const {pivot,previous,visibility,scale,side,axle}=p,wheel=buildE92Style260M(axle);
+   const {pivot,previous,visibility,scale,side,axle}=p,wheel=e92?buildE92Style260M(axle):buildBMWWheelPreview(style,axle);
    wheel.name='ScraplineCustomRim';wheel.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(side,0,0));wheel.scale.set(1/scale.x,1/scale.y,1/scale.z);
-   wheel.position.x=-side*wheel.userData.offset/scale.x;
+   wheel.position.x=-side*(wheel.userData.offset??0)/scale.x;
    if(previous)disposeWheel(previous);
    for(const o of visibility.keys())o.visible=false;
    records.push({pivot,wheel,visibility,axis:[...pivot.userData.spinAxis],radius:pivot.userData.radius});
    pivot.userData.spinAxis=[1,0,0];pivot.userData.radius=wheel.userData.tyreRadius;pivot.add(wheel);
   }
-  activeE92.set(car,records);car.userData.wheelStyle='e92-260m-preview';tintE92Preview(car,dark);return true;
+  activeE92.set(car,{records,style});car.userData.wheelStyle=style;tintE92Preview(car,dark);return true;
  }
