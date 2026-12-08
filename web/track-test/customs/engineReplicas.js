@@ -1,6 +1,12 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 export const REPLICA_CATALOG=Object.freeze({
+ 'honda-b16a2':{file:'honda-b16a2.glb',title:'Honda B16A2 VTEC',length:1.05,rotateY:0,layout:'b16',modular:true,privateFile:true},
+ 'honda-b16b':{file:'honda-b16b.glb',title:'Honda B16B VTEC',length:1.05,rotateY:0,layout:'b16',modular:true,privateFile:true},
+ 'honda-b18c':{file:'honda-b18c.glb',title:'Honda B18C VTEC',length:1.05,rotateY:0,layout:'b18',modular:true,privateFile:true},
+ 'honda-k20':{file:'honda-k20.glb',title:'Honda K20A i-VTEC',length:1.05,rotateY:0,layout:'k20',modular:true,privateFile:true},
+ 'honda-k20c1':{file:'honda-k20c1.glb',title:'Honda K20C1 VTEC Turbo',length:1.05,rotateY:0,layout:'turbo-four',modular:true,privateFile:true},
+ 'honda-f20c':{file:'honda-f20c.glb',title:'Honda F20C VTEC',length:1.05,rotateY:0,layout:'inline-four',modular:true,privateFile:true},
  'bmw-s54':{file:'bmw-s54.glb',title:'BMW S54 inline-six · original modular game model',length:1.05,rotateY:0,layout:'inline-six',modular:true,privateFile:true},
  'bmw-s65':{file:'bmw-s65.glb',title:'BMW S65 V8 · original modular game model',length:1.05,rotateY:0,layout:'v8',modular:true,privateFile:true},
  'vw-20t':{file:'engine-tfsi.glb',title:'TFSI engine scan',author:'SPLEEN VISION',source:'https://sketchfab.com/3d-models/tfsi-engine-1ee66fed927c4aa68afaea4fd5dfc782',length:1.05,rotateY:Math.PI/2,layout:'turbo-four'},

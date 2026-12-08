@@ -8,6 +8,9 @@ const engine=(name,donor,power,massKg,layout,cars,description)=>Object.freeze({n
 export const ENGINE_SWAPS=Object.freeze({
  'vw-20t':engine('VW 2.0 turbo inline-four','golf-gti-mk5',1.28,165,'turbo-four',vw.filter(c=>!['golf-gti-mk5','golf-mk7','golf-clubsport-mk7','golf-r-2025'].includes(c)),'Compact turbo conversion. Strong midrange; boost adds heat and installation hardware adds weight.'),
  'vw-32vr6':engine('VW 3.2 VR6','golf-r32-mk4',1.40,205,'vr6',vw.filter(c=>c!=='golf-r32-mk4'),'Narrow-angle six-cylinder conversion. Broad delivery with more front-end weight than a four-cylinder.'),
+ 'honda-b16b':engine('Honda B16B 1.6 VTEC','honda-ek9-2000',1.12,135,'b16',[...vw,...honda.filter(c=>!['honda-ek9-1998','honda-ek9-2000'].includes(c)),'toyota-ae86'],'Compact naturally aspirated B-series conversion. High-RPM response with less low-speed pull; lighter than most turbo conversions.'),
+ 'honda-b18c':engine('Honda B18C 1.8 VTEC','honda-db8',1.16,140,'b18',[...vw,...honda.filter(c=>c!=='honda-db8'),'toyota-ae86'],'Larger B-series conversion. More midrange than the 1.6 with a small weight increase; retains naturally aspirated response.'),
+ 'honda-k20c1':engine('Honda K20C1 2.0 VTEC Turbo','honda-fk8-2018',1.50,160,'turbo-four',[...vw,...honda.filter(c=>c!=='honda-fk8-2018'),'toyota-ae86','toyota-runx-2001'],'Modern turbo four conversion. Strong boost delivery with additional cooling demand and conversion hardware mass.'),
  'honda-k20':engine('Honda K20 2.0 VTEC','honda-dc5',1.18,145,'k20',[...vw,...honda.filter(c=>c!=='honda-dc5'),'toyota-runx-2001','toyota-ae86'],'Light four-cylinder conversion. Responsive at high RPM; less low-speed pull than a large turbo engine.'),
  'toyota-2jz':engine('Toyota 2JZ-GTE 3.0 twin turbo','supra-mk4',1.55,280,'turbo-six',['golf-mk1',...rear.filter(c=>c!=='supra-mk4'),'toyota-hilux-2022'],'Heavy turbo-six conversion. Strong upper-range pull with a substantial mass penalty. The legacy Golf build retains its custom conversion.'),
  'bmw-s54':engine('BMW S54 3.2 inline-six','bmw-e36',1.42,215,'inline-six',[...bmw.filter(c=>c!=='bmw-m3-e46'),'toyota-ae86'],'Naturally aspirated six with a high-RPM bias. Retains the recipient car’s driven axle and transmission choice.'),
@@ -57,7 +60,7 @@ export const partEffects=(key,id)=>({...details[key]?.[index(id)]?.[1]});
 export function buildEffects(raw={}){
  const effects={low:0,high:0,heat:0,cooling:0,rev:0,shift:0,durability:0,mass:0};
  const swap=typeof raw.swap==='string'&&Object.hasOwn(ENGINE_SWAPS,raw.swap)?ENGINE_SWAPS[raw.swap]:null;
- const traits={'turbo-four':{low:-.025,high:.035,heat:2},'turbo-six':{low:-.07,high:.08,heat:4,rev:-.04},'turbo-v6':{low:-.045,high:.07,heat:5},'turbo-five':{low:-.035,high:.05,heat:3},vr6:{low:.035},k20:{low:-.035,high:.05,rev:.08},'inline-six':{high:.035},'inline-four':{low:-.025,high:.05,rev:.06},v8:{low:.05,heat:2},rotary:{low:-.055,high:.075,heat:5,rev:.08}};
+ const traits={b16:{low:-.04,high:.045,rev:.07},b18:{low:-.025,high:.05,rev:.06},'turbo-four':{low:-.025,high:.035,heat:2},'turbo-six':{low:-.07,high:.08,heat:4,rev:-.04},'turbo-v6':{low:-.045,high:.07,heat:5},'turbo-five':{low:-.035,high:.05,heat:3},vr6:{low:.035},k20:{low:-.035,high:.05,rev:.08},'inline-six':{high:.035},'inline-four':{low:-.025,high:.05,rev:.06},v8:{low:.05,heat:2},rotary:{low:-.055,high:.075,heat:5,rev:.08}};
  Object.assign(effects,traits[swap?.layout]||{});
  for(const key of Object.keys(details)){
   // A package is a legacy alternative to its constituent internal upgrades.

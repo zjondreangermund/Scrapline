@@ -1,3 +1,7 @@
+import {stockEngineSpec,engineVisualId} from './stockEngineCatalog.js';
+import {createStockEngine} from './stockEngineGeometry.js';
+import {vehicleEngineFrame,extractNamedMotorIslands,setEngineAccessView} from './vehicleEngineBays.js';
+export {setEngineAccessView};
 import {cloneEngineReplica,replicaReady} from './engineReplicas.js';
 import {loftCover,addFamilyDetails,FAMILY_SHAPES} from './engineFamilyMeshes.js';
 import {separateGolfMotor} from './golfEngineSeparation.js';
@@ -98,12 +102,14 @@ const originalNames=['GolfMk1BlackSnow_Golf1dviglo'];
 const bayMotors={'supra-mk4':['ScraplinePreparedVehicle_coupe_engine'],'bmw-m3-e92':['ScraplinePreparedVehicle_etk_engine_i6001'],'bmw-m4-f82':['ScraplinePreparedVehicle_etk_engine_i6','ScraplinePreparedVehicle_ARm4_common_engine']};
 function authoredMotors(car){return (bayMotors[car?.userData?.vehicleId]||originalNames).map(n=>car.getObjectByName(n)).filter(o=>o?.isMesh);}
 export function supportsEngineBay(car){
- return !!car?.getObjectByName('Bonnet')&&(car.userData.vehicleId==='golf-mk1'?authoredMotors(car).length===1:!!bayMotors[car.userData.vehicleId]&&authoredMotors(car).length===bayMotors[car.userData.vehicleId].length);
+ return !!stockEngineSpec(car?.userData?.vehicleId)&&!!vehicleEngineFrame(car);
 }
 function initBay(car){
  if(states.has(car))return states.get(car);
  if(!supportsEngineBay(car))return null;
  car.updateWorldMatrix(true,true);
+ const originalBay=['golf-mk1','bmw-m3-e92','bmw-m4-f82'].includes(car.userData.vehicleId);
+ if(!originalBay)return initGeneratedBay(car);
  const originals=authoredMotors(car),bounds=new T.Box3();for(const original of originals)bounds.union(new T.Box3().setFromObject(original));
  if(bounds.isEmpty())return null;
  const point=car.worldToLocal(bounds.getCenter(new T.Vector3())),size=bounds.getSize(new T.Vector3()),scale=car.getWorldScale(new T.Vector3());
@@ -119,6 +125,20 @@ function initBay(car){
  const state={mount,storage,stock,size,active:stock,key:'stock',installed:true,pending:engineSetup({})};
  states.set(car,state);car.userData.engineRemoved=false;return state;
 }
+
+function initGeneratedBay(car){
+ const frame=vehicleEngineFrame(car);if(!frame)return null;
+ const mount=new T.Group(),storage=new T.Group();mount.name='EngineBayMount';storage.name='EngineStorage';storage.visible=false;
+ for(const node of [mount,storage]){node.position.copy(frame.point);node.scale.set(1/frame.scale.x,1/frame.scale.y,1/frame.scale.z);car.add(node);}
+ car.updateWorldMatrix(true,true);const sources=extractNamedMotorIslands(car,storage,frame),stock=createStockEngine(frame.spec);
+ fitEngine(car,stock,frame.size);stock.userData.buildKey='stock';mount.add(stock);
+ const state={mount,storage,stock,size:frame.size,active:stock,key:'stock',installed:true,pending:engineSetup({}),generated:true,sourceParts:sources};states.set(car,state);car.userData.engineRemoved=false;return state;
+}
+function fitEngine(car,next,baySize){
+ const spec=stockEngineSpec(car.userData.vehicleId);next.rotation.y=spec?.orientation==='transverse'?0:Math.PI/2;
+ next.updateMatrixWorld(true);const b=new T.Box3();for(const o of next.children)if(o.visible)b.union(new T.Box3().setFromObject(o));const size=b.getSize(new T.Vector3()),center=b.getCenter(new T.Vector3()),fit=Math.min(1,baySize.x/Math.max(.01,size.x),baySize.y/Math.max(.01,size.y),baySize.z/Math.max(.01,size.z));
+ next.scale.setScalar(fit);next.position.copy(center.multiplyScalar(-fit));
+}
 export function prepareEngineBay(car){return !!initBay(car);}
 function destroyAssembly(group){
  const geometries=new Set(),materials=new Set();
@@ -132,18 +152,18 @@ function park(state){
  state.storage.add(state.active);state.active.visible=false;
 }
 function mountBuild(car,state,mods,target=state.mount){
- const buildKey=engineBuildKey(mods),replica=replicaReady(mods.swap),key=buildKey+(replica?'|replica':'');
+ const buildKey=engineBuildKey(mods),visual=engineVisualId(car.userData.vehicleId,mods),replica=replicaReady(visual),key=buildKey+(replica?'|'+visual:'');
  if(state.active&&state.key===key){
   state.active.name='EngineAssembly';state.active.visible=true;target.add(state.active);return;
  }
  // Construct and fit first: an error must not delete the previously fitted motor.
  let next=state.stock;
- if(key!=='stock'){
+ if(buildKey!=='stock'||replica){
   const factory={'supra-mk4':{name:'Original Supra turbo-six reference',layout:'turbo-six'},'bmw-m3-e92':{name:'Original E92 V8 reference',layout:'v8'},'bmw-m4-f82':{name:'Original F82 turbo-six reference',layout:'turbo-six'}};
-  next=createEngineAssembly(mods,engineSwap(car.userData.vehicleId,mods)||factory[car.userData.vehicleId]);
-  if(car.userData.vehicleId!=='golf-mk1')next.rotation.y=Math.PI/2;
-  if(replica){const exterior=cloneEngineReplica(mods.swap);if(exterior){
-   if(exterior.userData.modularEngine){destroyAssembly(next);next=exterior;next.userData.replica=false;next.userData.modularReplica=true;if(car.userData.vehicleId!=='golf-mk1')next.rotation.y=Math.PI/2;}
+  next=state.generated&&!mods.swap?createStockEngine(stockEngineSpec(car.userData.vehicleId)):createEngineAssembly(mods,engineSwap(car.userData.vehicleId,mods)||factory[car.userData.vehicleId]||stockEngineSpec(car.userData.vehicleId));
+  next.rotation.y=stockEngineSpec(car.userData.vehicleId)?.orientation==='transverse'?0:Math.PI/2;
+  if(replica){const exterior=cloneEngineReplica(visual);if(exterior){
+   if(exterior.userData.modularEngine){destroyAssembly(next);next=exterior;next.userData.replica=false;next.userData.modularReplica=true;next.rotation.y=stockEngineSpec(car.userData.vehicleId)?.orientation==='transverse'?0:Math.PI/2;}
    else{next.userData.replica=true;for(const o of next.children){o.visible=false;o.userData.replicaInternal=Object.values(INTERNAL_COMPONENTS).some(p=>p.test(o.name));}next.add(exterior);}
   }}
   for(const o of next.children)if(/^(RadiatorCore|RadiatorFin|OilCooler)/.test(o.name)){o.visible=false;o.userData.chassisCooling=true;}
@@ -173,7 +193,7 @@ export function setEngineInstalled(car,installed,mods){
 }
 export function engineBayStatus(car){
  const state=states.get(car);
- return {supported:supportsEngineBay(car),installed:state?.installed??true,transferring:!!state?.transfer,selected:state?.pending??null};
+ return {supported:!!state||supportsEngineBay(car),installed:state?.installed??true,transferring:!!state?.transfer,selected:state?.pending??null};
 }
 
 function ensureStand(car,state){
@@ -205,7 +225,7 @@ function animateMotor(socket,rpm,time){
  const last=socket.userData.lastMotorTime??0,dt=Math.max(0,Math.min(.1,time-last));socket.userData.lastMotorTime=rpm>0?time:0;
  for(const name of ['Flywheel','CrankPulley','AccessoryPulley','TimingSprocket']){
   const mesh=socket.getObjectByName(name);
-  if(mesh&&rpm>0){if(socket.children[0]?.userData.modularReplica){if(name==='Flywheel')mesh.rotateX(dt*rpm/60*Math.PI*2);continue;}if(name==='Flywheel')mesh.rotateZ(dt*rpm/60*Math.PI*2);else if(name!=='TimingSprocket')mesh.rotateY(dt*rpm/60*Math.PI*2);}
+  if(mesh&&rpm>0){if(mesh.userData.spinAxis==='x'){mesh.rotateX(dt*rpm/60*Math.PI*2);continue;}if(socket.children[0]?.userData.modularReplica){if(name==='Flywheel')mesh.rotateX(dt*rpm/60*Math.PI*2);continue;}if(name==='Flywheel')mesh.rotateZ(dt*rpm/60*Math.PI*2);else if(name!=='TimingSprocket')mesh.rotateY(dt*rpm/60*Math.PI*2);}
  }
 }
 export function animateEngineStand(car,rpm,time){animateMotor(states.get(car)?.stand?.socket,rpm,time);}
@@ -219,6 +239,7 @@ const offsets={
 };
 export function engineExplodeGroup(o){
  const n=o.name||'';
+ if(n==='Rotor')return 'internals';if(n==='RotorHousing')return 'block';if(n==='RotorEndplate')return 'head';if(n==='EccentricShaft')return 'crankshaft';
  for(const [key,pattern] of Object.entries(INTERNAL_COMPONENTS))if(pattern.test(n))return key;
  if(n==='ReplicaExterior')return 'replica';
  if(/^(EngineBlock|BlockCastingWeb)/.test(n))return 'block';
