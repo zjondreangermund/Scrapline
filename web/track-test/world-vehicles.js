@@ -1,5 +1,5 @@
 import {VEHICLE_CATALOG as PUBLIC_CARS,catalogVehicle as publicVehicle} from '/vehicleCatalog.js';
-import {vehicleProfile as publicProfile} from '/vehicles.js';
+import {vehicleProfile as publicProfile} from './garage/vehicles.js';
 import {PRIVATE_CARS,privateCarEntry} from './world-private-catalog.js';
 export const VEHICLE_CATALOG=[...PUBLIC_CARS,...PRIVATE_CARS];
 export const catalogVehicle=id=>publicVehicle(id)||privateCarEntry(id);

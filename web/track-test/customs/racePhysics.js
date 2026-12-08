@@ -1,0 +1,148 @@
+import {engineBlown} from './engineFailure.js';
+import {serviceDriveFactor} from './workshopService.js';
+import {newEngineCondition,advanceEngineCondition,engineConditionFactor} from './engineCondition.js';
+import {beginGripAttempt,launchGrip} from './differentialGrip.js';
+import {tuningAxis,tuningSetup,tunedDrivetrain,deliveryFactor} from './raceTuning.js';
+import {newRaceStats,observeRaceStep} from './raceStats.js';
+import { tyreFeedback,applyTyreFeedback,DEFAULT_TRACTION } from "./tyreFeedback.js";
+// Scrapline tuned arcade physics: SI units (metres, seconds, m/s), no fake progress.
+export const QUARTER_MILE = 402.336;
+export const LONG_RACE = 800;
+export const raceDistance = value => Number(value) === LONG_RACE ? LONG_RACE : QUARTER_MILE;
+export const GEAR_TOP_KMH = [0, 53, 94, 138, 179, 228];
+export const PERFECT_SHIFT_MIN = 6375;
+export const PERFECT_SHIFT_MAX = 6525;
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+const defaultTune={gears:GEAR_TOP_KMH,idle:1100,limiter:7500,rpmAtTop:6700,shiftAt:6600,maxSpeed:241.2,earlyRpm:4000,lateRpm:7000,shiftSeconds:.1};
+export function tuneVehicle(tune){return {...defaultTune,...tune};}
+export function engineRpm(speed, gear, throttle=1,config) {
+  const t=tuneVehicle(config),top=t.gears[clamp(gear,1,t.gears.length-1)];
+  const roadRpm=t.idle+(speed*3.6/top)*(t.rpmAtTop-t.idle);
+  return clamp(roadRpm, t.idle+throttle*200, t.limiter);
+}
+export function newVehicle(power=1,tune,setup,distance=QUARTER_MILE) {
+  const config=tunedDrivetrain(tuneVehicle(tune),setup);
+  return {...newEngineCondition(),power,tune:config,setup:tuningSetup(setup),stats:newRaceStats(distance),speed:0,distance:0,gear:1,rpm:config.idle,spinLeft:0,
+    shiftPenalty:0,shiftBoost:0,launchBoost:0,started:false,launchKind:"",shiftQuality:""};
+}
+export function advanceFreeRev(v,dt,throttle){
+  if(engineBlown(v)){advanceEngineCondition(v,dt,0);return v.rpm=0;}
+  const t=tuneVehicle(v.tune),range=t.limiter-t.idle;
+  const target=t.idle+clamp(throttle,0,1)*range;
+  const rate=(target>v.rpm?4200:3500)*(range-300)/6100*(1+(t.engineEffects?.rev||0));
+  v.rpm+=clamp(target-v.rpm,-rate*dt,rate*dt);advanceEngineCondition(v,dt,throttle);return v.rpm;
+}
+export function pedalThrottle(raw,staging,profile){
+  raw=clamp(raw,0,1);const t=tuneVehicle(profile.drivetrain);
+  if(staging&&raw>=.30&&raw<=.60)return ((profile.launch.min+profile.launch.max)/2-t.idle)/(t.limiter-t.idle);
+  return raw;
+}
+export function launchQuality(rpm,reaction,profile){
+  if(rpm>profile.launch.max)return 'spin';
+  if(rpm<profile.launch.min)return 'bog';
+  return reaction<=profile.launch.reaction?'perfect':'late';
+}
+export function beginLaunch(v, kind, traction=DEFAULT_TRACTION,reaction=0) {
+  if(engineBlown(v))return;
+  v.stats=newRaceStats(v.stats?.limit);Object.assign(v.stats,{launch:kind,launchRpm:v.rpm,reaction:Math.max(0,Number.isFinite(reaction)?reaction:0)});
+  v.launchRpm=v.rpm;v.launchAge=0;
+  v.started=true;
+  v.launchKind=kind;beginGripAttempt(v,traction,'launch');
+  const effect=tyreFeedback(kind,v.power,1,traction);applyTyreFeedback(v,effect);
+  v.spinLeft=kind==="spin"||kind==="late"?effect.spin:0;
+  v.spinLeft*=(1+.22*tuningAxis(v.setup,'launchPreload'))*(1-.16*tuningAxis(v.setup,'aero'))*(1+.25*tuningAxis(v.setup,'tyres'))*(1-.18*Math.max(0,Math.min(1,(v.tyreHeat||0)/70)));
+  v.launchBoost=kind==="perfect"?1.15:0;
+  v.shiftPenalty=kind==="bog"?.5:kind==="late"?.26:0;
+}
+export function shift(v, manual=false, perfectMin=PERFECT_SHIFT_MIN, perfectMax=PERFECT_SHIFT_MAX,traction=DEFAULT_TRACTION) {
+  const t=tuneVehicle(v.tune);
+  if(engineBlown(v))return "max";
+  if(!v.started || v.gear>=t.gears.length-1)return "max";
+  if(v.shiftBlend>0)return "busy";
+  const rpm=v.rpm;
+  let quality="normal";
+  if(manual) {
+    if(rpm>=perfectMin&&rpm<=perfectMax) {
+      quality="perfect";v.shiftBoost=0.85;v.shiftPenalty=.035;
+    } else if(rpm<t.earlyRpm){quality="early";v.shiftPenalty=.45;}
+    else if(rpm>t.lateRpm){quality="late";v.shiftPenalty=.35;}
+    else v.shiftPenalty=.15;
+  } else v.shiftPenalty=.08;
+  const clean=quality==='perfect'||!manual;v.shiftPenalty*=1+tuningAxis(v.setup,'clutch')*(clean?-.25:quality==='normal'?-.1:.3);
+  if(v.stats&&!v.stats.finished&&v.stats.shifts.length<10)v.stats.shifts.push({from:v.gear,to:v.gear+1,rpm,time:v.stats.time,quality,auto:!manual});
+  v.shiftFromRpm=v.rpm;v.shiftBlend=t.shiftSeconds;
+  v.gear++;
+  v.rpm=engineRpm(v.speed,v.gear,1,t);
+  v.shiftQuality=quality;
+  applyTyreFeedback(v,quality==="perfect"?tyreFeedback("perfect-shift",v.power,v.gear,traction):null);
+  return quality;
+}
+export function advanceVehicle(v, dt, throttle, auto=false) {
+  dt=clamp(dt,0,0.05);
+  if (!v.started) {advanceFreeRev(v,dt,throttle);return v;}
+  if(engineBlown(v)){const oldDistance=v.distance,oldSpeed=v.speed;v.speed=Math.max(0,v.speed-(1.8+.025*v.speed*v.speed)*dt);if(v.speed<.025)v.speed=0;v.distance+=(oldSpeed+v.speed)*.5*dt;advanceEngineCondition(v,dt,0);observeRaceStep(v,oldDistance,oldSpeed,dt);return v;}
+  const oldDistance=v.distance,oldSpeed=v.speed;
+  const t=tuneVehicle(v.tune),kmh=v.speed*3.6;
+  v.rpm=engineRpm(v.speed,v.gear,throttle,t);
+  if(auto && v.rpm>=t.shiftAt && v.gear<t.gears.length-1)shift(v,false);
+  advanceEngineCondition(v,dt,throttle);
+  const highRpmPenalty=v.rpm>t.limiter-600?clamp(1-(v.rpm-(t.limiter-600))/1600,.35,1):1;
+  const powerCurve=clamp(1-.43*(kmh/225),.48,1);
+  // Preserve the original seven ratios; extend drive taper for 8–10 speed cars.
+  const gearDrive=[0,1.12,1.02,.96,.89,.83,.79,.75][v.gear]??Math.max(.55,.75-.04*(v.gear-7));
+  const effects=t.engineEffects||{},rpmFraction=clamp((v.rpm-t.idle)/(t.limiter-t.idle),0,1),delivery=1+(effects.low||0)*(1-rpmFraction)+(effects.high||0)*rpmFraction,massFactor=1200/(t.massKg||1200);
+  let acceleration=7.0*v.power*massFactor*delivery*engineConditionFactor(v)*serviceDriveFactor(v)*deliveryFactor(v)*powerCurve*gearDrive*(t.driveRatios?.[v.gear]||1)*highRpmPenalty*clamp(throttle,0,1);
+  // The rev limiter must constrain road speed in the selected gear.
+  const coupledRpm=t.idle+(kmh/t.gears[v.gear])*(t.rpmAtTop-t.idle);
+  // Taper only at the actual limiter, not inside the green shift band.
+  acceleration*=clamp((t.limiter-coupledRpm)/100,0,1);
+  if(v.launchBoost>0)acceleration*=1.18;
+  if(v.shiftBoost>0)acceleration*=1.15;
+  if(v.spinLeft>0)acceleration*=.38;  // wheelspin sounds fast but goes nowhere
+  if(v.shiftPenalty>0)acceleration*=.35;
+  // Retain launch/urban-speed balance, but transition to a realistic
+  // high-speed drag coefficient so later gears can reach their shift bands.
+  const dragCoefficient=.00035+.00225*Math.exp(-Math.max(0,v.speed-25)/8);
+  const aero=v.dynoRollers?0:dragCoefficient*v.speed*v.speed*(1+.22*tuningAxis(v.setup,'aero'));
+  const decel=(v.dynoRollers?(throttle>0?.018:3.2):(throttle>0?0.17:1.65))+(tuningAxis(v.setup,'tyres')*(tuningAxis(v.setup,'tyres')<0?-.15:-.07));
+  v.speed=clamp(v.speed+(acceleration-aero-decel)*dt,0,t.maxSpeed/3.6);
+  v.distance+=v.speed*dt;
+  v.spinLeft=Math.max(0,v.spinLeft-dt);
+  launchGrip(v,dt);
+  v.tyreSpinLeft=Math.max(0,(v.tyreSpinLeft||0)-dt);
+  v.smokeLeft=Math.max(0,(v.smokeLeft||0)-dt);
+  v.launchBoost=Math.max(0,v.launchBoost-dt);
+  v.shiftBoost=Math.max(0,v.shiftBoost-dt);
+  v.shiftPenalty=Math.max(0,v.shiftPenalty-dt);
+  v.launchAge=(v.launchAge||0)+dt;
+  v.shiftBlend=Math.max(0,(v.shiftBlend||0)-dt);
+  const roadRpm=engineRpm(v.speed,v.gear,throttle,t);
+  const launchMix=Math.max(0,1-v.launchAge/.35);
+  const shiftMix=(v.shiftBlend||0)/t.shiftSeconds;
+  v.rpm=roadRpm+((v.shiftFromRpm||roadRpm)-roadRpm)*shiftMix;
+  if(launchMix>0)v.rpm=roadRpm+((v.launchRpm||roadRpm)-roadRpm)*launchMix;
+  if(engineBlown(v))v.rpm=0;
+  observeRaceStep(v,oldDistance,oldSpeed,dt);
+  return v;
+}
+
+// Separate timed crossing from physical braking. Never modify the recorded ET.
+export function brakeRunout(v,dt){
+  dt=Math.max(0,Math.min(.05,dt));const old=v.speed;
+  v.speed=Math.max(0,old-(8+.13*old)*dt);
+  if(v.speed<.025)v.speed=0;
+  v.distance+=(old+v.speed)*.5*dt;
+  v.rpm=engineBlown(v)?0:engineRpm(v.speed,v.gear,0,v.tune);
+  v.tyreSpinLeft=0;v.smokeLeft=0;v.shiftBlend=0;launchGrip(v,dt);
+  return v;
+}
+// Lane-contained lateral movement; steering cannot change longitudinal ET.
+export function advanceSteering(v,dt,input=0){
+  const steer=clamp(Number.isFinite(input)?input:0,-1,1);
+  const target=v.started&&v.speed>.5?steer*1.25:0;
+  v.lateralVelocity=(v.lateralVelocity||0)+(target-(v.lateralVelocity||0))*(1-Math.exp(-8*dt));
+  v.lateral=clamp((v.lateral||0)+v.lateralVelocity*dt,-1.25,1.25);
+  if(Math.abs(v.lateral)>=1.25&&Math.sign(v.lateralVelocity)===Math.sign(v.lateral))v.lateralVelocity=0;
+  return v;
+}

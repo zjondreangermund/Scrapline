@@ -1,5 +1,5 @@
 import {partIcon} from './workshopIcons.js';
-import {ENGINE_PARTS,engineMultiplier} from './engineUpgrades.js';
+import {ENGINE_PARTS,engineMultiplier,partDescription} from './engineUpgrades.js';
 // Preserve the existing fitting controls and event handlers. Move their cells
 // into category panels and make each select a visual, horizontally scrollable row.
 export function createWorkshop(doc,{focus=()=>{},renderRim=()=>null,renderPart=()=>null,onCategory=()=>{},onEngineFilter=()=>{},onReassemble=()=>{}}={}){
@@ -18,7 +18,7 @@ export function createWorkshop(doc,{focus=()=>{},renderRim=()=>null,renderPart=(
  function wrapSelect(el){
   const row=doc.createElement('div');row.className='part-row';row.setAttribute('role','group');row.setAttribute('aria-label',el.getAttribute('aria-label')||el.closest('.custom-cell')?.querySelector('label')?.textContent||el.id);
   for(const option of el.options)row.append(optionCard(el,option));
-  el.classList.add('workshop-native');el.after(row);rows.push({el,row});
+  const detail=doc.createElement('p');detail.className='engine-part-description';detail.style.cssText='font:400 12px/1.5 system-ui;margin:8px 0;color:#d9e2e9;white-space:normal';detail.hidden=!el.id.startsWith('engine-');el.classList.add('workshop-native');el.after(row,detail);rows.push({el,row,detail});
  }
  for(const [id,title,ids,view] of groups){
   const tab=doc.createElement('button');tab.type='button';tab.textContent=title;tab.className='workshop-tab';tab.onclick=()=>{select(id);if(view)focus(view);};tabs.append(tab);buttons.set(id,tab);
@@ -35,7 +35,7 @@ export function createWorkshop(doc,{focus=()=>{},renderRim=()=>null,renderPart=(
  for(const node of [...editor.querySelectorAll(':scope > .custom-grid,:scope > .modular-editor,:scope > .local-note')])node.hidden=true;
  function filterEngine(key){engineFilter=key;for(const [k,cells] of engineFields)for(const cell of cells)cell.hidden=k!==key;for(const b of engineNav?.children||[])b.setAttribute('aria-pressed',String(b.dataset.engineFilter===key));if(active==='engine')onEngineFilter(key);}
  function showField(field){const el=$(field)?.closest('.custom-cell');select(el?.closest('.workshop-category')?.dataset.category||'engine');for(const [k,cells] of engineFields)if(cells.includes(el)){filterEngine(k);break;}thumbnails();el?.scrollIntoView?.({block:'nearest'});}
- function sync(){for(const {el,row} of rows){const cards=new Map([...row.children].map(card=>[card.dataset.part,card]));for(const option of el.options){let card=cards.get(option.value);if(!card){card=optionCard(el,option);row.append(card);}card.querySelector('span').textContent=option.textContent;}for(const card of row.children){card.hidden=![...el.options].some(option=>option.value===card.dataset.part);card.disabled=el.disabled||card.hidden;card.setAttribute('aria-pressed',String(card.dataset.part===el.value));}}}
+ function sync(){for(const {el,row,detail} of rows){if(detail&&!detail.hidden)detail.textContent=el.selectedOptions[0]?.dataset.description||partDescription(el.id.replace(/^engine-/,''),el.value);const cards=new Map([...row.children].map(card=>[card.dataset.part,card]));for(const option of el.options){let card=cards.get(option.value);if(!card){card=optionCard(el,option);row.append(card);}card.querySelector('span').textContent=option.textContent;}for(const card of row.children){card.hidden=![...el.options].some(option=>option.value===card.dataset.part);card.disabled=el.disabled||card.hidden;card.setAttribute('aria-pressed',String(card.dataset.part===el.value));}}}
 
  function select(id){active=id;for(const [k,p] of panels){p.hidden=k!==id;buttons.get(k).setAttribute('aria-pressed',String(k===id));}sync();onCategory(id);}
  function refreshEngineThumbnails(family){if(family===thumbnailFamily)return;thumbnailFamily=family;for(const {el,row} of rows)if(el.id.startsWith('engine-'))for(const card of row.children){delete card.dataset.rendered;card.querySelector('img').src=partIcon(el.id,card.dataset.part);}thumbnails();}
