@@ -142,7 +142,10 @@ function mountBuild(car,state,mods,target=state.mount){
   const factory={'supra-mk4':{name:'Original Supra turbo-six reference',layout:'turbo-six'},'bmw-m3-e92':{name:'Original E92 V8 reference',layout:'v8'},'bmw-m4-f82':{name:'Original F82 turbo-six reference',layout:'turbo-six'}};
   next=createEngineAssembly(mods,engineSwap(car.userData.vehicleId,mods)||factory[car.userData.vehicleId]);
   if(car.userData.vehicleId!=='golf-mk1')next.rotation.y=Math.PI/2;
-  if(replica){const exterior=cloneEngineReplica(mods.swap);if(exterior){next.userData.replica=true;for(const o of next.children){o.visible=false;o.userData.replicaInternal=Object.values(INTERNAL_COMPONENTS).some(p=>p.test(o.name));}next.add(exterior);}}
+  if(replica){const exterior=cloneEngineReplica(mods.swap);if(exterior){
+   if(exterior.userData.modularEngine){destroyAssembly(next);next=exterior;next.userData.replica=false;next.userData.modularReplica=true;if(car.userData.vehicleId!=='golf-mk1')next.rotation.y=Math.PI/2;}
+   else{next.userData.replica=true;for(const o of next.children){o.visible=false;o.userData.replicaInternal=Object.values(INTERNAL_COMPONENTS).some(p=>p.test(o.name));}next.add(exterior);}
+  }}
   for(const o of next.children)if(/^(RadiatorCore|RadiatorFin|OilCooler)/.test(o.name)){o.visible=false;o.userData.chassisCooling=true;}
   next.updateMatrixWorld(true);const b=new T.Box3();for(const o of next.children)if(o.visible)b.union(new T.Box3().setFromObject(o));const size=b.getSize(new T.Vector3()),center=b.getCenter(new T.Vector3());
   const fit=Math.min(1,state.size.x*1.12/Math.max(.01,size.x),state.size.y*1.12/Math.max(.01,size.y),state.size.z*1.12/Math.max(.01,size.z));
@@ -202,7 +205,7 @@ function animateMotor(socket,rpm,time){
  const last=socket.userData.lastMotorTime??0,dt=Math.max(0,Math.min(.1,time-last));socket.userData.lastMotorTime=rpm>0?time:0;
  for(const name of ['Flywheel','CrankPulley','AccessoryPulley','TimingSprocket']){
   const mesh=socket.getObjectByName(name);
-  if(mesh&&rpm>0){if(name==='Flywheel')mesh.rotateZ(dt*rpm/60*Math.PI*2);else if(name!=='TimingSprocket')mesh.rotateY(dt*rpm/60*Math.PI*2);}
+  if(mesh&&rpm>0){if(socket.children[0]?.userData.modularReplica){if(name==='Flywheel')mesh.rotateX(dt*rpm/60*Math.PI*2);continue;}if(name==='Flywheel')mesh.rotateZ(dt*rpm/60*Math.PI*2);else if(name!=='TimingSprocket')mesh.rotateY(dt*rpm/60*Math.PI*2);}
  }
 }
 export function animateEngineStand(car,rpm,time){animateMotor(states.get(car)?.stand?.socket,rpm,time);}
@@ -222,7 +225,7 @@ export function engineExplodeGroup(o){
  if(/^(CylinderHead|HeadBolt)/.test(n))return 'head';
  if(/^(Sump|OilDrainPlug)/.test(n))return 'sump';
  if(/^(ValveCover|CoverRib|CoverFastener|CamCoverLobe|VR6CamHousing|IgnitionCoil|IgnitionLead|OilFillerCap)/.test(n))return 'internals';
- if(/Intake|Airbox|AirFilter|FilterPleat|ThrottleBody/.test(n))return 'intake';
+ if(/Intake|Airbox|AirFilter|FilterPleat|ThrottleBody|ThrottleClamp|ThrottleLinkage/.test(n))return 'intake';
  if(/Exhaust|Turbo|ChargePipe/.test(n))return 'exhaust';
  if(/Fuel|Injector/.test(n))return 'fuel';
  if(/Radiator|Coolant|OilCooler|OilHose/.test(n))return 'cooling';
