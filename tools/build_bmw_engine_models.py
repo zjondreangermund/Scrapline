@@ -260,6 +260,7 @@ def finish(engine):
  raw=path.read_bytes();compressed=gzip.compress(raw,compresslevel=9,mtime=0);(OUT/(engine+'.glb.gz')).write_bytes(compressed);path.unlink()
  report={'id':engine,'meshes':len(meshes),'triangles':sum(len(o.data.polygons)for o in meshes),'rawBytes':len(raw),'gzipBytes':len(compressed),'sha256':hashlib.sha256(compressed).hexdigest(),'parts':[o.name for o in meshes]}
  (OUT/(engine+'.json')).write_text(json.dumps(report,indent=2)+'\n')
+ if os.environ.get("CRANK_SKIP_RENDERS"):return report
  # The actual GLB is exported before any studio floor or lighting is added.
  floor=material('Studio floor',(.055,.067,.083),.15,.50)
  bpy.ops.mesh.primitive_plane_add(size=200,location=(0,0,.075));bpy.context.object.data.materials.append(floor)
