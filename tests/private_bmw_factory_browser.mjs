@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {createHash} from 'node:crypto';
+import {mkdtemp,mkdir,rm,writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+const require=createRequire(process.env.CRANK_BROWSER_TOOLS||import.meta.url),mod=require('@sparticuz/chromium'),chromium=mod.default||mod,{chromium:pw}=require('playwright-core'),key='c'.repeat(32);
+process.env.CRANK_WORLD_PREVIEW_HASH=createHash('sha256').update(key).digest('hex');
+const {startServer}=await import('../server.mjs'),dir=await mkdtemp(join(tmpdir(),'bmw-factory-browser-')),app=await startServer({listenPort:0,hostname:'127.0.0.1',signals:false,garageDirectory:dir}),browser=await pw.launch({executablePath:await chromium.executablePath(),args:chromium.args,headless:true}),context=await browser.newContext({viewport:process.env.CRANK_BMW_MOBILE?{width:412,height:824}:{width:1000,height:800}}),page=await context.newPage(),errors=[],publicWrites=[],reports=[],artifacts='builds/bmw-factory';
+await mkdir(artifacts,{recursive:true});page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(['POST','PATCH','PUT'].includes(r.method())&&new URL(r.url()).pathname.startsWith('/api/'))publicWrites.push(r.url());});
+await page.route('**/garage/app.js*',async r=>{const response=await r.fetch();await r.fulfill({response,body:(await response.text())+'\nwindow.factoryTest=()=>({currentCar,camera,controls,loading,bodyExploder,renderer,selectVehicle,updateWorkshopCamera});'});});
+async function ready(id){await page.waitForFunction(id=>window.factoryTest?.().currentCar?.userData.vehicleId===id&&factoryTest().loading.style.display==='none',id,{timeout:90000});}
+async function shot(id,view){await page.evaluate(async view=>{const s=factoryTest();s.camera.position.set(...(view==='rear'?[3.4,1.5,-4.7]:view==='side'?[5.5,.95,0]:[3.4,1.5,4.7]));s.controls.target.set(0,.65,0);s.controls.update();s.updateWorkshopCamera();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));},view);await page.screenshot({path:join(artifacts,id+'-'+view+'.png')});}
+const models=[['bmw-e36','e36-stock'],['bmw-m3-e92','e92-260m-preview'],['bmw-m3-e30','e30-style5-preview'],['bmw-m3-e46','e46-gtr-preview'],['bmw-e39','e39-style33-preview'],['bmw-m4-f82','f82-513m-preview'],['bmw-z4-35is','z4-style295-preview']];
+try{
+ await page.goto('http://127.0.0.1:'+app.port+'/track-test/'+key+'/garage/?car=bmw-e36');await ready('bmw-e36');
+ for(const [id,style] of models.filter(([id])=>!process.env.CRANK_BMW_IDS||process.env.CRANK_BMW_IDS.split(',').includes(id))){console.log('BMW_BROWSER_STEP',id,'load');
+  if(await page.evaluate(()=>factoryTest().currentCar.userData.vehicleId)!==id){await page.evaluate(id=>history.replaceState(null,'','?car='+id),id);await page.selectOption('#factory-car-select',id);}await ready(id);console.log('BMW_BROWSER_STEP',id,'ready');await page.getByRole('button',{name:'Wheels',exact:true}).click();
+  await page.click('#rim-style + .part-row [data-part="'+style+'"]');assert.equal(await page.evaluate(()=>factoryTest().currentCar.userData.wheelStyle),style);
+  if(id==='bmw-m3-e30'){await page.getByRole('button',{name:'Lights',exact:true}).click();await page.click('#mod-tails + .part-row [data-part=imported]');assert.equal(await page.evaluate(()=>factoryTest().currentCar.getObjectByName('BMWFactorySurfaceParts').children.length),0);await page.click('#mod-tails + .part-row [data-part=original]');assert.equal(await page.evaluate(()=>factoryTest().currentCar.getObjectByName('BMWFactorySurfaceParts').children.length),2);}
+  if(id==='bmw-m3-e92'){assert.equal(await page.evaluate(()=>{let n=0;factoryTest().currentCar.traverse(o=>{if(o.material?.name==='BodyPaintBMWFactorySubpanels')n++;});return n;}),2);await page.getByRole('button',{name:'Body kits',exact:true}).click();await page.click('#mod-mouldings + .part-row [data-part=paint]');await page.click('#mod-mouldings + .part-row [data-part=original]');}
+  for(const view of ['front','side','rear'])await shot(id,view);console.log('BMW_BROWSER_STEP',id,'captured');
+  const report=await page.evaluate(()=>{const s=factoryTest(),car=s.currentCar,wheels=[];car.traverse(o=>{if(o.name.startsWith('WheelSpin_'))wheels.push(o);});return {id:car.userData.vehicleId,style:car.userData.wheelStyle,wheels:wheels.map(w=>({position:w.position.toArray(),radius:w.userData.radius,children:w.children.filter(o=>o.name==='ScraplineCustomRim').length})),drawCalls:s.renderer.info.render.calls,triangles:s.renderer.info.render.triangles};});assert.equal(report.wheels.length,4);assert.ok(report.wheels.every(w=>w.children===1));reports.push(report);
+  await page.evaluate(()=>crankCloudGarage.flush());console.log('BMW_BROWSER_STEP',id,'saved');await page.reload();await ready(id);console.log('BMW_BROWSER_STEP',id,'reloaded');assert.equal(await page.evaluate(()=>factoryTest().currentCar.userData.wheelStyle),style,'Private selection persists on reload');
+  await page.getByRole('button',{name:'Wheels',exact:true}).click();await page.click('#rim-style + .part-row [data-part="original"]');assert.equal(await page.evaluate(()=>factoryTest().currentCar.userData.wheelStyle),'original');assert.equal(await page.evaluate(()=>{let n=0;factoryTest().currentCar.traverse(o=>{if(o.name==='ScraplineCustomRim')n++;});return n;}),0);
+  await page.click('#stock-reset');await page.waitForTimeout(100);
+ }
+ assert.deepEqual(errors,[]);assert.deepEqual(publicWrites,[]);await writeFile(join(artifacts,process.env.CRANK_BMW_IDS?'follow-up-report.json':'browser-report.json'),JSON.stringify(reports,null,2));console.log('PRIVATE_BMW_FACTORY_BROWSER_OK '+reports.length+' actual cars, model-specific wheel cards, no stacked wheels, original restoration, private save/reload, public write isolation',JSON.stringify(reports));
+}finally{await browser.close();await app.gameServer.gracefullyShutdown(false);await rm(dir,{recursive:true,force:true});}
+process.exit();

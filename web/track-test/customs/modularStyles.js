@@ -22,6 +22,8 @@ export function modularSetup(value,defaultHeight=0){
 }
 
 export function modularOptionsFor(id,key){
+ if(id==='bmw-m3-e30'&&key==='tails')return [['original','Factory red / amber / white lenses'],['imported','Imported checker / clear lenses'],['red','Red lens finish'],['smoke','Smoked factory-pattern lenses']];
+ if(id==='bmw-m3-e92'&&key==='mouldings')return [['original','Uniform body paint · preview'],['paint','Imported panel finish']];
  const e36=id==='bmw-e36',labels={front:'Factory standard coupe front bumper',rear:'Factory standard coupe rear bumper',skirts:'Factory plain sills',lamps:'Factory glass-covered headlights',spoiler:'No wing · standard coupe',tails:'Factory amber/red rear lights',tint:'Factory clear glass'};
  if(key==='mouldings'&&!e36)return [];return [...MODULAR_OPTIONS[key],...(e36?E36_OPTIONS[key]||[]:[])].map(([value,label])=>[value,value==='original'?(e36&&labels[key]||key==='skirts'&&'Source sills'||key==='spoiler'&&id!=='golf-mk1'&&'Source spoiler'||label):e36&&key==='spoiler'&&value==='imported'?'Imported M wing and badging':label]).filter(([value])=>(value!=='imported'||e36||key==='spoiler')&&(!e36||key!=='spoiler'||(['original','imported'].includes(value)||isE36Option(key,value)))&&(!['touring','circuit'].includes(value)||hasBumperFit(id,key)));
 }
