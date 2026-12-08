@@ -25,6 +25,13 @@ export function createPrivateCustoms({directory,alternateHash}={}){
    const html=readFileSync(resolve(root,'web/index.html'),'utf8').replace(/<link rel="manifest"[^>]*>/,'').replace('<head>','<head><base href="'+prefix+'garage/"><meta name="crank-private-customs" content="1">');
    res.writeHead(200,{...headers,'Content-Type':'text/html; charset=utf-8'});res.end(req.method==='HEAD'?undefined:html);return true;
   }
+  if(/^engine-assets\/(?:bmw-s54|bmw-s65)\.glb$/.test(file)){
+   const target=resolve(root,'web/track-test/customs',file+'.gz');if(!existsSync(target))return deny();
+   const bytes=readFileSync(target);res.writeHead(200,{...headers,'Content-Type':'model/gltf-binary','Content-Encoding':'gzip','Content-Length':bytes.length,...(url.searchParams.has('download')?{'Content-Disposition':'attachment; filename="'+file.split('/').at(-1)+'"'}:{})});res.end(req.method==='HEAD'?undefined:bytes);return true;
+  }
+  if(file==='engine-models.html'){
+   res.writeHead(200,{...headers,'Content-Type':'text/html; charset=utf-8'});res.end(req.method==='HEAD'?undefined:readFileSync(resolve(root,'web/track-test/customs/engine-models.html')));return true;
+  }
   // Only same-directory code/styles are aliases. No directory traversal or
   // arbitrary filesystem fallback, and the override tree has no public route.
   if(!/^[A-Za-z0-9_-]+\.(?:js|css|webmanifest)$/.test(file))return deny();

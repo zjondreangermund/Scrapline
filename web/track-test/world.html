@@ -106,6 +106,7 @@ import {validateLivery} from '/liverySchema.js';
 import {newVehicle,advanceVehicle,engineRpm} from './garage/racePhysics.js';
 import {engineSetup,enginePower,ENGINE_SWAPS} from './garage/engineUpgrades.js';
 import {applyEngineModel} from './garage/engineModels.js';
+import {loadEngineReplica} from './garage/engineReplicas.js';
 import {engineBlown} from '/engineFailure.js';
 import {batchStaticScenery} from '/staticBatching.js';
 import {createWorldPreparation} from './world-preparation.js';
@@ -264,7 +265,7 @@ let bikeRig=null;if(bike){loadBike(car,bike).then(rig=>{bikeRig=rig;carLamps=ins
  if(!model.userData.preparedAsset)installWindowSeals(model);rigWheels(model);groundVehicle(model,.006);
  const paint=/^#[0-9a-f]{6}$/i.test(saved.paintColor||'')?saved.paintColor:'#dfded8',dark=!!saved.wheelDark,four=saved.fourLights!==false;Object.assign(saved,{paintColor:paint,wheelDark:dark,fourLights:four,rimStyle:wheelStyle(saved.rimStyle||(carId==='bmw-e36'?'e36-stock':'original')),modular:modularSetup(saved.modular||{})});
  model.traverse(o=>{if(o.isMesh){const mats=(Array.isArray(o.material)?o.material:[o.material]).map(m=>{const c=m.clone(),n=(m.name||'').toLowerCase();if(/bodypaint|body.paint|carpaint/.test(n))c.color?.set(paint);if(/alloy|wheelhub|wheelout/.test(n+' '+o.name.toLowerCase()))c.color?.set(dark?'#252c35':'#aebbc7');return c;});o.material=Array.isArray(o.material)?mats:mats[0];}const n=o.name.toLowerCase();if(n.startsWith('headlights2_')||n.startsWith('headlights4_'))o.visible=n.startsWith('headlights4_')?four:!four;});
- applyRims(model,wheelStyle(saved.rimStyle||(carId==='bmw-e36'?'e36-stock':'original')),dark);tintRims(model,dark);applyGolfParts(model,bonnetStyle(saved.bonnetStyle),interiorStyle(saved.interiorStyle),paint);applyEngineModel(model,mods);applyModular(model,modularSetup(saved.modular||{}),paint);
+ applyRims(model,wheelStyle(saved.rimStyle||(carId==='bmw-e36'?'e36-stock':'original')),dark);tintRims(model,dark);applyGolfParts(model,bonnetStyle(saved.bonnetStyle),interiorStyle(saved.interiorStyle),paint);await loadEngineReplica(mods.swap);applyEngineModel(model,mods);applyModular(model,modularSetup(saved.modular||{}),paint);
  if(supportsLivery(model)){try{const design=cloud?cloud.liveries?.[carId]:await new LiveryStorage().load(carId);if(design){worldLivery=validateLivery(design);await applyLivery(model,worldLivery);}}catch(e){console.warn('Saved livery could not load',e);buildSource.textContent+=' · LIVERY UNAVAILABLE';}}
  const pivot=new THREE.Group();pivot.rotation.y=Math.PI;pivot.add(model);car.add(pivot);car.traverse(o=>{if(o.name.startsWith('WheelSpin_'))wheels.push(o);});groundVehicle(car,.07);prepareFrontSteering(car,wheels);carLamps=installVehicleLights(car,model,entry.length);syncLights();ready=true;status.textContent=entry.title+' · Free roam / drift test';
  }catch(e){status.textContent='Could not load saved car: '+e.message;console.error(e);}},undefined,()=>{status.textContent=entry.title+' model failed to load. Return to track test.';});
