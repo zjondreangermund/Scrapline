@@ -94,7 +94,7 @@ export function manualDynoStep(session,dt,pedal){
  // The unloaded final few RPM on a roller are limited by ignition, not the road.
  const atCut=!engineBlown(v)&&throttle>.85&&!shifting&&v.rpm>=t.limiter-100;
  if(atCut){v.rpm=t.limiter;v.speed=Math.max(v.speed,t.gears[v.gear]*(t.limiter-t.idle)/(t.rpmAtTop-t.idle)/3.6);}
- const watts=Math.max(0,(v.speed-old)/h)*old*DYNO_REFERENCE_MASS,kw=watts/1000,hp=watts/745.699872,torque=watts/(Math.max(v.rpm,1)*Math.PI/30);
+ const watts=Math.max(0,(v.speed-old)/h)*old*(t.massKg||DYNO_REFERENCE_MASS),kw=watts/1000,hp=watts/745.699872,torque=watts/(Math.max(v.rpm,1)*Math.PI/30);
  if(session.gear!==v.gear){session.gear=v.gear;session.bins.clear();session.peak=null;session.peakTorque=null;}
  if(throttle>=.85&&!shifting&&!atCut&&v.rpm>1500&&v.speed>2){
   const p={rpm:Math.round(v.rpm),speed:v.speed,kw,hp,torque},bin=Math.floor(p.rpm/150),prior=session.bins.get(bin);
