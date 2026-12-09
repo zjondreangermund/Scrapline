@@ -1,6 +1,6 @@
 import {stockEngineSpec,engineVisualId} from './stockEngineCatalog.js';
 import {createStockEngine} from './stockEngineGeometry.js';
-import {vehicleEngineFrame,extractNamedMotorIslands,setEngineAccessView} from './vehicleEngineBays.js';
+import {vehicleEngineFrame,engineBayClearance,extractNamedMotorIslands,setEngineAccessView} from './vehicleEngineBays.js';
 export {setEngineAccessView};
 import {cloneEngineReplica,replicaReady} from './engineReplicas.js';
 import {loftCover,addFamilyDetails,FAMILY_SHAPES} from './engineFamilyMeshes.js';
@@ -112,7 +112,7 @@ function initBay(car){
  if(!originalBay)return initGeneratedBay(car);
  const originals=authoredMotors(car),bounds=new T.Box3();for(const original of originals)bounds.union(new T.Box3().setFromObject(original));
  if(bounds.isEmpty())return null;
- const point=car.worldToLocal(bounds.getCenter(new T.Vector3())),size=bounds.getSize(new T.Vector3()),scale=car.getWorldScale(new T.Vector3());
+ const point=car.worldToLocal(bounds.getCenter(new T.Vector3())),size=bounds.getSize(new T.Vector3()),scale=car.getWorldScale(new T.Vector3()),frame=vehicleEngineFrame(car);
  if(![size.x,size.y,size.z,scale.x,scale.y,scale.z].every(n=>Number.isFinite(n)&&n>0))return null;
  const mount=new T.Group(),storage=new T.Group(),stock=new T.Group();
  mount.name='EngineBayMount';storage.name='EngineStorage';storage.visible=false;stock.name='EngineAssembly';
@@ -122,22 +122,24 @@ function initBay(car){
  const extracted=car.userData.vehicleId==='golf-mk1'?separateGolfMotor(car,stock):originals.map(o=>{stock.attach(o);return o;});if(!extracted.length){mount.removeFromParent();storage.removeFromParent();return null;}
  // The radiator and its front support are attached to the chassis, not the engine.
  const motorBox=new T.Box3().setFromObject(stock);const motorSize=motorBox.getSize(new T.Vector3());size.copy(motorSize);
- const state={mount,storage,stock,size,active:stock,key:'stock',installed:true,pending:engineSetup({})};
+ const state={mount,storage,stock,size,fit:engineBayClearance(car,frame,point,size),active:stock,key:'stock',installed:true,pending:engineSetup({})};
  states.set(car,state);car.userData.engineRemoved=false;return state;
 }
 
 function initGeneratedBay(car){
  const frame=vehicleEngineFrame(car);if(!frame)return null;
+ const fit=engineBayClearance(car,frame);
  const mount=new T.Group(),storage=new T.Group();mount.name='EngineBayMount';storage.name='EngineStorage';storage.visible=false;
  for(const node of [mount,storage]){node.position.copy(frame.point);node.scale.set(1/frame.scale.x,1/frame.scale.y,1/frame.scale.z);car.add(node);}
  car.updateWorldMatrix(true,true);const sources=extractNamedMotorIslands(car,storage,frame),stock=createStockEngine(frame.spec);
- fitEngine(car,stock,frame.size);stock.userData.buildKey='stock';mount.add(stock);
- const state={mount,storage,stock,size:frame.size,active:stock,key:'stock',installed:true,pending:engineSetup({}),generated:true,sourceParts:sources};states.set(car,state);car.userData.engineRemoved=false;return state;
+ fitEngine(car,stock,fit);stock.userData.buildKey='stock';mount.add(stock);
+ const state={mount,storage,stock,size:frame.size,fit,active:stock,key:'stock',installed:true,pending:engineSetup({}),generated:true,sourceParts:sources};states.set(car,state);car.userData.engineRemoved=false;return state;
 }
-function fitEngine(car,next,baySize){
+function fitEngine(car,next,envelope){
+ const baySize=envelope.size;
  const spec=stockEngineSpec(car.userData.vehicleId);next.rotation.y=spec?.orientation==='transverse'?0:Math.PI/2;
  next.updateMatrixWorld(true);const b=new T.Box3();for(const o of next.children)if(o.visible)b.union(new T.Box3().setFromObject(o));const size=b.getSize(new T.Vector3()),center=b.getCenter(new T.Vector3()),fit=Math.min(1,baySize.x/Math.max(.01,size.x),baySize.y/Math.max(.01,size.y),baySize.z/Math.max(.01,size.z));
- next.scale.setScalar(fit);next.position.copy(center.multiplyScalar(-fit));
+ next.scale.setScalar(fit);next.position.copy(center.multiplyScalar(-fit));next.position.y+=envelope.centerY;
 }
 export function prepareEngineBay(car){return !!initBay(car);}
 function destroyAssembly(group){
@@ -167,9 +169,7 @@ function mountBuild(car,state,mods,target=state.mount){
    else{next.userData.replica=true;for(const o of next.children){o.visible=false;o.userData.replicaInternal=Object.values(INTERNAL_COMPONENTS).some(p=>p.test(o.name));}next.add(exterior);}
   }}
   for(const o of next.children)if(/^(RadiatorCore|RadiatorFin|OilCooler)/.test(o.name)){o.visible=false;o.userData.chassisCooling=true;}
-  next.updateMatrixWorld(true);const b=new T.Box3();for(const o of next.children)if(o.visible)b.union(new T.Box3().setFromObject(o));const size=b.getSize(new T.Vector3()),center=b.getCenter(new T.Vector3());
-  const fit=Math.min(1,state.size.x*1.12/Math.max(.01,size.x),state.size.y*1.12/Math.max(.01,size.y),state.size.z*1.12/Math.max(.01,size.z));
-  next.scale.setScalar(fit);next.position.copy(center.multiplyScalar(-fit));next.userData.buildKey=buildKey;
+  fitEngine(car,next,state.fit);next.userData.buildKey=buildKey;
  }
  const previous=state.active,prior=previous&&exploded.get(previous),view=prior&&prior.target>0?{amount:prior.amount,key:previous.userData.inspectedPart}:null;park(state);if(previous&&previous!==state.stock)destroyAssembly(previous);
  next.name='EngineAssembly';next.visible=true;target.add(next);
