@@ -1,0 +1,15 @@
+name: Swap limiters and app notice
+on: [pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node tests/swap_limiters_notice.mjs && node tests/app_update_notice.mjs && node tests/fleet_sound_limiters.mjs && node tests/swap_sound_profiles.mjs && node tests/swap_vtec_gears.mjs
