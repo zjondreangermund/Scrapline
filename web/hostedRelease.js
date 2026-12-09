@@ -1,6 +1,6 @@
 // Hosted game content is delivered independently of the signed APK version.
 // Never ask players to reinstall or clear storage for a server-delivered update.
-export const HOSTED_RELEASE=Object.freeze({id:'2026-12-09-dyno-limiters',title:'New CRANK update',summary:'16 engine swaps, individual engine sounds and rev limiters, improved VTEC and gear changes, a redesigned dyno, advanced tuning and owned parts.'});
+export const HOSTED_RELEASE=Object.freeze({id:'2026-12-09-dyno-limiters',title:'New CRANK update',summary:'16 engine swaps, individual engine sounds and rev limiters, improved VTEC and gear changes, a redesigned dyno, advanced tuning and owned parts. Some engine and modification visuals are still in development; further visual refinements will follow.'});
 export function bindHostedRelease(win,doc){
  const key='crank-hosted-release-seen-'+HOSTED_RELEASE.id;
  if(doc.querySelector('meta[name="crank-private-customs"]')||(!/CRANKAndroid\//.test(win.navigator.userAgent)&&!win.navigator.standalone&&!win.matchMedia?.('(display-mode: standalone)').matches))return {destroy(){}};
