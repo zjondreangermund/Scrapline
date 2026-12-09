@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {EngineSoundPreview,PREVIEW_VOICES} from '../web/engineSoundVoices.js';
 import {PerformanceExhaustBody} from '../web/performanceSoundCore.js';
 const ids=Object.keys(PREVIEW_VOICES).filter(id=>PREVIEW_VOICES[id].engine==='performance');
-assert.equal(ids.length,39);
+assert.equal(ids.filter(id=>!id.startsWith('swap-')).length,39);assert.equal(ids.filter(id=>id.startsWith('swap-')).length,15);
 for(const sr of [16000,44100,48000])for(const id of ids){
  const e=new EngineSoundPreview(sr,id,10000),b=new Float32Array(128);assert.ok(e.engine.body instanceof PerformanceExhaustBody);
  const quiet=new EngineSoundPreview(sr,id);quiet.render(b,850,0,0);assert.ok(b.every(x=>x===0));
