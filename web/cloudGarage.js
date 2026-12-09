@@ -57,6 +57,8 @@ export async function initializeCloudGarage(win=window,doc=document,{resolveSess
  legacy.removeItem('scrapline-model-choice');legacy.removeItem('crank-native-restore-offered-v1');
  // Remove redundant old preferences only after the server confirms the save.
  for(const k of migrated)legacy.removeItem(k);
+ // Device-only preferences must survive cloud profile replacement without syncing to other phones.
+ Object.defineProperty(win,'crankDeviceStorage',{configurable:true,value:legacy});
  Object.defineProperty(win,'localStorage',{configurable:true,value:client});win.crankCloudGarage=client;
  win.addEventListener('pagehide',()=>client.pagehide());
  win.addEventListener('beforeunload',e=>{if(client.pending.size||client.art.size){e.preventDefault();e.returnValue='';}});

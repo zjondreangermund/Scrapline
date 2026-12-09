@@ -53,12 +53,54 @@ export function extractNamedMotorIslands(car,storage,frame){
  }
  return moved;
 }
+// Temporary hinged cover made from the vehicle's own meshes. Keep the
+// original geometries/materials and restore them on close; never hide a shell.
+// A merged donor mesh has no authored hinge: isolate the upper bay surface.
 const accessViews=new WeakMap();
+const coverName=/bonnet|(?:^|[^a-z])hood(?:[^a-z]|$)|engine.?cover|engine.?lid|deck.?lid|engine.?hatch|motorhaube|kapot/i;
+const excluded=/wheel|tyre|tire|brake|rim|seat|driver|racer|interior|headlight|taillight|exhaust|radiator|engineassembly|enginebaymount|enginestorage|bumper|door|mirror|spoiler|wing|undertray/i;
+export function engineAccessCover(car){return accessViews.get(car)?.pivot||null;}
 export function setEngineAccessView(car,open){
- if(!car)return false;const old=accessViews.get(car);if(!open){if(old)for(const [mesh,visible] of old)mesh.visible=visible;accessViews.delete(car);return !!old;}
- if(old)return true;const frame=vehicleEngineFrame(car);if(!frame)return false;const hidden=[];
- for(const mesh of frame.meshes){const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material],paint=materials.some(m=>/bodypaint|body.paint|carpaint/i.test(m?.name||''));
-  if(paint||/^Bonnet$/.test(mesh.name)||/^Bonnet_/.test(mesh.name)){hidden.push([mesh,mesh.visible]);mesh.visible=false;}
+ if(!car)return false;const old=accessViews.get(car);
+ if(!open){if(!old)return false;old.pivot.removeFromParent();for(const r of old.records){r.mesh.visible=r.visible;if(r.original){r.mesh.geometry=r.original;r.remaining.dispose();r.panel.geometry.dispose();}}accessViews.delete(car);car.updateWorldMatrix(true,true);return true;}
+ if(old)return true;const frame=vehicleEngineFrame(car);if(!frame)return false;
+ const {bounds,point,meshes,spec}=frame,sz=bounds.getSize(new T.Vector3()),c=bounds.getCenter(new T.Vector3()),front=spec.position==='front',direction=front?1:-1;
+ const inverse=car.matrixWorld.clone().invert(),records=[],coverBounds=new T.Box3();
+ const eligible=meshes.filter(m=>m.visible&&m.geometry?.attributes.position&&!excluded.test(m.name));
+ const boxOf=m=>m.geometry.boundingBox.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(inverse,m.matrixWorld));
+ const named=eligible.filter(m=>{let found=false;for(let p=m;p&&p!==car;p=p.parent)if(coverName.test(p.name)){found=true;break;}const b=boxOf(m),s=b.getSize(new T.Vector3()),p=b.getCenter(new T.Vector3());return found&&direction*(p.z-c.z)>sz.z*.06&&s.z<sz.z*.55&&s.x<sz.x*1.04&&s.y<sz.y*.55;});
+ const pivot=new T.Group();pivot.name='EngineAccessHinge';
+ function add(mesh,indices=null,rest=null,materialGroups=null){
+  const original=indices?mesh.geometry:null,remaining=indices?subsetGeometry(original,rest):null,geometry=indices?subsetGeometry(original,indices):mesh.geometry;
+  if(indices&&materialGroups){for(const g of materialGroups.take)geometry.addGroup(g.start,g.count,g.materialIndex);for(const g of materialGroups.keep)remaining.addGroup(g.start,g.count,g.materialIndex);}
+  const panel=new T.Mesh(geometry,mesh.material);panel.name='OpeningEngineCover';panel.castShadow=mesh.castShadow;panel.receiveShadow=mesh.receiveShadow;
+  const matrix=new T.Matrix4().multiplyMatrices(inverse,mesh.matrixWorld);matrix.decompose(panel.position,panel.quaternion,panel.scale);
+  geometry.computeBoundingBox();coverBounds.union(geometry.boundingBox.clone().applyMatrix4(matrix));pivot.add(panel);
+  const visible=mesh.visible;if(indices){mesh.geometry=remaining;mesh.visible=rest.length>0;}else mesh.visible=false;
+  records.push({mesh,visible,original,remaining,panel});
  }
- accessViews.set(car,hidden);return true;
+ if(named.length){for(const m of named)add(m);}
+ else {
+  // Restrict the inferred cover to the top of the correct engine compartment.
+  // On a mid-engine car include the rear glass, but not its passenger windshield.
+  const z0=front?c.z+sz.z*.12:spec.position==='mid'?c.z-sz.z*.36:c.z-sz.z*.48;
+  const z1=front?c.z+sz.z*.47:spec.position==='mid'?c.z-sz.z*.065:c.z-sz.z*.18;
+  const xHalf=sz.x*.40,yMin=bounds.min.y+sz.y*(spec.position==='mid'?.48:.38);
+  for(const m of eligible){
+   const box=boxOf(m);if(box.max.z<z0||box.min.z>z1||box.max.y<yMin||box.max.x<c.x-xHalf||box.min.x>c.x+xHalf)continue;
+   const g=m.geometry,pos=g.attributes.position,idx=g.index,xf=new T.Matrix4().multiplyMatrices(inverse,m.matrixWorld),take=[],keep=[],tg=[],kg=[];
+   const verts=Array.from({length:pos.count},(_,i)=>new T.Vector3().fromBufferAttribute(pos,i).applyMatrix4(xf));const n=idx?.count||pos.count,groups=Array.isArray(m.material)?g.groups:[{start:0,count:n,materialIndex:0}];
+   for(const group of groups){let ti=take.length,ki=keep.length;for(let i=group.start;i+2<Math.min(n,group.start+group.count);i+=3){const tri=[0,1,2].map(k=>idx?idx.getX(i+k):i+k),[a,b,d]=tri.map(j=>verts[j]),mid=a.clone().add(b).add(d).multiplyScalar(1/3),normal=b.clone().sub(a).cross(d.clone().sub(a)).normalize();
+    const inside=mid.z>=z0&&mid.z<=z1&&Math.abs(mid.x-c.x)<=xHalf&&mid.y>=yMin&&Math.abs(normal.y)>.28&&tri.every(j=>Math.abs(verts[j].x-c.x)<=sz.x*.49&&verts[j].z>=z0-sz.z*.045&&verts[j].z<=z1+sz.z*.045);
+    (inside?take:keep).push(...tri);
+   }if(take.length>ti)tg.push({start:ti,count:take.length-ti,materialIndex:group.materialIndex});if(keep.length>ki)kg.push({start:ki,count:keep.length-ki,materialIndex:group.materialIndex});}
+   if(take.length)add(m,take,keep,{take:tg,keep:kg});
+  }
+ }
+ if(!records.length)return false;
+ const hinge=new T.Vector3(c.x,coverBounds.min.y,front?coverBounds.min.z:coverBounds.max.z);
+ // Move each panel into hinge-local coordinates without changing its closed pose.
+ for(const panel of pivot.children)panel.position.sub(hinge);
+ pivot.position.copy(hinge);car.add(pivot);pivot.rotation.x=front?-1.02:1.02;
+ pivot.userData={engineAccess:true,inferred:!named.length,position:spec.position};accessViews.set(car,{pivot,records});car.updateWorldMatrix(true,true);return true;
 }
