@@ -22,7 +22,7 @@ export function createPrivateCustoms({directory,alternateHash}={}){
   if(path==='garage'){res.writeHead(303,{...headers,Location:prefix+'garage/'+url.search});res.end();return true;}
   const file=path.slice('garage/'.length);
   if(!file||file==='index.html'){
-   const html=readFileSync(resolve(root,'web/index.html'),'utf8').replace(/<link rel="manifest"[^>]*>/,'').replace('<head>','<head><base href="'+prefix+'garage/"><meta name="crank-private-customs" content="1">');
+   const html=readFileSync(resolve(root,'web/index.html'),'utf8').replace(/<link rel="manifest"[^>]*>/,'').replace('<head>','<head><base href="'+prefix+'garage/"><meta name="crank-private-customs" content="1"><link rel="stylesheet" href="'+prefix+'garage/workshopLayout.css">').replace('<body>','<body class="private-workshop-layout">');
    res.writeHead(200,{...headers,'Content-Type':'text/html; charset=utf-8'});res.end(req.method==='HEAD'?undefined:html);return true;
   }
   if(/^engine-assets\/(?:bmw-s54|bmw-s65|honda-b16a2|honda-b16b|honda-b18c|honda-k20|honda-k20c1|honda-f20c|vw-20t|vw-32vr6|toyota-2jz|nissan-rb26|nissan-vr38|audi-25t|mazda-13b|chevrolet-v8)\.glb$/.test(file)){
