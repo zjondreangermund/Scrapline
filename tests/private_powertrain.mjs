@@ -3,7 +3,7 @@ import {ENGINE_SWAPS,ENGINE_PARTS,engineSetup,engineSwap,engineMultiplier,vehicl
 import {VEHICLE_CATALOG} from '../web/vehicleCatalog.js';
 import {ENGINE_SWAPS as publicSwaps,engineSetup as publicSetup} from '../web/engineUpgrades.js';
 const cars=new Set(VEHICLE_CATALOG.map(c=>c.id));
-assert.equal(Object.keys(ENGINE_SWAPS).length,15);
+assert.equal(Object.keys(ENGINE_SWAPS).length,16);
 for(const [id,engine] of Object.entries(ENGINE_SWAPS)){
  assert.ok(cars.has(engine.donor),id);assert.ok(engine.massKg>100&&engine.massKg<400);
  for(const car of engine.cars){assert.ok(cars.has(car),car);assert.equal(engineSetup({swap:id},car).swap,id);assert.equal(engineSwap(car,{swap:id}),engine);}
@@ -25,4 +25,4 @@ assert.ok(buildEffects({camshafts:'race'}).high>buildEffects({camshafts:'sport'}
 assert.ok(buildEffects({rods:'race'}).durability>buildEffects({rods:'sport'}).durability);
 assert.equal(buildEffects({internals:'race',rods:'race',pistons:'race'}).durability,buildEffects({internals:'race'}).durability,'legacy package does not double-stack internals');
 assert.equal(Object.keys(publicSwaps).length,4);assert.equal(publicSetup({swap:'bmw-s54'},'bmw-e36').swap,undefined);
-console.log('PRIVATE_POWERTRAIN_OK 15 engines; '+new Set(Object.values(ENGINE_SWAPS).flatMap(s=>s.cars)).size+' recipients; 48 unique descriptions; estimated masses; bounded inputs; legacy IDs; public catalogue unchanged');
+console.log('PRIVATE_POWERTRAIN_OK 16 engines; '+new Set(Object.values(ENGINE_SWAPS).flatMap(s=>s.cars)).size+' recipients; 48 unique descriptions; estimated masses; bounded inputs; legacy IDs; public catalogue unchanged');

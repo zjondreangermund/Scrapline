@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {gunzipSync} from 'node:zlib';import {createHash} from 'node:crypto';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import * as T from 'three';
 import {normalizeReplica,REPLICA_CATALOG,loadEngineReplica,cloneEngineReplica} from '../web/track-test/customs/engineReplicas.js';
 const root='web/track-test/customs/engine-assets/',manifest=JSON.parse(readFileSync(root+'manifest.json'));
+assert.deepEqual(new Set(manifest.models.map(m=>m.id)),new Set(Object.entries(REPLICA_CATALOG).filter(([,s])=>s.modular&&s.privateFile).map(([id])=>id)));
 for(const id of manifest.models.map(m=>m.id)){
  const compressed=readFileSync(root+id+'.glb.gz'),bytes=gunzipSync(compressed),report=manifest.models.find(m=>m.id===id);assert.equal(createHash('sha256').update(compressed).digest('hex'),report.sha256);assert.ok(compressed.length<550000);assert.equal(bytes.readUInt32LE(0),0x46546c67);
  const source=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');const model=normalizeReplica(source.scene,REPLICA_CATALOG[id]);assert.equal(model.userData.modularEngine,true);assert.equal(model.userData.layout,REPLICA_CATALOG[id].layout);let triangles=0;
- for(const name of ['EngineBlock','CylinderHead','ValveCover','IntakePlenum','ExhaustHeader','ThrottleBody','Piston','ConnectingRod','Crankshaft','Camshaft','HeadGasket','Flywheel'])assert.ok(model.getObjectByName(name),id+' '+name);
+ for(const name of (id==='mazda-13b'?['RotorHousing','RotorEndplate','Rotor','EccentricShaft','IntakePlenum','ExhaustHeader','ThrottleBody','Flywheel']:['EngineBlock','CylinderHead','ValveCover','IntakePlenum','ExhaustHeader','ThrottleBody','Piston','ConnectingRod','Crankshaft','Camshaft','HeadGasket','Flywheel']))assert.ok(model.getObjectByName(name),id+' '+name);
  model.traverse(o=>{if(o.isMesh){const p=o.geometry.attributes.position;for(const n of p.array)assert.ok(Number.isFinite(n));triangles+=(o.geometry.index?.count||p.count)/3;}});assert.equal(triangles,report.triangles);assert.ok(triangles<70000);assert.ok(model.children.length<=70);const size=new T.Box3().setFromObject(model).getSize(new T.Vector3());assert.ok(Math.abs(Math.max(size.x,size.y,size.z)-1.05)<1e-5);
  console.log('MODULAR_ENGINE_ASSET_OK',id,triangles,'triangles',model.children.length,'drawables',compressed.length,'bytes');
 }

@@ -25,7 +25,7 @@ export function createPrivateCustoms({directory,alternateHash}={}){
    const html=readFileSync(resolve(root,'web/index.html'),'utf8').replace(/<link rel="manifest"[^>]*>/,'').replace('<head>','<head><base href="'+prefix+'garage/"><meta name="crank-private-customs" content="1">');
    res.writeHead(200,{...headers,'Content-Type':'text/html; charset=utf-8'});res.end(req.method==='HEAD'?undefined:html);return true;
   }
-  if(/^engine-assets\/(?:bmw-s54|bmw-s65|honda-b16a2|honda-b16b|honda-b18c|honda-k20|honda-k20c1|honda-f20c)\.glb$/.test(file)){
+  if(/^engine-assets\/(?:bmw-s54|bmw-s65|honda-b16a2|honda-b16b|honda-b18c|honda-k20|honda-k20c1|honda-f20c|vw-20t|vw-32vr6|toyota-2jz|nissan-rb26|nissan-vr38|audi-25t|mazda-13b|chevrolet-v8)\.glb$/.test(file)){
    const target=resolve(root,'web/track-test/customs',file+'.gz');if(!existsSync(target))return deny();
    const bytes=readFileSync(target);res.writeHead(200,{...headers,'Content-Type':'model/gltf-binary','Content-Encoding':'gzip','Content-Length':bytes.length,...(url.searchParams.has('download')?{'Content-Disposition':'attachment; filename="'+file.split('/').at(-1)+'"'}:{})});res.end(req.method==='HEAD'?undefined:bytes);return true;
   }
