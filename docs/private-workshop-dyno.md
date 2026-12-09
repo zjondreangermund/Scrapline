@@ -10,3 +10,5 @@ Validation:
 
 - `npm test`: existing regression suite plus automatic dyno coverage for all 43 stock vehicle profiles.
 - `npm run test:private-dyno:browser`: real Chromium / E36 asset, desktop and phone layouts, actual automatic and manual controls, part and saved tune changes between runs, previous-run comparison, airbrush and install flows, clean exit, and no public API writes.
+
+Mobile view follow-up: the camera fits visible vehicle meshes with a lower viewing angle, excluding hidden variants. The dyno tabs and automatic driver/gear/run controls share one compact row in landscape. The panel's top grip supports drag and keyboard resizing, with a minimum remaining vehicle preview even after rotation. View car / Show controls folds the panel without stopping the dyno session. Native vertical touch scrolling remains available when a gesture starts on a horizontally scrollable part card.

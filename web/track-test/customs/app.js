@@ -1,3 +1,4 @@
+import {workshopPoints,workshopBounds} from './workshopFraming.js';
 import {mountWorkshopLayout} from './workshopLayout.js';
 import {stockEngineSpec,engineVisualId} from './stockEngineCatalog.js';
 import {setEngineAccessView} from './vehicleEngineBays.js';
@@ -27,7 +28,7 @@ import {GarageShowroom,bindLobby} from './garageShowroom.js';
 import {TUNING_PARTS,tuningSetup,tunedDrivetrain,onlineTuning} from './raceTuning.js';
 import {TuningLock} from './tuningLock.js';
 import {disposeCar} from './carResources.js';
-import {workshopZoom,fitZoom} from './workshopCamera.js';
+import {fitZoom} from './workshopCamera.js';
 import {requestLandscape} from './landscape.js';
 import {safeSurfaceScale,syncRenderSurface,toggleFullscreen,fullscreenActive} from './fullscreen.js';
 import {createWorkshop} from './workshop.js';
@@ -379,24 +380,23 @@ function applyCustomization() {
 }
 function updateWorkshopCamera(w=container.clientWidth,h=container.clientHeight){
   if(!camera||!workshopFrame||!currentCar)return;
-  const bounds=new THREE.Box3().setFromObject(garageLab?.focusObject||currentCar),corners=[];
-  if(bounds.isEmpty())return;
-  for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])corners.push(new THREE.Vector3(x,y,z));
+  const corners=workshopPoints(garageLab?.focusObject||currentCar);
+  if(!corners.length)return;
   camera.clearViewOffset();camera.aspect=Math.max(1,w)/Math.max(1,h);
-  camera.zoom=workshopZoom(workshopFrame.height,h,workshopFrame.zoom,fitZoom(camera,corners,.92));camera.updateProjectionMatrix();garageDirty=true;
+  camera.zoom=Math.max(.05,fitZoom(camera,corners,.84));camera.updateProjectionMatrix();garageDirty=true;
 }
 function saveGarageView(view=''){if(!camera||!controls||workshopFrame||race?.phase!=='garage')return;const p=garageView({position:stableCameraVector(camera.position),target:stableCameraVector(controls.target),view});if(p)writePreference(GARAGE_VIEW_KEY,p);}
 function syncGarageView(){const p=garageView(readPreference(GARAGE_VIEW_KEY));document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('selected',b.dataset.view===p?.view));}
 function beginWorkshopCamera(){
   if(!camera||!currentCar)return;
   saveGarageView(garageView(readPreference(GARAGE_VIEW_KEY))?.view||'');workshopFrame={height:Math.max(1,container.clientHeight),zoom:camera.zoom};
-  const target=new THREE.Box3().setFromObject(currentCar).getCenter(new THREE.Vector3());
+  const target=workshopBounds(currentCar).getCenter(new THREE.Vector3());
   camera.position.add(target.clone().sub(controls.target));controls.target.copy(target);controls.update();camera.clearViewOffset();
 }
 function focusLab(object){
  if(!camera||!controls||!currentCar)return;
- const target=new THREE.Box3().setFromObject(object||currentCar).getCenter(new THREE.Vector3());
- controls.target.copy(target);camera.position.copy(target).add(new THREE.Vector3(3.0,2.3,3.2));controls.update();
+ const target=workshopBounds(object||currentCar).getCenter(new THREE.Vector3());
+ controls.target.copy(target);camera.position.copy(target).add(new THREE.Vector3(4.4,1.35,5.4));controls.update();
  if(workshopFrame)updateWorkshopCamera();garageDirty=true;
 }
 function focusView(view) {
