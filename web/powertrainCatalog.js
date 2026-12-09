@@ -113,7 +113,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "veloforge-alpha-intake",
    "VeloForge · Short-runner plenum",
    0.012,
-   "Sprint response with reduced low-speed or endurance margin; supporting components matter.",
+   "Short-runner plenum: Sprint response with reduced low-speed or endurance margin; supporting components matter.",
    {
     "rev": 0.07,
     "high": 0.065,
@@ -127,7 +127,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "ironforge-alpha-intake",
    "Ironforge · Reinforced boost manifold",
    0.008,
-   "Sustained load protection with added inertia or parasitic loss; supporting components matter.",
+   "Reinforced boost manifold: Sustained load protection with added inertia or parasitic loss; supporting components matter.",
    {
     "high": 0.025,
     "heat": -2,
@@ -141,7 +141,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "torquelab-alpha-intake",
    "TorqueLab · Variable-length runners",
    0.006,
-   "Midrange balance with a modest response or thermal compromise; supporting components matter.",
+   "Variable-length runners: Midrange balance with a modest response or thermal compromise; supporting components matter.",
    {
     "low": 0.045,
     "high": 0.015,
@@ -208,7 +208,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "veloforge-alpha-exhaust",
    "VeloForge · Short primary header",
    0.012,
-   "Sprint response with reduced low-speed or endurance margin; supporting components matter.",
+   "Short primary header: Sprint response with reduced low-speed or endurance margin; supporting components matter.",
    {
     "rev": 0.07,
     "high": 0.065,
@@ -222,7 +222,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "ironforge-alpha-exhaust",
    "Ironforge · High-flow turbo manifold",
    0.008,
-   "Sustained load protection with added inertia or parasitic loss; supporting components matter.",
+   "High-flow turbo manifold: Sustained load protection with added inertia or parasitic loss; supporting components matter.",
    {
     "high": 0.025,
     "heat": -2,
@@ -236,7 +236,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "torquelab-alpha-exhaust",
    "TorqueLab · Stepped street header",
    0.006,
-   "Midrange balance with a modest response or thermal compromise; supporting components matter.",
+   "Stepped street header: Midrange balance with a modest response or thermal compromise; supporting components matter.",
    {
     "low": 0.045,
     "high": 0.015,
@@ -302,7 +302,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "veloforge-alpha-ecu",
    "VeloForge · High-RPM calibration",
    0.012,
-   "Sprint response with reduced low-speed or endurance margin; supporting components matter.",
+   "High-RPM calibration: Sprint response with reduced low-speed or endurance margin; supporting components matter.",
    {
     "rev": 0.07,
     "high": 0.065,
@@ -316,7 +316,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "ironforge-alpha-ecu",
    "Ironforge · Boost protection calibration",
    0.008,
-   "Sustained load protection with added inertia or parasitic loss; supporting components matter.",
+   "Boost protection calibration: Sustained load protection with added inertia or parasitic loss; supporting components matter.",
    {
     "high": 0.025,
     "heat": -2,
@@ -330,7 +330,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "torquelab-alpha-ecu",
    "TorqueLab · Adaptive torque calibration",
    0.006,
-   "Midrange balance with a modest response or thermal compromise; supporting components matter.",
+   "Adaptive torque calibration: Midrange balance with a modest response or thermal compromise; supporting components matter.",
    {
     "low": 0.045,
     "high": 0.015,
@@ -396,7 +396,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "veloforge-alpha-fuel",
    "VeloForge · Fast pulse injectors",
    0.012,
-   "Sprint response with reduced low-speed or endurance margin; supporting components matter.",
+   "Fast pulse injectors: Sprint response with reduced low-speed or endurance margin; supporting components matter.",
    {
     "rev": 0.07,
     "high": 0.065,
@@ -410,7 +410,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "ironforge-alpha-fuel",
    "Ironforge · High-capacity fuel rail",
    0.008,
-   "Sustained load protection with added inertia or parasitic loss; supporting components matter.",
+   "High-capacity fuel rail: Sustained load protection with added inertia or parasitic loss; supporting components matter.",
    {
     "high": 0.025,
     "heat": -2,
@@ -424,7 +424,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "torquelab-alpha-fuel",
    "TorqueLab · Progressive staged injectors",
    0.006,
-   "Midrange balance with a modest response or thermal compromise; supporting components matter.",
+   "Progressive staged injectors: Midrange balance with a modest response or thermal compromise; supporting components matter.",
    {
     "low": 0.045,
     "high": 0.015,
@@ -488,7 +488,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "veloforge-alpha-cooling",
    "VeloForge · Lightweight radiator",
    0,
-   "Sprint response with reduced low-speed or endurance margin; supporting components matter.",
+   "Lightweight radiator: Sprint response with reduced low-speed or endurance margin; supporting components matter.",
    {
     "rev": 0.04,
     "mass": -0.7,
@@ -502,7 +502,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "ironforge-alpha-cooling",
    "Ironforge · Large endurance radiator",
    0,
-   "Sustained load protection with added inertia or parasitic loss; supporting components matter.",
+   "Large endurance radiator: Sustained load protection with added inertia or parasitic loss; supporting components matter.",
    {
     "heat": -6,
     "durability": 0.12,
@@ -516,7 +516,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "torquelab-alpha-cooling",
    "TorqueLab · Variable-flow cooling",
    0,
-   "Midrange balance with a modest response or thermal compromise; supporting components matter.",
+   "Variable-flow cooling: Midrange balance with a modest response or thermal compromise; supporting components matter.",
    {
     "heat": -3,
     "durability": 0.04,
@@ -587,7 +587,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "veloforge-alpha-flywheel",
    "VeloForge · Low inertia flywheel",
    0,
-   "Sprint response with reduced low-speed or endurance margin; supporting components matter.",
+   "Low inertia flywheel: Sprint response with reduced low-speed or endurance margin; supporting components matter.",
    {
     "rev": 0.07,
     "high": 0.02,
@@ -602,7 +602,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "ironforge-alpha-flywheel",
    "Ironforge · Reinforced steel flywheel",
    0,
-   "Sustained load protection with added inertia or parasitic loss; supporting components matter.",
+   "Reinforced steel flywheel: Sustained load protection with added inertia or parasitic loss; supporting components matter.",
    {
     "high": 0.025,
     "heat": -2,
@@ -617,7 +617,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "torquelab-alpha-flywheel",
    "TorqueLab · Medium inertia flywheel",
    0,
-   "Midrange balance with a modest response or thermal compromise; supporting components matter.",
+   "Medium inertia flywheel: Midrange balance with a modest response or thermal compromise; supporting components matter.",
    {
     "low": 0.045,
     "high": 0.015,
@@ -687,7 +687,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "veloforge-alpha-pistons",
    "VeloForge · Light forged pistons",
    0,
-   "Sprint response with reduced low-speed or endurance margin; supporting components matter.",
+   "Light forged pistons: Sprint response with reduced low-speed or endurance margin; supporting components matter.",
    {
     "rev": 0.07,
     "high": 0.02,
@@ -701,7 +701,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "ironforge-alpha-pistons",
    "Ironforge · Reinforced low-compression pistons",
    0,
-   "Sustained load protection with added inertia or parasitic loss; supporting components matter.",
+   "Reinforced low-compression pistons: Sustained load protection with added inertia or parasitic loss; supporting components matter.",
    {
     "high": 0.025,
     "heat": -2,
@@ -715,7 +715,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "torquelab-alpha-pistons",
    "TorqueLab · Balanced forged pistons",
    0,
-   "Midrange balance with a modest response or thermal compromise; supporting components matter.",
+   "Balanced forged pistons: Midrange balance with a modest response or thermal compromise; supporting components matter.",
    {
     "low": 0.045,
     "high": 0.015,
@@ -781,7 +781,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "veloforge-alpha-rods",
    "VeloForge · Light tapered rods",
    0,
-   "Sprint response with reduced low-speed or endurance margin; supporting components matter.",
+   "Light tapered rods: Sprint response with reduced low-speed or endurance margin; supporting components matter.",
    {
     "rev": 0.07,
     "high": 0.02,
@@ -795,7 +795,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "ironforge-alpha-rods",
    "Ironforge · Reinforced forged rods",
    0,
-   "Sustained load protection with added inertia or parasitic loss; supporting components matter.",
+   "Reinforced forged rods: Sustained load protection with added inertia or parasitic loss; supporting components matter.",
    {
     "high": 0.025,
     "heat": -2,
@@ -809,7 +809,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "torquelab-alpha-rods",
    "TorqueLab · Balanced steel rods",
    0,
-   "Midrange balance with a modest response or thermal compromise; supporting components matter.",
+   "Balanced steel rods: Midrange balance with a modest response or thermal compromise; supporting components matter.",
    {
     "low": 0.045,
     "high": 0.015,
@@ -880,7 +880,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "veloforge-alpha-crankshaft",
    "VeloForge · Light balanced crank",
    0,
-   "Sprint response with reduced low-speed or endurance margin; supporting components matter.",
+   "Light balanced crank: Sprint response with reduced low-speed or endurance margin; supporting components matter.",
    {
     "rev": 0.07,
     "high": 0.02,
@@ -894,7 +894,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "ironforge-alpha-crankshaft",
    "Ironforge · Reinforced forged crank",
    0,
-   "Sustained load protection with added inertia or parasitic loss; supporting components matter.",
+   "Reinforced forged crank: Sustained load protection with added inertia or parasitic loss; supporting components matter.",
    {
     "high": 0.025,
     "heat": -2,
@@ -908,7 +908,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "torquelab-alpha-crankshaft",
    "TorqueLab · Medium stroke crank",
    0,
-   "Midrange balance with a modest response or thermal compromise; supporting components matter.",
+   "Medium stroke crank: Midrange balance with a modest response or thermal compromise; supporting components matter.",
    {
     "low": 0.045,
     "high": 0.015,
@@ -974,7 +974,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "veloforge-alpha-camshafts",
    "VeloForge · High-RPM profile cams",
    0.012,
-   "Sprint response with reduced low-speed or endurance margin; supporting components matter.",
+   "High-RPM profile cams: Sprint response with reduced low-speed or endurance margin; supporting components matter.",
    {
     "rev": 0.07,
     "high": 0.065,
@@ -988,7 +988,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "ironforge-alpha-camshafts",
    "Ironforge · Boost overlap cams",
    0.008,
-   "Sustained load protection with added inertia or parasitic loss; supporting components matter.",
+   "Boost overlap cams: Sustained load protection with added inertia or parasitic loss; supporting components matter.",
    {
     "high": 0.025,
     "heat": -2,
@@ -1002,7 +1002,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "torquelab-alpha-camshafts",
    "TorqueLab · Progressive lift cams",
    0.006,
-   "Midrange balance with a modest response or thermal compromise; supporting components matter.",
+   "Progressive lift cams: Midrange balance with a modest response or thermal compromise; supporting components matter.",
    {
     "low": 0.045,
     "high": 0.015,
@@ -1071,7 +1071,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "veloforge-alpha-valves",
    "VeloForge · Light alloy valves",
    0.012,
-   "Sprint response with reduced low-speed or endurance margin; supporting components matter.",
+   "Light alloy valves: Sprint response with reduced low-speed or endurance margin; supporting components matter.",
    {
     "rev": 0.07,
     "high": 0.065,
@@ -1085,7 +1085,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "ironforge-alpha-valves",
    "Ironforge · High-temperature valves",
    0.008,
-   "Sustained load protection with added inertia or parasitic loss; supporting components matter.",
+   "High-temperature valves: Sustained load protection with added inertia or parasitic loss; supporting components matter.",
    {
     "high": 0.025,
     "heat": -2,
@@ -1099,7 +1099,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "torquelab-alpha-valves",
    "TorqueLab · Balanced flow valves",
    0.006,
-   "Midrange balance with a modest response or thermal compromise; supporting components matter.",
+   "Balanced flow valves: Midrange balance with a modest response or thermal compromise; supporting components matter.",
    {
     "low": 0.045,
     "high": 0.015,
@@ -1165,7 +1165,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "veloforge-alpha-bearings",
    "VeloForge · Low friction shells",
    0,
-   "Sprint response with reduced low-speed or endurance margin; supporting components matter.",
+   "Low friction shells: Sprint response with reduced low-speed or endurance margin; supporting components matter.",
    {
     "rev": 0.04,
     "mass": -0.7,
@@ -1178,7 +1178,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "ironforge-alpha-bearings",
    "Ironforge · High-load shells",
    0,
-   "Sustained load protection with added inertia or parasitic loss; supporting components matter.",
+   "High-load shells: Sustained load protection with added inertia or parasitic loss; supporting components matter.",
    {
     "heat": -6,
     "durability": 0.12,
@@ -1191,7 +1191,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "torquelab-alpha-bearings",
    "TorqueLab · Balanced coated shells",
    0,
-   "Midrange balance with a modest response or thermal compromise; supporting components matter.",
+   "Balanced coated shells: Midrange balance with a modest response or thermal compromise; supporting components matter.",
    {
     "heat": -3,
     "durability": 0.04,
@@ -1255,7 +1255,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "veloforge-alpha-gasket",
    "VeloForge · Thin steel gasket",
    0,
-   "Sprint response with reduced low-speed or endurance margin; supporting components matter.",
+   "Thin steel gasket: Sprint response with reduced low-speed or endurance margin; supporting components matter.",
    {
     "rev": 0.04,
     "mass": -0.7,
@@ -1268,7 +1268,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "ironforge-alpha-gasket",
    "Ironforge · Reinforced boost gasket",
    0,
-   "Sustained load protection with added inertia or parasitic loss; supporting components matter.",
+   "Reinforced boost gasket: Sustained load protection with added inertia or parasitic loss; supporting components matter.",
    {
     "heat": -6,
     "durability": 0.12,
@@ -1281,7 +1281,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "torquelab-alpha-gasket",
    "TorqueLab · Composite sealing gasket",
    0,
-   "Midrange balance with a modest response or thermal compromise; supporting components matter.",
+   "Composite sealing gasket: Midrange balance with a modest response or thermal compromise; supporting components matter.",
    {
     "heat": -3,
     "durability": 0.04,
@@ -1349,7 +1349,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "veloforge-alpha-oilpump",
    "VeloForge · Compact oil pump",
    0,
-   "Sprint response with reduced low-speed or endurance margin; supporting components matter.",
+   "Compact oil pump: Sprint response with reduced low-speed or endurance margin; supporting components matter.",
    {
     "rev": 0.04,
     "mass": -0.7,
@@ -1362,7 +1362,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "ironforge-alpha-oilpump",
    "Ironforge · High-pressure oil pump",
    0,
-   "Sustained load protection with added inertia or parasitic loss; supporting components matter.",
+   "High-pressure oil pump: Sustained load protection with added inertia or parasitic loss; supporting components matter.",
    {
     "heat": -6,
     "durability": 0.12,
@@ -1375,7 +1375,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "torquelab-alpha-oilpump",
    "TorqueLab · Regulated oil pump",
    0,
-   "Midrange balance with a modest response or thermal compromise; supporting components matter.",
+   "Regulated oil pump: Midrange balance with a modest response or thermal compromise; supporting components matter.",
    {
     "heat": -3,
     "durability": 0.04,
@@ -1440,7 +1440,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "veloforge-alpha-timing",
    "VeloForge · Light sprocket drive",
    0,
-   "Sprint response with reduced low-speed or endurance margin; supporting components matter.",
+   "Light sprocket drive: Sprint response with reduced low-speed or endurance margin; supporting components matter.",
    {
     "rev": 0.07,
     "high": 0.02,
@@ -1454,7 +1454,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "ironforge-alpha-timing",
    "Ironforge · Heavy-duty chain drive",
    0,
-   "Sustained load protection with added inertia or parasitic loss; supporting components matter.",
+   "Heavy-duty chain drive: Sustained load protection with added inertia or parasitic loss; supporting components matter.",
    {
     "high": 0.025,
     "heat": -2,
@@ -1468,7 +1468,7 @@ export const PART_ALTERNATIVES=Object.freeze({
    "torquelab-alpha-timing",
    "TorqueLab · Adjustable timing drive",
    0,
-   "Midrange balance with a modest response or thermal compromise; supporting components matter.",
+   "Adjustable timing drive: Midrange balance with a modest response or thermal compromise; supporting components matter.",
    {
     "low": 0.045,
     "high": 0.015,
