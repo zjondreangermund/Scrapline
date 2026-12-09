@@ -13,7 +13,31 @@ export function vehicleEngineFrame(car){
  const point=new T.Vector3(center.x,bounds.min.y+Math.min(.92,Math.max(.52,height*.43))/scale.y,center.z+size.z*(spec.position==='rear'?-.33:spec.position==='mid'?-.17:.27));
  const engineSize=new T.Vector3(Math.min(1.05,width*.57),spec.layout.includes('flat')?.42:.62,spec.orientation==='transverse'?.73:1.0);
  const zone=new T.Box3().setFromCenterAndSize(point,new T.Vector3(Math.min(1.4,width*.8)/scale.x,.93/scale.y,Math.min(1.45,length*.34)/scale.z));
- return {spec,point,size:engineSize,scale,zone,meshes};
+ return {spec,point,size:engineSize,scale,zone,meshes,bounds};
+}
+// Measure the closed exterior in the car's own coordinate system. Only body
+// paint and explicitly named bonnet/deck meshes qualify, not engines or wheels.
+// Cached by the bay owner before engine access is opened.
+export function engineBayClearance(car,frame,point=frame.point,size=frame.size){
+ const {bounds,scale,meshes}=frame;
+ const body=meshes.filter(o=>{const materials=Array.isArray(o.material)?o.material:[o.material];return /bonnet|(?:^|_)hood(?:_|$)|engine.?lid|deck.?lid/i.test(o.name)||materials.some(m=>/bodypaint|body.paint|carpaint/i.test(m?.name||''));});
+ const ray=new T.Raycaster(),inverse=car.matrixWorld.clone().invert();
+ const direction=new T.Vector3(0,-1,0).transformDirection(car.matrixWorld);
+ let top=size.y*.5-.04;
+ const bottom=Math.max(-size.y*.5,(bounds.min.y-point.y)*scale.y+.15);
+ if(body.length){
+  for(const x of [-.42,0,.42])for(const z of [-.42,0,.42]){
+   const origin=new T.Vector3(point.x+x*size.x/scale.x,bounds.max.y+.25/scale.y,point.z+z*size.z/scale.z).applyMatrix4(car.matrixWorld);
+   ray.set(origin,direction);
+   const hit=ray.intersectObjects(body,false)[0];if(!hit)continue;
+   const y=(hit.point.clone().applyMatrix4(inverse).y-point.y)*scale.y;
+   // Ignore undertray/floor hits in gaps in the body surface.
+   if(y>bottom+.10)top=Math.min(top,y-.035);
+  }
+ }
+ // Leave a finite positive envelope even on incomplete imported body meshes.
+ if(top<=bottom+.03)top=bottom+.03;
+ return {size:new T.Vector3(size.x*.94,top-bottom,size.z*.94),centerY:(top+bottom)/2};
 }
 export function extractNamedMotorIslands(car,storage,frame){
  const moved=[];car.updateWorldMatrix(true,true);
