@@ -139,7 +139,7 @@ function fitEngine(car,next,envelope){
  const baySize=envelope.size;
  const spec=stockEngineSpec(car.userData.vehicleId);next.rotation.y=spec?.orientation==='transverse'?0:Math.PI/2;
  next.updateMatrixWorld(true);const b=new T.Box3();for(const o of next.children)if(o.visible)b.union(new T.Box3().setFromObject(o));const size=b.getSize(new T.Vector3()),center=b.getCenter(new T.Vector3()),fit=Math.min(1,baySize.x/Math.max(.01,size.x),baySize.y/Math.max(.01,size.y),baySize.z/Math.max(.01,size.z));
- next.scale.setScalar(fit);next.position.copy(center.multiplyScalar(-fit));next.position.y+=envelope.centerY;
+ next.scale.setScalar(fit);next.position.copy(center.multiplyScalar(-fit));next.position.y+=envelope.centerY;next.userData.fitEnvelope={size:baySize.toArray(),centerY:envelope.centerY};
 }
 export function prepareEngineBay(car){return !!initBay(car);}
 function destroyAssembly(group){
