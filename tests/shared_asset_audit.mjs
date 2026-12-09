@@ -8,7 +8,7 @@ const local=url=>url.startsWith('/game/')?url.slice(1):'web/'+url.replace(/^\.?\
 const present=url=>existsSync(local(url))||existsSync(local(url)+'.gz');
 const check=url=>assert.ok(present(url),'Missing shared asset '+url);
 for(const car of VEHICLE_CATALOG)check(car.path);
-for(const e of Object.values(REPLICA_CATALOG))check('/assets/workshop/'+e.file);
+for(const e of Object.values(REPLICA_CATALOG))check((e.privateFile?'/engine-assets/':'/assets/workshop/')+e.file);
 for(const name of ['mural-1.jpg','mural-2.jpg','mural-3.jpg'])check('/assets/workshop/'+name);
 check('/game/assets/race-starter.glb');check('/downloads/crank.apk');
 const refs=new Set();for(const name of readdirSync('web')){if(!/\.(js|html)$/.test(name))continue;const s=readFileSync('web/'+name,'utf8');for(const m of s.matchAll(/['"`]((?:\/game\/assets\/|\/assets\/|\.\/assets\/)[a-zA-Z0-9_./-]+\.(?:glb|wav|mp3|jpg|png|webp))['"`]/g))refs.add(m[1]);}for(const url of refs)check(url);
