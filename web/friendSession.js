@@ -11,7 +11,7 @@ export class FriendSession{
   const save=()=>{try{this.storage?.setItem('scrapline-friend-token',room.reconnectionToken);}catch{}};save();
   room.onMessage('voiceStatus',m=>{if(this.room===room&&!this.dropped)this.onVoiceStatus(m);});room.onMessage('voiceFrame',m=>{if(this.room===room&&!this.dropped)this.onVoiceFrame(m);});
   room.onMessage('chat',m=>{if(this.room===room)this.onChat(m);});room.onMessage('chatHistory',messages=>{if(this.room===room&&Array.isArray(messages))this.onChatHistory(messages.slice(-40));});
-  room.onMessage('snapshot',s=>{if(this.room!==room)return;this.latest=s;this.onSnapshot(s);});room.onMessage('event',e=>{if(this.room===room)this.onEvent(e);});room.onMessage('pong',reply=>{
+  room.onMessage('snapshot',s=>{if(this.room!==room)return;this.latest=s;this.snapshotReceivedAt=performance.now();this.onSnapshot(s);});room.onMessage('event',e=>{if(this.room===room)this.onEvent(e);});room.onMessage('pong',reply=>{
    const sent=typeof reply==='number'?reply:reply?.sent;if(this.room!==room||sent!==this.pingSent)return;
    const now=performance.now(),ms=now-sent;if(ms>=0&&ms<10000)this.pingMs=ms;
    if(reply&&typeof reply==='object'&&this.serverClock.observe(sent,now,reply.serverTime))room.send('clockAck',reply.token);
@@ -23,7 +23,8 @@ export class FriendSession{
   room.onError(()=>this.onStatus('Connection error. Trying to restore the room…'));
   room.send('sync');room.send('chatSync');room.send('voiceSync');this.onConnection(true);this.onStatus('Connected. Share your room code.');
  }
- input(throttle,shift=false,steer=0,burnout=false){if(!this.room||this.dropped)return;const seq=++this.seq,at=this.serverNow(),timing=at!=null&&['countdown','running'].includes(this.latest?.phase)?{at:Math.max(this.lastInputAt,at),race:this.latest.race}:{};if(timing.at!=null)this.lastInputAt=timing.at;this.lastSentAt=timing.at;this.room.send('input',{...timing,seq,throttle:Math.max(0,Math.min(1,throttle||0)),shift:!!shift,burnout:!!burnout,steer:Math.max(-1,Math.min(1,steer||0))});return seq;}
+ input(throttle,shift=false,steer=0,burnout=false){if(!this.room||this.dropped)return;const seq=++this.seq,at=this.inputTime(),timing=at!=null&&['countdown','running'].includes(this.latest?.phase)?{at:Math.max(this.lastInputAt,at),race:this.latest.race}:{};if(timing.at!=null)this.lastInputAt=timing.at;this.lastSentAt=timing.at;this.room.send('input',{...timing,seq,throttle:Math.max(0,Math.min(1,throttle||0)),shift:!!shift,burnout:!!burnout,steer:Math.max(-1,Math.min(1,steer||0))});return seq;}
+ inputTime(now=performance.now()){const estimate=this.serverClock?.now(now);if(estimate==null)return null;const snapshot=this.latest;if(!Number.isFinite(snapshot?.serverTime)||!Number.isFinite(this.snapshotReceivedAt))return estimate;const elapsed=Math.max(0,Math.min(.05,(now-this.snapshotReceivedAt)/1000)),transit=Math.max(0,Math.min(.375,(this.pingMs||0)/2000));return Math.max(snapshot.serverTime,Math.min(estimate,snapshot.serverTime+elapsed+transit));}
  serverNow(){return this.serverClock?.now()??null;}
  chat(text){if(!this.room||this.dropped)return false;this.room.send('chat',{text});return true;}
  voice(enabled,token){if(!this.room||this.dropped)return false;this.room.send('voiceToggle',{enabled:!!enabled,token});return true;}
