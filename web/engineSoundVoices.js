@@ -1,3 +1,4 @@
+import {SWAP_VOICES} from './swapSoundProfiles.js';
 import {PerformanceSoundEngine} from './performanceSoundCore.js';
 import {ADDITIONAL_VOICES} from './fleetSoundProfiles.js';
 export {FLEET_SOUND_IDS} from './fleetSoundProfiles.js';
@@ -9,6 +10,7 @@ import {CombustionEngine} from './combustionCore.js';
 const original={cylinders:6,banks:[0,1,0,1,0,1],displacement:3.5,exhaust:[92,310,920],intake:[230,1080],pulse:.0027,rasp:.18,turbo:.5};
 export const PREVIEW_VOICES={
  ...ADDITIONAL_VOICES,
+ ...SWAP_VOICES,
  'rx7-13b':{label:'RX-7 · 13B twin-turbo rotary',engine:'rotary-13b',config:{rotors:2},limiter:8000,gears:5},
  'supra-2jz':{label:'Supra · 2JZ twin-turbo six',engine:'six-2jz',config:{cylinders:6},limiter:7200,gears:6},
  'bmw-original':{label:'E30 · original approved tone',config:original,limiter:6500,gears:5},

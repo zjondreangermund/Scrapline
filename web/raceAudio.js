@@ -82,7 +82,7 @@ export class RaceAudio {
   }
   async loadEngineProfile(profile){
     // Use the same RS3-inspired R8 engine when a WebView refuses AudioWorklet.
-    if(profile.synthesis?.rs3Roar)return this.loadPreviewFallback(profile);
+    if(profile.synthesis?.rs3Roar||profile.synthesis?.previewVoice?.startsWith('swap-'))return this.loadPreviewFallback(profile);
     const version=this.engineLoadVersion,ctx=this.ctx,descriptors=isR8(profile)?profile.recordedBank:profile.steady?[profile.steady]:profile.layers||[{url:profile.url,baseRpm:profile.baseRpm||3000}];
     const decoded=await Promise.all(descriptors.map(async descriptor=>{
       try{
