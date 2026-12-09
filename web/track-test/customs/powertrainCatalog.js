@@ -108,6 +108,47 @@ export const PART_ALTERNATIVES=Object.freeze({
     "mass": 2.5
    },
    "race"
+  ],
+  [
+   "veloforge-alpha-intake",
+   "VeloForge · Short-runner plenum",
+   0.012,
+   "Short-runner plenum: Sprint response with reduced low-speed or endurance margin; supporting components matter.",
+   {
+    "rev": 0.07,
+    "high": 0.065,
+    "low": -0.035,
+    "durability": -0.045,
+    "mass": -0.6
+   },
+   "sport"
+  ],
+  [
+   "ironforge-alpha-intake",
+   "Ironforge · Reinforced boost manifold",
+   0.008,
+   "Reinforced boost manifold: Sustained load protection with added inertia or parasitic loss; supporting components matter.",
+   {
+    "high": 0.025,
+    "heat": -2,
+    "durability": 0.14,
+    "mass": 1.2,
+    "rev": -0.04
+   },
+   "race"
+  ],
+  [
+   "torquelab-alpha-intake",
+   "TorqueLab · Variable-length runners",
+   0.006,
+   "Variable-length runners: Midrange balance with a modest response or thermal compromise; supporting components matter.",
+   {
+    "low": 0.045,
+    "high": 0.015,
+    "heat": 2,
+    "rev": -0.015
+   },
+   "sport"
   ]
  ],
  "exhaust": [
@@ -162,6 +203,47 @@ export const PART_ALTERNATIVES=Object.freeze({
     "durability": -0.06
    },
    "race"
+  ],
+  [
+   "veloforge-alpha-exhaust",
+   "VeloForge · Short primary header",
+   0.012,
+   "Short primary header: Sprint response with reduced low-speed or endurance margin; supporting components matter.",
+   {
+    "rev": 0.07,
+    "high": 0.065,
+    "low": -0.035,
+    "durability": -0.045,
+    "mass": -0.6
+   },
+   "sport"
+  ],
+  [
+   "ironforge-alpha-exhaust",
+   "Ironforge · High-flow turbo manifold",
+   0.008,
+   "High-flow turbo manifold: Sustained load protection with added inertia or parasitic loss; supporting components matter.",
+   {
+    "high": 0.025,
+    "heat": -2,
+    "durability": 0.14,
+    "mass": 1.2,
+    "rev": -0.04
+   },
+   "race"
+  ],
+  [
+   "torquelab-alpha-exhaust",
+   "TorqueLab · Stepped street header",
+   0.006,
+   "Stepped street header: Midrange balance with a modest response or thermal compromise; supporting components matter.",
+   {
+    "low": 0.045,
+    "high": 0.015,
+    "heat": 2,
+    "rev": -0.015
+   },
+   "sport"
   ]
  ],
  "ecu": [
@@ -215,6 +297,47 @@ export const PART_ALTERNATIVES=Object.freeze({
     "heat": 4
    },
    "race"
+  ],
+  [
+   "veloforge-alpha-ecu",
+   "VeloForge · High-RPM calibration",
+   0.012,
+   "High-RPM calibration: Sprint response with reduced low-speed or endurance margin; supporting components matter.",
+   {
+    "rev": 0.07,
+    "high": 0.065,
+    "low": -0.035,
+    "durability": -0.045,
+    "mass": -0.6
+   },
+   "sport"
+  ],
+  [
+   "ironforge-alpha-ecu",
+   "Ironforge · Boost protection calibration",
+   0.008,
+   "Boost protection calibration: Sustained load protection with added inertia or parasitic loss; supporting components matter.",
+   {
+    "high": 0.025,
+    "heat": -2,
+    "durability": 0.14,
+    "mass": 1.2,
+    "rev": -0.04
+   },
+   "race"
+  ],
+  [
+   "torquelab-alpha-ecu",
+   "TorqueLab · Adaptive torque calibration",
+   0.006,
+   "Adaptive torque calibration: Midrange balance with a modest response or thermal compromise; supporting components matter.",
+   {
+    "low": 0.045,
+    "high": 0.015,
+    "heat": 2,
+    "rev": -0.015
+   },
+   "sport"
   ]
  ],
  "fuel": [
@@ -268,6 +391,47 @@ export const PART_ALTERNATIVES=Object.freeze({
     "high": -0.03
    },
    "sport"
+  ],
+  [
+   "veloforge-alpha-fuel",
+   "VeloForge · Fast pulse injectors",
+   0.012,
+   "Fast pulse injectors: Sprint response with reduced low-speed or endurance margin; supporting components matter.",
+   {
+    "rev": 0.07,
+    "high": 0.065,
+    "low": -0.035,
+    "durability": -0.045,
+    "mass": -0.6
+   },
+   "sport"
+  ],
+  [
+   "ironforge-alpha-fuel",
+   "Ironforge · High-capacity fuel rail",
+   0.008,
+   "High-capacity fuel rail: Sustained load protection with added inertia or parasitic loss; supporting components matter.",
+   {
+    "high": 0.025,
+    "heat": -2,
+    "durability": 0.14,
+    "mass": 1.2,
+    "rev": -0.04
+   },
+   "race"
+  ],
+  [
+   "torquelab-alpha-fuel",
+   "TorqueLab · Progressive staged injectors",
+   0.006,
+   "Progressive staged injectors: Midrange balance with a modest response or thermal compromise; supporting components matter.",
+   {
+    "low": 0.045,
+    "high": 0.015,
+    "heat": 2,
+    "rev": -0.015
+   },
+   "sport"
   ]
  ],
  "cooling": [
@@ -317,6 +481,48 @@ export const PART_ALTERNATIVES=Object.freeze({
     "mass": -2.5,
     "heat": -3,
     "cooling": -0.035
+   },
+   "sport"
+  ],
+  [
+   "veloforge-alpha-cooling",
+   "VeloForge · Lightweight radiator",
+   0,
+   "Lightweight radiator: Sprint response with reduced low-speed or endurance margin; supporting components matter.",
+   {
+    "rev": 0.04,
+    "mass": -0.7,
+    "heat": 3,
+    "durability": -0.04,
+    "cooling": 0.03
+   },
+   "sport"
+  ],
+  [
+   "ironforge-alpha-cooling",
+   "Ironforge · Large endurance radiator",
+   0,
+   "Large endurance radiator: Sustained load protection with added inertia or parasitic loss; supporting components matter.",
+   {
+    "heat": -6,
+    "durability": 0.12,
+    "mass": 1.5,
+    "low": -0.02,
+    "cooling": 0.12
+   },
+   "race"
+  ],
+  [
+   "torquelab-alpha-cooling",
+   "TorqueLab · Variable-flow cooling",
+   0,
+   "Variable-flow cooling: Midrange balance with a modest response or thermal compromise; supporting components matter.",
+   {
+    "heat": -3,
+    "durability": 0.04,
+    "mass": 0.4,
+    "rev": -0.01,
+    "cooling": 0.07
    },
    "sport"
   ]
@@ -376,6 +582,50 @@ export const PART_ALTERNATIVES=Object.freeze({
     "durability": -0.1
    },
    "race"
+  ],
+  [
+   "veloforge-alpha-flywheel",
+   "VeloForge · Low inertia flywheel",
+   0,
+   "Low inertia flywheel: Sprint response with reduced low-speed or endurance margin; supporting components matter.",
+   {
+    "rev": 0.07,
+    "high": 0.02,
+    "low": -0.035,
+    "durability": -0.045,
+    "mass": -0.6,
+    "shift": 0.12
+   },
+   "sport"
+  ],
+  [
+   "ironforge-alpha-flywheel",
+   "Ironforge · Reinforced steel flywheel",
+   0,
+   "Reinforced steel flywheel: Sustained load protection with added inertia or parasitic loss; supporting components matter.",
+   {
+    "high": 0.025,
+    "heat": -2,
+    "durability": 0.14,
+    "mass": 1.2,
+    "rev": -0.04,
+    "shift": -0.04
+   },
+   "race"
+  ],
+  [
+   "torquelab-alpha-flywheel",
+   "TorqueLab · Medium inertia flywheel",
+   0,
+   "Medium inertia flywheel: Midrange balance with a modest response or thermal compromise; supporting components matter.",
+   {
+    "low": 0.045,
+    "high": 0.015,
+    "heat": 2,
+    "rev": -0.015,
+    "shift": 0.05
+   },
+   "sport"
   ]
  ],
  "pistons": [
@@ -432,6 +682,47 @@ export const PART_ALTERNATIVES=Object.freeze({
     "low": -0.035
    },
    "race"
+  ],
+  [
+   "veloforge-alpha-pistons",
+   "VeloForge · Light forged pistons",
+   0,
+   "Light forged pistons: Sprint response with reduced low-speed or endurance margin; supporting components matter.",
+   {
+    "rev": 0.07,
+    "high": 0.02,
+    "low": -0.035,
+    "durability": -0.045,
+    "mass": -0.6
+   },
+   "sport"
+  ],
+  [
+   "ironforge-alpha-pistons",
+   "Ironforge · Reinforced low-compression pistons",
+   0,
+   "Reinforced low-compression pistons: Sustained load protection with added inertia or parasitic loss; supporting components matter.",
+   {
+    "high": 0.025,
+    "heat": -2,
+    "durability": 0.14,
+    "mass": 1.2,
+    "rev": -0.04
+   },
+   "race"
+  ],
+  [
+   "torquelab-alpha-pistons",
+   "TorqueLab · Balanced forged pistons",
+   0,
+   "Balanced forged pistons: Midrange balance with a modest response or thermal compromise; supporting components matter.",
+   {
+    "low": 0.045,
+    "high": 0.015,
+    "heat": 2,
+    "rev": -0.015
+   },
+   "sport"
   ]
  ],
  "rods": [
@@ -485,6 +776,47 @@ export const PART_ALTERNATIVES=Object.freeze({
     "rev": -0.025
    },
    "race"
+  ],
+  [
+   "veloforge-alpha-rods",
+   "VeloForge · Light tapered rods",
+   0,
+   "Light tapered rods: Sprint response with reduced low-speed or endurance margin; supporting components matter.",
+   {
+    "rev": 0.07,
+    "high": 0.02,
+    "low": -0.035,
+    "durability": -0.045,
+    "mass": -0.6
+   },
+   "sport"
+  ],
+  [
+   "ironforge-alpha-rods",
+   "Ironforge · Reinforced forged rods",
+   0,
+   "Reinforced forged rods: Sustained load protection with added inertia or parasitic loss; supporting components matter.",
+   {
+    "high": 0.025,
+    "heat": -2,
+    "durability": 0.14,
+    "mass": 1.2,
+    "rev": -0.04
+   },
+   "race"
+  ],
+  [
+   "torquelab-alpha-rods",
+   "TorqueLab · Balanced steel rods",
+   0,
+   "Balanced steel rods: Midrange balance with a modest response or thermal compromise; supporting components matter.",
+   {
+    "low": 0.045,
+    "high": 0.015,
+    "heat": 2,
+    "rev": -0.015
+   },
+   "sport"
   ]
  ],
  "crankshaft": [
@@ -543,6 +875,47 @@ export const PART_ALTERNATIVES=Object.freeze({
     "heat": 4
    },
    "race"
+  ],
+  [
+   "veloforge-alpha-crankshaft",
+   "VeloForge · Light balanced crank",
+   0,
+   "Light balanced crank: Sprint response with reduced low-speed or endurance margin; supporting components matter.",
+   {
+    "rev": 0.07,
+    "high": 0.02,
+    "low": -0.035,
+    "durability": -0.045,
+    "mass": -0.6
+   },
+   "sport"
+  ],
+  [
+   "ironforge-alpha-crankshaft",
+   "Ironforge · Reinforced forged crank",
+   0,
+   "Reinforced forged crank: Sustained load protection with added inertia or parasitic loss; supporting components matter.",
+   {
+    "high": 0.025,
+    "heat": -2,
+    "durability": 0.14,
+    "mass": 1.2,
+    "rev": -0.04
+   },
+   "race"
+  ],
+  [
+   "torquelab-alpha-crankshaft",
+   "TorqueLab · Medium stroke crank",
+   0,
+   "Medium stroke crank: Midrange balance with a modest response or thermal compromise; supporting components matter.",
+   {
+    "low": 0.045,
+    "high": 0.015,
+    "heat": 2,
+    "rev": -0.015
+   },
+   "sport"
   ]
  ],
  "camshafts": [
@@ -596,6 +969,47 @@ export const PART_ALTERNATIVES=Object.freeze({
     "mass": -0.5
    },
    "race"
+  ],
+  [
+   "veloforge-alpha-camshafts",
+   "VeloForge · High-RPM profile cams",
+   0.012,
+   "High-RPM profile cams: Sprint response with reduced low-speed or endurance margin; supporting components matter.",
+   {
+    "rev": 0.07,
+    "high": 0.065,
+    "low": -0.035,
+    "durability": -0.045,
+    "mass": -0.6
+   },
+   "sport"
+  ],
+  [
+   "ironforge-alpha-camshafts",
+   "Ironforge · Boost overlap cams",
+   0.008,
+   "Boost overlap cams: Sustained load protection with added inertia or parasitic loss; supporting components matter.",
+   {
+    "high": 0.025,
+    "heat": -2,
+    "durability": 0.14,
+    "mass": 1.2,
+    "rev": -0.04
+   },
+   "race"
+  ],
+  [
+   "torquelab-alpha-camshafts",
+   "TorqueLab · Progressive lift cams",
+   0.006,
+   "Progressive lift cams: Midrange balance with a modest response or thermal compromise; supporting components matter.",
+   {
+    "low": 0.045,
+    "high": 0.015,
+    "heat": 2,
+    "rev": -0.015
+   },
+   "sport"
   ]
  ],
  "valves": [
@@ -652,6 +1066,47 @@ export const PART_ALTERNATIVES=Object.freeze({
     "durability": -0.06
    },
    "sport"
+  ],
+  [
+   "veloforge-alpha-valves",
+   "VeloForge · Light alloy valves",
+   0.012,
+   "Light alloy valves: Sprint response with reduced low-speed or endurance margin; supporting components matter.",
+   {
+    "rev": 0.07,
+    "high": 0.065,
+    "low": -0.035,
+    "durability": -0.045,
+    "mass": -0.6
+   },
+   "sport"
+  ],
+  [
+   "ironforge-alpha-valves",
+   "Ironforge · High-temperature valves",
+   0.008,
+   "High-temperature valves: Sustained load protection with added inertia or parasitic loss; supporting components matter.",
+   {
+    "high": 0.025,
+    "heat": -2,
+    "durability": 0.14,
+    "mass": 1.2,
+    "rev": -0.04
+   },
+   "race"
+  ],
+  [
+   "torquelab-alpha-valves",
+   "TorqueLab · Balanced flow valves",
+   0.006,
+   "Balanced flow valves: Midrange balance with a modest response or thermal compromise; supporting components matter.",
+   {
+    "low": 0.045,
+    "high": 0.015,
+    "heat": 2,
+    "rev": -0.015
+   },
+   "sport"
   ]
  ],
  "bearings": [
@@ -705,6 +1160,45 @@ export const PART_ALTERNATIVES=Object.freeze({
     "durability": -0.09
    },
    "sport"
+  ],
+  [
+   "veloforge-alpha-bearings",
+   "VeloForge · Low friction shells",
+   0,
+   "Low friction shells: Sprint response with reduced low-speed or endurance margin; supporting components matter.",
+   {
+    "rev": 0.04,
+    "mass": -0.7,
+    "heat": 3,
+    "durability": -0.04
+   },
+   "sport"
+  ],
+  [
+   "ironforge-alpha-bearings",
+   "Ironforge · High-load shells",
+   0,
+   "High-load shells: Sustained load protection with added inertia or parasitic loss; supporting components matter.",
+   {
+    "heat": -6,
+    "durability": 0.12,
+    "mass": 1.5,
+    "low": -0.02
+   },
+   "race"
+  ],
+  [
+   "torquelab-alpha-bearings",
+   "TorqueLab · Balanced coated shells",
+   0,
+   "Balanced coated shells: Midrange balance with a modest response or thermal compromise; supporting components matter.",
+   {
+    "heat": -3,
+    "durability": 0.04,
+    "mass": 0.4,
+    "rev": -0.01
+   },
+   "sport"
   ]
  ],
  "gasket": [
@@ -754,6 +1248,45 @@ export const PART_ALTERNATIVES=Object.freeze({
     "low": 0.04,
     "heat": 5,
     "durability": -0.08
+   },
+   "sport"
+  ],
+  [
+   "veloforge-alpha-gasket",
+   "VeloForge · Thin steel gasket",
+   0,
+   "Thin steel gasket: Sprint response with reduced low-speed or endurance margin; supporting components matter.",
+   {
+    "rev": 0.04,
+    "mass": -0.7,
+    "heat": 3,
+    "durability": -0.04
+   },
+   "sport"
+  ],
+  [
+   "ironforge-alpha-gasket",
+   "Ironforge · Reinforced boost gasket",
+   0,
+   "Reinforced boost gasket: Sustained load protection with added inertia or parasitic loss; supporting components matter.",
+   {
+    "heat": -6,
+    "durability": 0.12,
+    "mass": 1.5,
+    "low": -0.02
+   },
+   "race"
+  ],
+  [
+   "torquelab-alpha-gasket",
+   "TorqueLab · Composite sealing gasket",
+   0,
+   "Composite sealing gasket: Midrange balance with a modest response or thermal compromise; supporting components matter.",
+   {
+    "heat": -3,
+    "durability": 0.04,
+    "mass": 0.4,
+    "rev": -0.01
    },
    "sport"
   ]
@@ -811,6 +1344,45 @@ export const PART_ALTERNATIVES=Object.freeze({
     "low": -0.035
    },
    "race"
+  ],
+  [
+   "veloforge-alpha-oilpump",
+   "VeloForge · Compact oil pump",
+   0,
+   "Compact oil pump: Sprint response with reduced low-speed or endurance margin; supporting components matter.",
+   {
+    "rev": 0.04,
+    "mass": -0.7,
+    "heat": 3,
+    "durability": -0.04
+   },
+   "sport"
+  ],
+  [
+   "ironforge-alpha-oilpump",
+   "Ironforge · High-pressure oil pump",
+   0,
+   "High-pressure oil pump: Sustained load protection with added inertia or parasitic loss; supporting components matter.",
+   {
+    "heat": -6,
+    "durability": 0.12,
+    "mass": 1.5,
+    "low": -0.02
+   },
+   "race"
+  ],
+  [
+   "torquelab-alpha-oilpump",
+   "TorqueLab · Regulated oil pump",
+   0,
+   "Regulated oil pump: Midrange balance with a modest response or thermal compromise; supporting components matter.",
+   {
+    "heat": -3,
+    "durability": 0.04,
+    "mass": 0.4,
+    "rev": -0.01
+   },
+   "sport"
   ]
  ],
  "timing": [
@@ -863,6 +1435,47 @@ export const PART_ALTERNATIVES=Object.freeze({
     "rev": -0.055
    },
    "race"
+  ],
+  [
+   "veloforge-alpha-timing",
+   "VeloForge · Light sprocket drive",
+   0,
+   "Light sprocket drive: Sprint response with reduced low-speed or endurance margin; supporting components matter.",
+   {
+    "rev": 0.07,
+    "high": 0.02,
+    "low": -0.035,
+    "durability": -0.045,
+    "mass": -0.6
+   },
+   "sport"
+  ],
+  [
+   "ironforge-alpha-timing",
+   "Ironforge · Heavy-duty chain drive",
+   0,
+   "Heavy-duty chain drive: Sustained load protection with added inertia or parasitic loss; supporting components matter.",
+   {
+    "high": 0.025,
+    "heat": -2,
+    "durability": 0.14,
+    "mass": 1.2,
+    "rev": -0.04
+   },
+   "race"
+  ],
+  [
+   "torquelab-alpha-timing",
+   "TorqueLab · Adjustable timing drive",
+   0,
+   "Adjustable timing drive: Midrange balance with a modest response or thermal compromise; supporting components matter.",
+   {
+    "low": 0.045,
+    "high": 0.015,
+    "heat": 2,
+    "rev": -0.015
+   },
+   "sport"
   ]
  ]
 });
@@ -882,6 +1495,29 @@ export function buildEffects(raw={}){
   if(raw.internals==='race'&&['pistons','rods','crankshaft','camshafts','valves','bearings','gasket','oilpump','timing'].includes(key))continue;
   if(raw.internals==='sport'&&key==='camshafts')continue;
   for(const [effect,value] of Object.entries(partEffects(key,raw[key])))effects[effect]+=value;
+ }
+ // Component matching uses selected part characteristics, not catalogue order.
+ const p=k=>partEffects(k,raw[k]);
+ const high=k=>Math.max(0,p(k).high||0);
+ const strength=k=>Math.max(0,p(k).durability||0);
+ const internal=raw.internals!=='race';
+ const boost=swap?.layout?.startsWith('turbo')||false;
+ const airflow=Math.min(high('intake'),high('exhaust'),high('ecu'));
+ const demand=internal?high('camshafts'):0;
+ effects.high+=Math.min(airflow,demand)*.65;
+ effects.high-=Math.max(0,demand-airflow-.025)*.55;
+ const fuel=Math.max(0,high('fuel')+(p('fuel').low||0));
+ effects.high-=Math.max(0,airflow-fuel-.025)*.45;
+ if(internal){
+ const load=(boost?.10:0)+Math.max(0,effects.high)*.25;
+ const support=(strength('rods')+strength('crankshaft')+strength('bearings')+strength('gasket'))/4;
+ const mismatch=Math.max(0,load-support-.045);
+ effects.durability-=mismatch*.7;effects.heat+=mismatch*35;
+ const compression=Math.max(0,p('pistons').low||0)+Math.max(0,p('gasket').low||0);
+ if(boost){effects.heat+=compression*45;effects.durability-=compression*.4;}
+ else effects.low+=compression*.25;
+ const valveSupport=high('valves')+Math.max(0,p('timing').rev||0);
+ effects.high-=Math.max(0,demand-valveSupport-.04)*.35;
  }
  effects.durability=Math.max(-.40,Math.min(.65,effects.durability));effects.cooling=Math.max(-.12,effects.cooling);return effects;
 }
