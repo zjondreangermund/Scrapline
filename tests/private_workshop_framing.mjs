@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import * as T from 'three';
+import {workshopPoints,workshopBounds} from '../web/track-test/customs/workshopFraming.js';
+const root=new T.Group(),body=new T.Mesh(new T.BoxGeometry(2,1,4),new T.MeshBasicMaterial());root.add(body);
+const hidden=new T.Group();hidden.visible=false;const far=body.clone();far.position.set(100,100,100);hidden.add(far);root.add(hidden);
+const invisible=body.clone();invisible.material=new T.MeshBasicMaterial({visible:false});invisible.position.set(-100,-100,-100);root.add(invisible);
+assert.deepEqual(workshopBounds(root).getSize(new T.Vector3()).toArray(),[2,1,4],'hidden variants must not shrink the visible vehicle');
+const instanced=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial(),1);instanced.setMatrixAt(0,new T.Matrix4().makeTranslation(4,0,0));root.add(instanced);assert.equal(workshopBounds(root).max.x,4.5,'visible instanced parts must stay in frame');
+root.position.set(10,2,-5);root.rotation.y=Math.PI/2;const bounds=workshopBounds(root);assert.ok(bounds.min.x>=8&&bounds.max.x<=12.00001);assert.ok(bounds.max.z<=-3.9999&&bounds.min.z<=-9.4999);assert.ok(workshopPoints(root).every(p=>Number.isFinite(p.x+p.y+p.z)));assert.deepEqual(workshopPoints(null),[]);
+console.log('PRIVATE_WORKSHOP_FRAMING_OK hidden variants excluded, rendered and instanced parts included, world transforms applied');
