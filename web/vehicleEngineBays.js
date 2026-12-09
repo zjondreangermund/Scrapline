@@ -56,6 +56,17 @@ export function extractNamedMotorIslands(car,storage,frame){
 // Temporary hinged cover made from the vehicle's own meshes. Keep the
 // original geometries/materials and restore them on close; never hide a shell.
 // A merged donor mesh has no authored hinge: isolate the upper bay surface.
+// Workshop display angles, not measured OEM hinge specifications.
+// Short hatchback bonnets use less travel; long front bays keep a little
+// more room for the lifting slings. Rear covers open in the opposite direction.
+const BONNET_TRAVEL=Object.freeze({
+ 'golf-mk1':39,'golf-gti-mk1-1976':39,'golf-gti-mk2':39,'golf-gti-mk5':37,'golf-mk7':37,'golf-clubsport-mk7':37,'golf-r32-mk4':39,'golf-r-2025':37,
+ 'honda-dc5':38,'honda-ek9-2000':38,'honda-ek9-1998':38,'honda-civic-si-1999':38,'honda-db8':38,'honda-fk8-2018':35,'honda-s2000':40,
+ 'bmw-m3-e30':40,'bmw-e36':41,'bmw-m3-e46':41,'bmw-m3-e92':42,'bmw-e39':42,'bmw-m4-f82':42,'bmw-z4-35is':40,
+ 'supra-mk4':42,'toyota-ae86':39,'toyota-runx-2001':37,'toyota-hilux-2022':43,'mazda-rx7':40,'nissan-300zx':41,'skyline-r33':42,'skyline-r35':42,
+ 'audi-tt-rs-2010':38,'ford-focus-st-2006':38,'ford-fiesta-st-2014':36,'mercedes-a45-2018':37,'audi-rs3-2018':38,'audi-rs4-2008':42,'audi-rs7-r-2022':42,'audi-r8-gt-2011':39,'porsche-gt3-rs':39,'porsche-930':39,'ford-raptor':43,'camaro-ss-1967':42,'mercedes-g63-amg':43
+});
+export const engineCoverTravelDegrees=id=>BONNET_TRAVEL[id]??40;
 const accessViews=new WeakMap();
 const coverName=/bonnet|(?:^|[^a-z])hood(?:[^a-z]|$)|engine.?cover|engine.?lid|deck.?lid|engine.?hatch|motorhaube|kapot/i;
 const excluded=/wheel|tyre|tire|brake|rim|seat|driver|racer|interior|headlight|taillight|exhaust|radiator|engineassembly|enginebaymount|enginestorage|bumper|door|mirror|spoiler|wing|undertray/i;
@@ -101,6 +112,6 @@ export function setEngineAccessView(car,open){
  const hinge=new T.Vector3(c.x,coverBounds.min.y,front?coverBounds.min.z:coverBounds.max.z);
  // Move each panel into hinge-local coordinates without changing its closed pose.
  for(const panel of pivot.children)panel.position.sub(hinge);
- pivot.position.copy(hinge);car.add(pivot);pivot.rotation.x=front?-1.02:1.02;
- pivot.userData={engineAccess:true,inferred:!named.length,position:spec.position};accessViews.set(car,{pivot,records});car.updateWorldMatrix(true,true);return true;
+ pivot.position.copy(hinge);car.add(pivot);const travelDegrees=engineCoverTravelDegrees(car.userData.vehicleId);pivot.rotation.x=T.MathUtils.degToRad((front?-1:1)*travelDegrees);
+ pivot.userData={engineAccess:true,inferred:!named.length,position:spec.position,travelDegrees};accessViews.set(car,{pivot,records});car.updateWorldMatrix(true,true);return true;
 }
