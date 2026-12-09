@@ -4,7 +4,7 @@ import {RECORDED_BANKS} from './recordedBanks.js';
 import {RaceAudio} from './raceAudio.js';
 import {VEHICLE_CATALOG} from './vehicleCatalog.js';
 import {vehicleProfile} from './vehicles.js';
-const $=id=>document.getElementById(id),audio=new RaceAudio(),recorded=document.body.dataset.mode==='recorded';
+const $=id=>document.getElementById(id),audio=new RaceAudio(),recorded=false;
 function getProfile(id='vw-20t'){const swap=ENGINE_SWAPS[id];return vehicleProfile(swap.cars[0],{swap:id});}
 function maxRpm(){return recorded?profile.tach.redline:profile.audio.limiter||profile.drivetrain?.limiter||profile.tach.redline;}
 function readyText(){return recorded?'Recorded engine ready. Hold to rev.':audio.synthNode?'Engine ready. Hold to rev.':'Compatibility sound active on this browser.';}
@@ -21,19 +21,11 @@ $('rev').addEventListener('pointerdown',e=>{e.preventDefault();holding=true;$('r
 for(const event of ['pointerup','pointercancel','lostpointercapture'])$('rev').addEventListener(event,()=>{holding=false;setTarget(850);});
 $('rev').addEventListener('contextmenu',e=>e.preventDefault());
 $('rev').addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();holding=true;}});$('rev').addEventListener('keyup',()=>{holding=false;setTarget(850);});
-$('shift').addEventListener('click',()=>{
- if(recorded){
-  if(shiftLeft>0)return;
-  const next=previewShift(profile,rpm,gear);
-  if(!next){$('status').textContent='Top gear. Use RESET TO 1ST to start another run.';return;}
-  audio.gearChange(rpm,next.rpm,profile.factoryGearbox==='dsg');rpm=next.rpm;gear=next.gear;shiftLeft=next.seconds;
- }else{const next=Math.max(850,rpm*.65);audio.gearChange(rpm,next,profile.factoryGearbox==='dsg');rpm=next;if(gear>=profile.drivetrain.gears.length-1){gear=1;rpm=850;}else gear++;}
- $('gear').textContent=gear;
-});
+$('shift').addEventListener('click',()=>{if(!running||shiftLeft>0)return;const next=previewShift(profile,rpm,gear);if(!next){$('status').textContent='TOP GEAR · reset to 1st to begin again';return;}audio.gearChange(rpm,next.rpm,profile.factoryGearbox==='dsg');rpm=next.rpm;gear=next.gear;shiftLeft=Math.max(.20,next.seconds);$('gear').textContent=gear;$('status').textContent='GEAR '+gear+' · '+Math.round(rpm)+' RPM after shift';});
 $('reset-drive')?.addEventListener('click',()=>{holding=false;gear=1;shiftLeft=0;rpm=850;setTarget(850);$('gear').textContent=gear;$('rpm').textContent='850';audio.shiftState=null;audio.stopShiftClicks();$('status').textContent=running?readyText():'Ready when you are.';});
 $('target').addEventListener('input',()=>setTarget($('target').value));
 $('full-revs')?.addEventListener('click',()=>{holding=false;setTarget(target===maxRpm()?850:maxRpm());$('status').textContent=target===850?readyText():'Full throttle toward '+target.toLocaleString()+' RPM. Change gear near the redline; tap FULL THROTTLE again to lift.';});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){selection++;stop();audio.setPageActive(false);}else audio.setPageActive(true);});
 window.addEventListener('pagehide',()=>{stop();audio.ctx?.close();});
-function tick(now){const dt=Math.min(.1,(now-previous)/1000);previous=now;const requested=holding?maxRpm():target;if(recorded){const blocked=Math.min(dt,shiftLeft);shiftLeft=Math.max(0,shiftLeft-dt);rpm=advancePreviewRpm(profile,rpm,requested,gear,dt-blocked);}else rpm+=(requested-rpm)*(1-Math.exp(-dt*(requested>rpm?9:5)));if(holding)$('target').value=Math.round(rpm);if(running)audio.tick(rpm,holding?1:Math.max(.1,(target-850)/(maxRpm()-850)),true);$('rpm').textContent=Math.round(rpm).toLocaleString();requestAnimationFrame(tick);}
+function tick(now){const dt=Math.max(0,Math.min(.1,(now-previous)/1000));previous=now;const requested=holding?maxRpm():target;const blocked=Math.min(dt,shiftLeft);shiftLeft=Math.max(0,shiftLeft-dt);rpm=advancePreviewRpm(profile,rpm,requested,gear,dt-blocked);if(holding)$('target').value=Math.round(rpm);const throttle=blocked>0?0:holding?1:Math.max(0,(target-850)/(maxRpm()-850));if(running)audio.tick(rpm,throttle,true);$('rpm').textContent=Math.round(rpm).toLocaleString();const c=profile.audio.synthesis,cam=$('cam-status');if(cam)cam.textContent=c.swapVtec?(rpm>=c.camRpm&&throttle>.36?'HIGH CAM · VTEC ENGAGED':'LOW CAM · '+c.camRpm+' RPM crossover'):' ';$('shift').disabled=!running||gear>=profile.drivetrain.gears.length-1||shiftLeft>0;requestAnimationFrame(tick);}
 showProfile();requestAnimationFrame(tick);

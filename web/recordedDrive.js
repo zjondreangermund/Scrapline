@@ -7,7 +7,7 @@ export function previewShift(profile,rpm,gear){
  return {gear:next,rpm:850+Math.max(0,rpm-850)*gears[gear]/gears[next],seconds:profile.factoryGearbox==='dsg'?.065:.14};
 }
 export function advancePreviewRpm(profile,rpm,target,gear,dt){
- const gears=previewGears(profile),range=profile.tach.redline-850;
+ const gears=previewGears(profile),range=(profile.drivetrain?.limiter||profile.tach.redline)-850;
  // Engine speed climbs more slowly under the taller gear's road load. No
  // restarted rev recording, gear-specific pitch offset or extra engine voice.
  const rise=range/1.65*Math.pow(gears[1]/gears[gear],.85),fall=range/1.1;
