@@ -11,7 +11,7 @@ export const INTERNAL_COMPONENTS=Object.freeze({
 });
 export function addEngineInternals(root,setup,layout,materials){
  const {metal,steel,black,red}=materials;
- const vr=layout==='vr6',six=layout==='turbo-six',count=vr||six?6:4,spacing=vr?.115:.17,half=(count-1)*spacing/2;
+ const vr=layout==='vr6',six=['turbo-six','inline-six','turbo-five'].includes(layout),vee=['v8','turbo-v6'].includes(layout),count=layout==='v8'?8:layout==='turbo-v6'?6:layout==='turbo-five'?5:vr||six?6:4,spacing=vr?.115:.17,half=((vee?count/2:count)-1)*spacing/2;
  const length=six?1.08:.76,valveCount=layout==='inline-four'?2:4,camCount=layout==='inline-four'?1:2;
  const bins=new Map();
  function piece(name,geo,material,x,y,z,rx=0,ry=0,rz=0){
@@ -24,7 +24,7 @@ export function addEngineInternals(root,setup,layout,materials){
  const ring=(name,r,t,x,y,z,m,rx=0,ry=0)=>piece(name,new T.TorusGeometry(r,t,6,20),m,x,y,z,rx,ry);
  const choice=k=>internalVariant(setup,k),up=k=>choice(k)!=='stock',race=k=>choice(k)==='race';
  for(let i=0;i<count;i++){
-  const x=i*spacing-half,z=vr?(i%2?.045:-.045):0;
+  const x=(vee?Math.floor(i/2):i)*spacing-half,z=vee?(i%2?.12:-.12):vr?(i%2?.045:-.045):0;
   const radius=race('pistons')?.064:up('pistons')?.062:.060,h=race('pistons')?.085:up('pistons')?.077:.070;
   piece('Piston',pistonMesh(radius,h,choice('pistons')),race('pistons')?steel:metal,x,.065,z);
   for(let r=0;r<3;r++)ring('PistonRing',radius-.001,.003,x,.065+h/2-.009-r*.010,z,black,Math.PI/2);

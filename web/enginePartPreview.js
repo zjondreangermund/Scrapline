@@ -4,6 +4,11 @@ import {createEngineAssembly} from './engineModels.js';
 import {ENGINE_PARTS,ENGINE_SWAPS,engineSetup} from './engineUpgrades.js';
 // Stylized original reference models, not dimensionally verified factory replicas.
 export const ENGINE_FAMILIES=Object.freeze({
+ 'bmw-s54':{name:'BMW six-cylinder reference',layout:'inline-six'},
+ 'bmw-s65':{name:'BMW V8 reference',layout:'v8'},
+ 'nissan-vr38':{name:'Nissan turbo V6 reference',layout:'turbo-v6'},
+ 'audi-five':{name:'Audi turbo-five reference',layout:'turbo-five'},
+ 'mazda-rotary':{name:'Mazda rotary reference',layout:'rotary'},
  'vw-8v':{name:'VW 1.8 8V reference',layout:'inline-four'},
  'vw-vr6':{name:'VW VR6 reference',layout:'vr6'},
  'honda-b16':{name:'Honda B-series VTEC reference',layout:'b16'},
@@ -17,6 +22,12 @@ export function familyForCar(id){
  if(id==='golf-gti-mk5'||id==='golf-mk7'||id==='golf-clubsport-mk7'||id==='golf-r-2025')return 'vw-20t';
  if(['honda-ek9-2000','honda-civic-si-1999','honda-ek9-1998','honda-db8'].includes(id))return 'honda-b16';
  if(id==='honda-dc5')return 'honda-k20';
+ if(['bmw-m3-e92','bmw-e39','camaro-ss-1967'].includes(id))return 'bmw-s65';
+ if(['bmw-e36','bmw-m3-e30','bmw-m3-e46'].includes(id))return 'bmw-s54';
+ if(['bmw-m4-f82','bmw-z4-35is','skyline-r33'].includes(id))return 'toyota-2jz';
+ if(id==='skyline-r35')return 'nissan-vr38';
+ if(['audi-rs3-2018','audi-tt-rs-2010','ford-focus-st-2006'].includes(id))return 'audi-five';
+ if(id==='mazda-rx7')return 'mazda-rotary';
  if(id==='supra-mk4')return 'toyota-2jz';
  return null;
 }

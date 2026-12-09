@@ -30,7 +30,7 @@ export function advanceFreeRev(v,dt,throttle){
   if(engineBlown(v)){advanceEngineCondition(v,dt,0);return v.rpm=0;}
   const t=tuneVehicle(v.tune),range=t.limiter-t.idle;
   const target=t.idle+clamp(throttle,0,1)*range;
-  const rate=(target>v.rpm?4200:3500)*(range-300)/6100;
+  const rate=(target>v.rpm?4200:3500)*(range-300)/6100*(1+(t.engineEffects?.rev||0));
   v.rpm+=clamp(target-v.rpm,-rate*dt,rate*dt);advanceEngineCondition(v,dt,throttle);return v.rpm;
 }
 export function pedalThrottle(raw,staging,profile){
@@ -91,7 +91,8 @@ export function advanceVehicle(v, dt, throttle, auto=false) {
   const powerCurve=clamp(1-.43*(kmh/225),.48,1);
   // Preserve the original seven ratios; extend drive taper for 8–10 speed cars.
   const gearDrive=[0,1.12,1.02,.96,.89,.83,.79,.75][v.gear]??Math.max(.55,.75-.04*(v.gear-7));
-  let acceleration=7.0*v.power*engineConditionFactor(v)*serviceDriveFactor(v)*deliveryFactor(v)*powerCurve*gearDrive*(t.driveRatios?.[v.gear]||1)*highRpmPenalty*clamp(throttle,0,1);
+  const effects=t.engineEffects||{},rpmFraction=clamp((v.rpm-t.idle)/(t.limiter-t.idle),0,1),delivery=1+(effects.low||0)*(1-rpmFraction)+(effects.high||0)*rpmFraction,massFactor=1200/(t.massKg||1200);
+  let acceleration=7.0*v.power*massFactor*delivery*engineConditionFactor(v)*serviceDriveFactor(v)*deliveryFactor(v)*powerCurve*gearDrive*(t.driveRatios?.[v.gear]||1)*highRpmPenalty*clamp(throttle,0,1);
   // The rev limiter must constrain road speed in the selected gear.
   const coupledRpm=t.idle+(kmh/t.gears[v.gear])*(t.rpmAtTop-t.idle);
   // Taper only at the actual limiter, not inside the green shift band.
