@@ -4,6 +4,22 @@ await mkdir('builds',{recursive:true});const dir=await mkdtemp(resolve('builds/a
 const dispose=car=>{const gs=new Set(),ms=new Set();car.traverse(o=>{if(o.isMesh){gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])ms.add(m);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());};
 try{
  const api=await import(pathToFileURL(dir+'/engineModels.js'));const {createStockEngine}=await import(pathToFileURL(dir+'/stockEngineGeometry.js'));assert.equal(Object.keys(STOCK_ENGINES).length,VEHICLE_CATALOG.length);let count=0,generated=0,extracted=0;
+ // A low bonnet must constrain the whole installed engine even under a rotated,
+ // translated and scaled car root. Do not use world AABB height as the limit.
+ const fixture=new T.Group();fixture.userData.vehicleId='bmw-e36';
+ const paint=new T.MeshStandardMaterial({name:'BodyPaint'});
+ const chassis=new T.Mesh(new T.BoxGeometry(1.8,.10,4.4),new T.MeshStandardMaterial());chassis.position.y=.05;fixture.add(chassis);
+ const lid=new T.Mesh(new T.BoxGeometry(1.5,.04,1.6),paint);lid.name='Bonnet';lid.position.set(0,.67,1.18);fixture.add(lid);
+ const cabin=new T.Mesh(new T.BoxGeometry(1.3,1.25,1.6),paint);cabin.position.set(0,.725,-.55);fixture.add(cabin);
+ fixture.rotation.y=.47;fixture.position.set(2,.1,-3);fixture.scale.setScalar(1.1);fixture.updateWorldMatrix(true,true);
+ const {vehicleEngineFrame,engineBayClearance}=await import(pathToFileURL(dir+'/vehicleEngineBays.js'));
+ const frame=vehicleEngineFrame(fixture),limit=engineBayClearance(fixture,frame);
+ assert.ok(limit.size.y>0);assert.ok(frame.point.y+(limit.centerY+limit.size.y/2)/frame.scale.y<.67,'Measured clearance must stay below the low bonnet');
+ assert.ok(api.applyEngineModel(fixture,{}));
+ const fitted=fixture.getObjectByName('EngineBayMount').children[0];fixture.updateWorldMatrix(true,true);
+ const inverse=fixture.matrixWorld.clone().invert(),local=new T.Box3();
+ fitted.traverse(o=>{if(o.isMesh&&o.visible){o.geometry.computeBoundingBox();local.union(o.geometry.boundingBox.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(inverse,o.matrixWorld)));}});
+ assert.ok(local.max.y<.67,'Fitted stock engine cannot protrude above the bonnet');dispose(fixture);
  for(const entry of VEHICLE_CATALOG){
   const spec=STOCK_ENGINES[entry.id];assert.ok(spec,entry.id);const bytes=gunzipSync(readFileSync(entry.path.slice(1)+'.gz')),car=(await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')).scene;car.userData.vehicleId=entry.id;
   const b=new T.Box3().setFromObject(car),s=b.getSize(new T.Vector3());car.scale.multiplyScalar(entry.length/Math.max(s.x,s.z));car.rotation.y=.27;car.position.set(.3,.06,-.2);car.updateWorldMatrix(true,true);
