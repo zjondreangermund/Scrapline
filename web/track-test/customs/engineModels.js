@@ -312,7 +312,7 @@ export function beginEngineTransfer(car,install,mods){
  const source=install?stand.socket:state.mount,target=install?state.mount:stand.socket;
  const from=source.getWorldPosition(new T.Vector3()),to=target.getWorldPosition(new T.Vector3());
  const motor=state.active,bounds=new T.Box3().setFromObject(motor),motorHeight=bounds.max.y-from.y,lower=from.y-bounds.min.y,width=bounds.getSize(new T.Vector3()).x;
- const bonnet=car.getObjectByName('Bonnet'),bonnetTop=bonnet?new T.Box3().setFromObject(bonnet).max.y:1.4;
+ const bonnet=car.getObjectByName('EngineAccessHinge')||car.getObjectByName('Bonnet'),bonnetTop=bonnet?new T.Box3().setFromObject(bonnet).max.y:1.4;
  const height=Math.max(from.y,to.y,Number.isFinite(bonnetTop)?bonnetTop:1.4)+Math.max(.35,lower+.20);
  const carrier=new T.Group();carrier.name='EngineHoistCarrier';car.add(carrier);
  const scale=car.getWorldScale(new T.Vector3());carrier.scale.set(1/scale.x,1/scale.y,1/scale.z);
