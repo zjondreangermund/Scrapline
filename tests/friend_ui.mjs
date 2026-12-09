@@ -4,6 +4,9 @@ import * as THREE from 'three';
 import {Client} from '@colyseus/sdk';
 import {startServer} from '../server.mjs';
 import {FriendRaces} from '../web/friendRaces.js';
+import {FriendSession} from '../web/friendSession.js';
+// A delayed clock probe must not timestamp a launch before an already received green or far in the future.
+const clockFixture=Object.create(FriendSession.prototype);Object.assign(clockFixture,{latest:{phase:'running',serverTime:4.016,greenAt:4},snapshotReceivedAt:1000,pingMs:10,serverClock:{now:()=>3.91}});assert.equal(clockFixture.inputTime(1010),4.016);clockFixture.serverClock.now=()=>4.3;assert.ok(clockFixture.inputTime(1010)<=4.032);clockFixture.pingMs=300;assert.ok(clockFixture.inputTime(1020)>4.15);
 import {DragRace} from '../web/race.js';
 import {vehicleProfile} from '../web/vehicles.js';
 import {newVehicle} from '../web/racePhysics.js';

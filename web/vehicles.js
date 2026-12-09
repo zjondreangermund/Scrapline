@@ -1,5 +1,6 @@
+import {swapAudioProfile} from './swapSoundProfiles.js';
 import {tuneVehicle} from './racePhysics.js';
-import {engineSwap} from './engineUpgrades.js';
+import {engineSetup,engineSwap,buildEffects,vehicleMass} from './engineUpgrades.js';
 import {LSD_CARS} from './differentialGrip.js';
 import {PREVIEW_VOICES,FLEET_SOUND_IDS} from './engineSoundVoices.js';
 import {UPLOADED_FLEET} from './uploadedFleet.js';
@@ -99,17 +100,6 @@ for(const [id,voiceId] of Object.entries(FLEET_SOUND_IDS)){
 for(const [id,p] of Object.entries(VEHICLES))if(p.traction)p.traction.differential=p.traction.drivenAxle==='all'?'locked':LSD_CARS.has(id)?'lsd':'open';
 // R8 now uses the requested RS3-inspired exhaust voice in every driving mode.
 Object.assign(VEHICLES['audi-r8-gt-2011'].audio,{recordedBank:null,recordedProcessor:null,steady:null,layers:[],url:null,cylinders:10,forcedInduction:false,label:'R8 GT · RS3-inspired V10 roar · original game sound'});
-const swapProfiles=new Map();
-function baseVehicleProfile(id='golf-mk1',mods){
- const base=VEHICLES[id]||VEHICLES.generic,swap=engineSwap(id,mods);if(!swap)return base;
- const key=id+'/'+mods.swap;if(swapProfiles.has(key))return swapProfiles.get(key);
- const donor=VEHICLES[swap.donor],baseTune=tuneVehicle(base.drivetrain),limit=donor.drivetrain.limiter,ratio=limit/baseTune.limiter;
- const profile={...base,engineName:swap.name,engine:{...base.engine,power:swap.power,swap:mods.swap},
-  tach:{...donor.tach,label:swap.name},launch:{...donor.launch},shift:{...donor.shift},
-  drivetrain:{...baseTune,idle:donor.drivetrain.idle,limiter:limit,rpmAtTop:limit,shiftAt:donor.drivetrain.shiftAt,earlyRpm:donor.drivetrain.earlyRpm,lateRpm:donor.drivetrain.lateRpm,gears:baseTune.gears.map(v=>v*ratio),maxSpeed:baseTune.maxSpeed*ratio},
-  audio:{...donor.audio,label:swap.name+' swap · '+donor.audio.label},speedometer:{maxKmh:Math.ceil(baseTune.maxSpeed*ratio/20)*20+20}};
- swapProfiles.set(key,profile);return profile;
-}
 // Simulated transmission fitments. Gear tops are road speeds at rpmAtTop;
 // the engine, fuel/ignition map and peak power remain unchanged.
 export const GEARBOX_OPTIONS=Object.freeze({
@@ -124,16 +114,23 @@ export const GEARBOX_OPTIONS=Object.freeze({
  'automatic-conversion':{label:'Legacy automatic conversion',type:'automatic'}
 });
 export function gearboxSelection(value){return typeof value==='string'&&Object.hasOwn(GEARBOX_OPTIONS,value)?value:'factory';}
-export function vehicleProfile(id='golf-mk1',mods,gearbox='factory'){
- const base=baseVehicleProfile(id,mods),key=gearboxSelection(gearbox);
- if(key==='factory'||key==='automatic-conversion')return base;
- const choice=GEARBOX_OPTIONS[key],t=tuneVehicle(base.drivetrain),stock=t.gears.length-1;
- // Preserve the stock speed ceiling. Extra ratios close the gaps, rather than
- // providing free horsepower or a fictitious increase in top speed.
- const first=t.gears[1],last=t.gears.at(-1);
- const gears=choice.count===stock?t.gears.slice():[0,...Array.from({length:choice.count},(_,i)=>first*Math.pow(last/first,i/(choice.count-1)))];
- return {...base,factoryGearbox:choice.type,gearboxLabel:choice.label.toUpperCase(),equippedGearbox:key,drivetrain:{...t,gears,shiftSeconds:choice.shift}};
+const originalProfile=id=>VEHICLES[id]||VEHICLES.generic;
+export function vehicleProfile(id='golf-mk1',raw,gearbox='factory'){
+ const mods=engineSetup(raw,id),base=originalProfile(id),swap=engineSwap(id,mods),effects=buildEffects(mods),mass=vehicleMass(id,mods);
+ let profile=base;
+ if(swap){
+  const donor=originalProfile(swap.donor),original=tuneVehicle(base.drivetrain),source=tuneVehicle(donor.drivetrain);if(mods.swap==='bmw-s54')Object.assign(source,{limiter:8000,rpmAtTop:8000,shiftAt:7750,earlyRpm:4300,lateRpm:7950});const ratio=source.limiter/original.limiter;
+  profile={...base,engineName:swap.name,engine:{...base.engine,power:swap.power,swap:mods.swap},tach:{...donor.tach,label:swap.name,redline:source.limiter,maxRpm:Math.ceil((source.limiter+500)/1000)*1000},launch:{...donor.launch},shift:{min:source.shiftAt-75,max:source.shiftAt+75},
+   drivetrain:{...original,idle:source.idle,limiter:source.limiter,rpmAtTop:source.limiter,shiftAt:source.shiftAt,earlyRpm:source.earlyRpm,lateRpm:source.lateRpm,gears:original.gears.map(g=>g*ratio),maxSpeed:original.maxSpeed*ratio},
+   audio:swapAudioProfile(mods.swap,source.limiter),speedometer:{maxKmh:Math.ceil(original.maxSpeed*ratio/20)*20+20}};
+ }
+ const choice=GEARBOX_OPTIONS[gearboxSelection(gearbox)];
+ let drivetrain=tuneVehicle(profile.drivetrain);
+ if(choice.count){const first=drivetrain.gears[1],last=drivetrain.gears.at(-1),count=drivetrain.gears.length-1;drivetrain={...drivetrain,gears:choice.count===count?drivetrain.gears.slice():[0,...Array.from({length:choice.count},(_,i)=>first*Math.pow(last/first,i/(choice.count-1)))],shiftSeconds:choice.shift};profile={...profile,factoryGearbox:choice.type,gearboxLabel:choice.label.toUpperCase(),equippedGearbox:gearboxSelection(gearbox)};}
+ // Engine effects and mass travel with the tune into the existing race/dyno integrator.
+ return {...profile,mass,drivetrain:{...drivetrain,massKg:mass.massKg,engineEffects:effects,shiftSeconds:drivetrain.shiftSeconds*(1-effects.shift)}};
 }
+
 export function canAutoShift(profile,equippedGearbox){
  const key=gearboxSelection(equippedGearbox??profile.equippedGearbox);
  if(key!=='factory')return ['dsg','automatic'].includes(GEARBOX_OPTIONS[key].type);

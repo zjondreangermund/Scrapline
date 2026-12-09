@@ -10,7 +10,7 @@ export class PerformanceExhaustBody{
   this.sr=sr;this.config=config;this.rpm=850;this.load=0;this.level=0;this.phase=0;this.firing=0;this.seed=4639;this.pressure=[0,0];this.front=[0,0];this.dcX=this.dcY=this.out=this.air=0;
   this.banks=config.manifolds||config.banks;this.strength=config.pulseStrengths||[1,.90,1.06,.94,.98,1.08,.89,1.03];
   this.bands=Array.from({length:2},()=>config.exhaust.map((hz,i)=>new ExhaustBand(sr,hz,[.65,.72,.6][i])));
-  this.rpmSmooth=1-Math.exp(-1/(sr*.055));this.loadSmooth=1-Math.exp(-1/(sr*.035));this.levelSmooth=1-Math.exp(-1/(sr*.012));this.tail=Math.exp(-1/(sr*config.tail));this.attack=Math.exp(-1/(sr*.00035));this.cam=0;this.camOn=false;this.camSmooth=1-Math.exp(-1/(sr*.032));
+  this.rpmSmooth=1-Math.exp(-1/(sr*.055));this.loadSmooth=1-Math.exp(-1/(sr*.035));this.levelSmooth=1-Math.exp(-1/(sr*.012));this.tail=Math.exp(-1/(sr*config.tail));this.attack=Math.exp(-1/(sr*.00035));this.cam=0;this.camOn=false;this.camSmooth=1-Math.exp(-1/(sr*(config.swapVtec?.018:.032)));this.camPulse=0;this.camFilter=config.swapVtec?new ExhaustBand(sr,config.camIntakeHz||1150,1.15):null;
  }
  noise(){this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;return this.seed/2147483648-1;}
  render(output,rpm,throttle,level){
@@ -29,10 +29,12 @@ export class PerformanceExhaustBody{
     const body=.09*pulse+c.body*(1-.12*this.cam)*b[0].tick(pulse)+c.bark*(1+.26*this.cam)*b[1].tick(pulse)+(c.edge*(.35+.65*this.load)+.65*this.cam)*b[2].tick(pulse);
     exhaust+=body*(bank===0?1:c.balance);
    }
+   // A separate high-lift intake resonance follows actual cylinder firing pulses, not a looping tone.
+   let induction=0;if(this.camFilter){const pulse=this.phase<.23?Math.sin(Math.PI*this.phase/.23):0;this.camPulse+=.38*(pulse-this.camPulse);const resonance=this.camFilter.tick(this.camPulse);induction=this.cam*(.34*this.camPulse+2.2*resonance)*(.25+.75*this.load);}
    this.air+=.065*(this.noise()-this.air);
-   const raw=exhaust+this.air*(.004+.012*this.load),dc=raw-this.dcX+.996*this.dcY;this.dcX=raw;this.dcY=dc;
+   const raw=exhaust+induction+this.air*(.004+.012*this.load),dc=raw-this.dcX+.996*this.dcY;this.dcX=raw;this.dcY=dc;
    const cutoff=c.cutoff[0]+c.cutoff[1]*this.load+1350*this.cam,alpha=1-Math.exp(-2*Math.PI*Math.min(cutoff,this.sr*.4)/this.sr);this.out+=alpha*(dc-this.out);
-   output[i]=this.level*.65*Math.tanh(this.out*(1.5+.7*this.load+.45*this.cam));
+   output[i]=this.level*.65*Math.tanh(this.out*(1.5+.7*this.load+.45*this.cam)+(this.camFilter?induction*1.55:0));
   }
  }
 }

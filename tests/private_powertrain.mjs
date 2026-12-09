@@ -24,5 +24,5 @@ assert.ok(buildEffects({camshafts:'race'}).low<buildEffects({camshafts:'sport'})
 assert.ok(buildEffects({camshafts:'race'}).high>buildEffects({camshafts:'sport'}).high);
 assert.ok(buildEffects({rods:'race'}).durability>buildEffects({rods:'sport'}).durability);
 assert.equal(buildEffects({internals:'race',rods:'race',pistons:'race'}).durability,buildEffects({internals:'race'}).durability,'legacy package does not double-stack internals');
-assert.equal(Object.keys(publicSwaps).length,4);assert.equal(publicSetup({swap:'bmw-s54'},'bmw-e36').swap,undefined);
-console.log('PRIVATE_POWERTRAIN_OK 16 engines; '+new Set(Object.values(ENGINE_SWAPS).flatMap(s=>s.cars)).size+' recipients; 48 unique descriptions; estimated masses; bounded inputs; legacy IDs; public catalogue unchanged');
+assert.deepEqual(publicSwaps,ENGINE_SWAPS);assert.equal(publicSetup({swap:'bmw-s54'},'bmw-e36').swap,'bmw-s54');assert.equal(publicSetup({swap:'bmw-s54'},'audi-r8-gt-2011').swap,undefined);
+console.log('PRIVATE_POWERTRAIN_OK 16 engines; '+new Set(Object.values(ENGINE_SWAPS).flatMap(s=>s.cars)).size+' recipients; 48 unique descriptions; estimated masses; bounded inputs; legacy IDs; public and private catalogue parity');

@@ -451,9 +451,9 @@ export class DragRace {
   }
   updateShiftButton(){
     if(this.phase==='warmup'){const gear=this.playerVehicle?.gear||1,max=(this.playerVehicle?.tune?.gears?.length||2)-1;this.ui.shift.textContent=!this.warmingBurnout?'LAUNCH':gear<max?'SHIFT ▲':'GEAR '+max;this.ui.shift.disabled=!!this.warmingBurnout&&gear>=max;return;}
-    const waiting=!this.playerVehicle?.started;
-    this.ui.shift.textContent=waiting?'LAUNCH':this.manual?'SHIFT ▲':'AUTO';
-    this.ui.shift.disabled=!!this.finishTime||(waiting?this.phase!=="running":!this.manual);
+    const waiting=!this.playerVehicle?.started,top=!waiting&&this.playerVehicle.gear>=this.playerVehicle.tune.gears.length-1;
+    this.ui.shift.textContent=waiting?'LAUNCH':this.manual?(top?'TOP GEAR':'SHIFT ▲'):'AUTO';
+    this.ui.shift.disabled=!!this.finishTime||(waiting?this.phase!=="running":!this.manual||top);
   }
   markFramePresented(now=performance.now()){
     if(this.phase==='running'&&!this.playerVehicle?.started&&this.greenShownAt==null)this.greenShownAt=now;
@@ -485,12 +485,13 @@ export class DragRace {
     this.ui.tach.style.transform="translateX(-50%) rotate("+rpmAngle(rpm,profile.tach.maxRpm).toFixed(2)+"deg)";
     const readout=(rpm/1000).toFixed(1);if(this.ui.tachReadout.textContent!==readout)this.ui.tachReadout.textContent=readout;
     if(this.bandMode!==launch){this.dial?.setBand(range.min,range.max);this.bandMode=launch;}
-    const perfect=rpm>=range.min&&rpm<=range.max;
+    const top=!launch&&this.playerVehicle?.gear>=this.playerVehicle?.tune?.gears?.length-1;
+    const perfect=!top&&rpm>=range.min&&rpm<=range.max;
     this.ui.tachHint.textContent=launch?(perfect?'HOLD REVS · LAUNCH ON GREEN':rpm>range.max?'EASE THROTTLE':'BUILD LAUNCH REVS'):
-      perfect?'PERFECT SHIFT':rpm>range.max?'SHIFT NOW':'POWER BAND';
+      top?'TOP GEAR':perfect?'PERFECT SHIFT':rpm>range.max?'SHIFT NOW':'POWER BAND';
     if(this.phase==='warmup'&&this.warmingBurnout&&this.playerVehicle.stagingFeedbackLeft>0){const quality=this.playerVehicle.shiftQuality;this.ui.tachHint.textContent=quality==='perfect'?'PERFECT SHIFT ✓':quality==='early'?'EARLY SHIFT':'LATE SHIFT';}
     this.ui.shift.classList.toggle("ideal",!launch&&perfect);
-    this.ui.shift.classList.toggle("shift-ready",!launch&&rpm>=range.min);
+    this.ui.shift.classList.toggle("shift-ready",!launch&&!top&&rpm>=range.min);
     document.body.classList.toggle("perfect-shift-window",!launch&&perfect);
     this.ui.tachHint.dataset.zone=perfect?'perfect':rpm>range.max?'late':'normal';
     const legend=document.getElementById('tach-legend');
