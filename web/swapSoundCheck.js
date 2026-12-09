@@ -16,7 +16,7 @@ function enableControls(enabled){for(const id of ['rev','shift','full-revs']){co
 function setTarget(value){target=Math.max(850,Math.min(maxRpm(),Number(value)||850));$('target').value=target;$('full-revs')?.setAttribute('aria-pressed',String(target===maxRpm()));}
 function stop(){running=false;holding=false;gear=1;shiftLeft=0;$('gear').textContent=gear;rpm=850;setTarget(850);$('rpm').textContent='850';audio.stop();$('start').textContent='START SOUND';enableControls(false);$('status').textContent='Sound stopped.';}
 $('car').addEventListener('change',async()=>{const version=++selection;audio.stop();profile=getProfile($('car').value);target=rpm=850;gear=1;shiftLeft=0;showProfile();audio.setProfile(profile.audio);if(running){$('status').textContent='Preparing engine…';try{await audio.loadSample();if(version===selection)$('status').textContent=readyText();}catch(error){stop();$('status').textContent='Could not load this recording. Reload and try again.';}}});
-$('start').addEventListener('click',async()=>{if(running){stop();return;}const version=++selection;$('start').disabled=true;$('status').textContent='Preparing engine…';try{audio.setProfile(profile.audio);audio.unlock();await audio.loadSample();if(version!==selection)return;running=!!audio.ctx&&!audio.muted;$('start').textContent=running?'STOP SOUND':'START SOUND';enableControls(running);$('status').textContent=!running?'Audio unavailable. Try your phone browser.':readyText();}catch(error){$('status').textContent='Could not start audio. Reload and try again.';}finally{$('start').disabled=false;}});
+$('start').addEventListener('click',async()=>{if(running){stop();return;}const version=++selection;$('start').disabled=true;$('status').textContent='Preparing engine…';try{audio.setProfile(profile.audio);audio.unlock();await audio.loadSample();audio.startEngine?.(profile.drivetrain.idle);if(version!==selection)return;running=!!audio.ctx&&!audio.muted;$('start').textContent=running?'STOP SOUND':'START SOUND';enableControls(running);$('status').textContent=!running?'Audio unavailable. Try your phone browser.':readyText();}catch(error){$('status').textContent='Could not start audio. Reload and try again.';}finally{$('start').disabled=false;}});
 $('rev').addEventListener('pointerdown',e=>{e.preventDefault();holding=true;$('rev').setPointerCapture(e.pointerId);});
 for(const event of ['pointerup','pointercancel','lostpointercapture'])$('rev').addEventListener(event,()=>{holding=false;setTarget(850);});
 $('rev').addEventListener('contextmenu',e=>e.preventDefault());
@@ -27,7 +27,7 @@ $('shift').addEventListener('click',()=>{
   const next=previewShift(profile,rpm,gear);
   if(!next){$('status').textContent='Top gear. Use RESET TO 1ST to start another run.';return;}
   audio.gearChange(rpm,next.rpm,profile.factoryGearbox==='dsg');rpm=next.rpm;gear=next.gear;shiftLeft=next.seconds;
- }else{const next=Math.max(850,rpm*.65);audio.gearChange(rpm,next,profile.factoryGearbox==='dsg');rpm=next;gear=gear%(profile.drivetrain?.gears.length-1||5)+1;}
+ }else{const next=Math.max(850,rpm*.65);audio.gearChange(rpm,next,profile.factoryGearbox==='dsg');rpm=next;if(gear>=profile.drivetrain.gears.length-1){gear=1;rpm=850;}else gear++;}
  $('gear').textContent=gear;
 });
 $('reset-drive')?.addEventListener('click',()=>{holding=false;gear=1;shiftLeft=0;rpm=850;setTarget(850);$('gear').textContent=gear;$('rpm').textContent='850';audio.shiftState=null;audio.stopShiftClicks();$('status').textContent=running?readyText():'Ready when you are.';});
