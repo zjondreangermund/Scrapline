@@ -276,7 +276,7 @@ async function setModel(model,title,custom) {
   if(race&&race.phase!=="garage")race.exit();
   for(const old of [race?.player,race?.aiCar])if(old){old.removeFromParent();old.traverse(o=>{if(o.isMesh){for(const m of Array.isArray(o.material)?o.material:[o.material])m?.dispose();}});}
   if(race){race.player=null;race.aiCar=null;}
-  if(currentCar){disposeCar(currentCar);scene.remove(currentCar);}
+  if(currentCar){closeBonnet();disposeCar(currentCar);scene.remove(currentCar);}
   currentCar = model;
   const prepared=currentCar.getObjectByName('ScraplinePreparedVehicle')||currentCar.getObjectByName('GolfMk1BlackSnow');
   if(prepared)Object.assign(currentCar.userData,prepared.userData);
