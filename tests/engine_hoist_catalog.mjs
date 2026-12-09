@@ -12,11 +12,11 @@ import {ENGINE_PARTS,INTERNAL_PART_KEYS,engineMultiplier,engineSetup,internalVar
 const release=root=>{const gs=new Set(),ms=new Set();root.traverse(o=>{if(o.isMesh){gs.add(o.geometry);ms.add(o.material);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());};
 const finite=root=>{let n=0;root.traverse(o=>{if(o.isMesh){n++;assert.ok(o.geometry?.attributes.position.array.every(Number.isFinite));}});assert.ok(n>0);return n;};
 const variants=['stock','sport','race'];
-assert.equal(Object.keys(ENGINE_FAMILIES).length,6);
+for(const id of ["vw-8v","vw-vr6","honda-b16","honda-k20","toyota-2jz","vw-20t"])assert.ok(Object.hasOwn(ENGINE_FAMILIES,id),id+' legacy engine family preserved');assert.equal(Object.keys(ENGINE_FAMILIES).length,11);
 assert.equal(INTERNAL_PART_KEYS.length,9);
 for(const [family,spec] of Object.entries(ENGINE_FAMILIES)){
  const root=createEngineAssembly({},spec);assert.ok(finite(root)<95);
- for(const key of INTERNAL_PART_KEYS)assert.ok(root.children.some(o=>INTERNAL_COMPONENTS[key].test(o.name)),family+' missing '+key);
+ if(spec.layout==='rotary'){assert.ok(root.children.some(o=>/^RotorHousing/.test(o.name)));assert.ok(!root.children.some(o=>/^Piston/.test(o.name)));}else for(const key of INTERNAL_PART_KEYS)assert.ok(root.children.some(o=>INTERNAL_COMPONENTS[key].test(o.name)),family+' missing '+key);
  assert.equal(root.userData.layout,spec.layout);release(root);
 }
 // All nine part categories have three distinct geometry variants.

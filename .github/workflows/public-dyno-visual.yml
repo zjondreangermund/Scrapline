@@ -1,0 +1,27 @@
+name: Public dyno mobile and browser verification
+on:
+  pull_request:
+    branches: [main]
+    paths: ['web/workshopLayout.js','web/workshopLayout.css','web/app.js','web/garageLab.js','web/engineModels.js','tests/public_workshop_layout_browser.mjs','.github/workflows/public-dyno-visual.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/public_workshop_layout_browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: CRANK-public-dyno-layout
+          path: builds/public-workshop-layout/
+          retention-days: 7
