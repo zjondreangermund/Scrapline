@@ -1,4 +1,4 @@
-// PRIVATE DEVELOPMENT: game-balanced parts and estimated installed masses, not certified specifications.
+// CRANK: game-balanced parts and estimated installed masses, not certified specifications.
 // Only these catalog identifiers are accepted by the authoritative server.
 export const ENGINE_PARTS=Object.freeze({
  intake:{name:'Air intake',options:[['stock','Factory airbox',0],['sport','Sport filter',.035],['race','Cold-air intake',.065]]},

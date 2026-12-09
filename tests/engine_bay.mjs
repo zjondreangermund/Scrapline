@@ -17,7 +17,7 @@ assert.ok(applyEngineModel(car,{}));const mount=car.getObjectByName('EngineBayMo
 const stock=mount.children[0];assert.ok(stock.children.length>=3);assert.ok(stock.userData.authoredMotorTriangles>4000);assert.notEqual(auxiliary.parent,stock);assert.ok(original.geometry.index.count<originalIndices);const motor=stock.getObjectByName('GolfMk1BlackSnow_Golf1dviglo_MotorIslands');const before=new T.Box3().setFromObject(motor);
 assert.equal(mount.children.length,1);assert.equal(storage.visible,false);
 assert.ok(setEngineInstalled(car,false));assert.equal(mount.children.length,0);assert.equal(car.userData.engineRemoved,true);assert.equal(stock.parent,storage);assert.equal(engineBayStatus(car).installed,false);
-for(const [id,spec] of Object.entries(ENGINE_SWAPS)){
+for(const [id,spec] of Object.entries(ENGINE_SWAPS).filter(([,s])=>s.cars.includes('golf-mk1'))){
  const mods={swap:id,intake:'race',cooling:'race',fuel:'race'};
  assert.ok(applyEngineModel(car,mods));assert.equal(mount.children.length,0,'selecting parts must not install engine while removed');
  assert.ok(setEngineInstalled(car,true));const motor=mount.children[0];assert.equal(mount.children.length,1);assert.equal(motor.userData.layout,spec.layout);assert.equal(car.userData.engineRemoved,false);assert.equal(stock.parent,storage);

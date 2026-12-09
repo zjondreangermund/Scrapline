@@ -7,7 +7,7 @@ export function createWorkshop(doc,{focus=()=>{},renderRim=()=>null,renderPart=(
  const $=id=>doc.getElementById(id),editor=$('customization'),tabs=$('workshop-tabs'),host=$('workshop-panels');
  const groups=[
   ['wheels','Wheels',['rim-style','wheels-btn','mod-height'],'side'],
-  ['body','Body kits',['bonnet-style','mod-front','mod-rear','mod-skirts','mod-spoiler','mod-exhaust','mod-mirrors','mod-mouldings','mod-roof','bonnet-btn'],'side'],
+  ['body','Body kits',['bonnet-style','mod-front','mod-rear','mod-skirts','mod-spoiler','mod-exhaust','mod-mirrors','mod-roof','bonnet-btn'],'side'],
   ['cabin','Interior',['interior-style','mod-tint'],'side'],
   ['lights','Lights',['lights-btn','mod-lamps','mod-tails'],'front'],
   ['paint','Paint & livery',['paint-swatches','airbrush-open'],null],
