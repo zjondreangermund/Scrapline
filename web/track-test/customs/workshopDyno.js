@@ -106,3 +106,20 @@ export function manualDynoStep(session,dt,pedal){
  if(released&&samples.length>=5)session.resetNext=true;
  return {gear:v.gear,rpm:v.rpm,speed:v.speed,hp:shifting||atCut?0:hp,torque:shifting||atCut?0:torque,throttle:shifting?0:throttle,load:shifting?0:atCut?.35:throttle,phase:shifting?'SHIFT':atCut?'REV LIMITER':throttle>.05?'POWER PULL':v.speed>.1?'COAST DOWN':'READY',samples,completed:released&&samples.length>=5?{samples,peak:session.peak,peakTorque:session.peakTorque,gear:v.gear,zero100:null,quarter:null,referenceMass:t.massKg||DYNO_REFERENCE_MASS}:null};
 }
+
+// Automatic driver for the same measured roller session used by manual mode.
+// Shift gently into the selected test gear, then make one full-throttle pull.
+export function createAutoDyno(vehicle,requested='auto'){
+ return {session:createManualDyno(vehicle),targetGear:dynoGear(vehicle.tune,requested),elapsed:0,finished:false};
+}
+export function autoDynoStep(driver,dt,profile){
+ const session=driver.session,v=session.vehicle;driver.elapsed+=Math.max(0,Math.min(.05,dt));
+ if(driver.finished)return {...manualDynoStep(session,dt,0),completed:null,automaticDone:true};
+ if(engineBlown(v)){driver.finished=true;return {...manualDynoStep(session,dt,0),automaticDone:true,failed:true};}
+ if(v.gear<driver.targetGear&&v.rpm>=Math.max(2500,v.tune.idle+(v.tune.limiter-v.tune.idle)*.30)&&v.shiftBlend<=0)manualDynoShift(session,profile);
+ const frame=manualDynoStep(session,dt,v.gear<driver.targetGear?.72:1);
+ if(v.gear===driver.targetGear&&frame.phase==='REV LIMITER'||driver.elapsed>=90){
+  const coast=manualDynoStep(session,dt,0);driver.finished=true;return {...coast,automaticDone:true,timedOut:!coast.completed};
+ }
+ return {...frame,phase:v.gear<driver.targetGear?'AUTO · GEAR SETUP':'AUTO · POWER PULL'};
+}
