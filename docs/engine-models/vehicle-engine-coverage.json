@@ -20,7 +20,7 @@
       "layout": "turbo-six",
       "position": "front",
       "orientation": "longitudinal",
-      "model": null,
+      "model": "toyota-2jz",
       "color": "#41474b",
       "removable": true
     },
@@ -75,7 +75,7 @@
       "layout": "turbo-six",
       "position": "front",
       "orientation": "longitudinal",
-      "model": null,
+      "model": "nissan-rb26",
       "color": "#41474b",
       "removable": true
     },
@@ -97,7 +97,7 @@
       "layout": "rotary",
       "position": "front",
       "orientation": "longitudinal",
-      "model": null,
+      "model": "mazda-13b",
       "color": "#41474b",
       "removable": true
     },
@@ -141,7 +141,7 @@
       "layout": "turbo-v6",
       "position": "front",
       "orientation": "longitudinal",
-      "model": null,
+      "model": "nissan-vr38",
       "color": "#41474b",
       "removable": true
     },
@@ -229,7 +229,7 @@
       "layout": "pushrod-v8",
       "position": "front",
       "orientation": "longitudinal",
-      "model": null,
+      "model": "chevrolet-v8",
       "color": "#41474b",
       "removable": true
     },
@@ -251,7 +251,7 @@
       "layout": "vr6",
       "position": "front",
       "orientation": "transverse",
-      "model": null,
+      "model": "vw-32vr6",
       "color": "#41474b",
       "removable": true
     },
@@ -262,7 +262,7 @@
       "layout": "turbo-four",
       "position": "front",
       "orientation": "transverse",
-      "model": null,
+      "model": "vw-20t",
       "color": "#41474b",
       "removable": true
     },
@@ -394,7 +394,7 @@
       "layout": "turbo-five",
       "position": "front",
       "orientation": "transverse",
-      "model": null,
+      "model": "audi-25t",
       "color": "#41474b",
       "removable": true
     },
@@ -416,7 +416,7 @@
       "layout": "turbo-five",
       "position": "front",
       "orientation": "transverse",
-      "model": null,
+      "model": "audi-25t",
       "color": "#41474b",
       "removable": true
     },

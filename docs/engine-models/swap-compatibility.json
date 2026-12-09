@@ -1,0 +1,299 @@
+{
+  "scope": "Private development only",
+  "accuracy": "Balanced simulation values and estimated installed masses",
+  "donors": {
+    "vw-20t": {
+      "name": "VW 2.0 turbo inline-four",
+      "donor": "golf-gti-mk5",
+      "power": 1.28,
+      "massKg": 165,
+      "layout": "turbo-four",
+      "cars": [
+        "golf-mk1",
+        "golf-gti-mk1-1976",
+        "golf-gti-mk2",
+        "golf-r32-mk4"
+      ],
+      "description": "Compact turbo conversion. Strong midrange; boost adds heat and installation hardware adds weight."
+    },
+    "vw-32vr6": {
+      "name": "VW 3.2 VR6",
+      "donor": "golf-r32-mk4",
+      "power": 1.4,
+      "massKg": 205,
+      "layout": "vr6",
+      "cars": [
+        "golf-mk1",
+        "golf-gti-mk1-1976",
+        "golf-gti-mk2",
+        "golf-gti-mk5",
+        "golf-mk7",
+        "golf-clubsport-mk7",
+        "golf-r-2025"
+      ],
+      "description": "Narrow-angle six-cylinder conversion. Broad delivery with more front-end weight than a four-cylinder."
+    },
+    "honda-b16a2": {
+      "name": "Honda B16A2 1.6 VTEC",
+      "donor": "honda-civic-si-1999",
+      "power": 1.06,
+      "massKg": 135,
+      "layout": "b16",
+      "cars": [
+        "golf-mk1",
+        "golf-gti-mk1-1976",
+        "golf-gti-mk2",
+        "golf-gti-mk5",
+        "golf-mk7",
+        "golf-clubsport-mk7",
+        "golf-r32-mk4",
+        "golf-r-2025",
+        "honda-dc5",
+        "honda-ek9-2000",
+        "honda-ek9-1998",
+        "honda-db8",
+        "honda-fk8-2018",
+        "toyota-ae86"
+      ],
+      "description": "Road-focused B-series conversion. Light, responsive and lower in peak output than the Type R B16B; high-RPM power needs shorter gearing."
+    },
+    "honda-b16b": {
+      "name": "Honda B16B 1.6 VTEC",
+      "donor": "honda-ek9-2000",
+      "power": 1.12,
+      "massKg": 135,
+      "layout": "b16",
+      "cars": [
+        "golf-mk1",
+        "golf-gti-mk1-1976",
+        "golf-gti-mk2",
+        "golf-gti-mk5",
+        "golf-mk7",
+        "golf-clubsport-mk7",
+        "golf-r32-mk4",
+        "golf-r-2025",
+        "honda-dc5",
+        "honda-civic-si-1999",
+        "honda-db8",
+        "honda-fk8-2018",
+        "toyota-ae86"
+      ],
+      "description": "Compact naturally aspirated B-series conversion. High-RPM response with less low-speed pull; lighter than most turbo conversions."
+    },
+    "honda-b18c": {
+      "name": "Honda B18C 1.8 VTEC",
+      "donor": "honda-db8",
+      "power": 1.16,
+      "massKg": 140,
+      "layout": "b18",
+      "cars": [
+        "golf-mk1",
+        "golf-gti-mk1-1976",
+        "golf-gti-mk2",
+        "golf-gti-mk5",
+        "golf-mk7",
+        "golf-clubsport-mk7",
+        "golf-r32-mk4",
+        "golf-r-2025",
+        "honda-dc5",
+        "honda-ek9-2000",
+        "honda-civic-si-1999",
+        "honda-ek9-1998",
+        "honda-fk8-2018",
+        "toyota-ae86"
+      ],
+      "description": "Larger B-series conversion. More midrange than the 1.6 with a small weight increase; retains naturally aspirated response."
+    },
+    "honda-k20c1": {
+      "name": "Honda K20C1 2.0 VTEC Turbo",
+      "donor": "honda-fk8-2018",
+      "power": 1.5,
+      "massKg": 160,
+      "layout": "turbo-four",
+      "cars": [
+        "golf-mk1",
+        "golf-gti-mk1-1976",
+        "golf-gti-mk2",
+        "golf-gti-mk5",
+        "golf-mk7",
+        "golf-clubsport-mk7",
+        "golf-r32-mk4",
+        "golf-r-2025",
+        "honda-dc5",
+        "honda-ek9-2000",
+        "honda-civic-si-1999",
+        "honda-ek9-1998",
+        "honda-db8",
+        "toyota-ae86",
+        "toyota-runx-2001"
+      ],
+      "description": "Modern turbo four conversion. Strong boost delivery with additional cooling demand and conversion hardware mass."
+    },
+    "honda-k20": {
+      "name": "Honda K20 2.0 VTEC",
+      "donor": "honda-dc5",
+      "power": 1.18,
+      "massKg": 145,
+      "layout": "k20",
+      "cars": [
+        "golf-mk1",
+        "golf-gti-mk1-1976",
+        "golf-gti-mk2",
+        "golf-gti-mk5",
+        "golf-mk7",
+        "golf-clubsport-mk7",
+        "golf-r32-mk4",
+        "golf-r-2025",
+        "honda-ek9-2000",
+        "honda-civic-si-1999",
+        "honda-ek9-1998",
+        "honda-db8",
+        "honda-fk8-2018",
+        "toyota-runx-2001",
+        "toyota-ae86"
+      ],
+      "description": "Light four-cylinder conversion. Responsive at high RPM; less low-speed pull than a large turbo engine."
+    },
+    "toyota-2jz": {
+      "name": "Toyota 2JZ-GTE 3.0 twin turbo",
+      "donor": "supra-mk4",
+      "power": 1.55,
+      "massKg": 280,
+      "layout": "turbo-six",
+      "cars": [
+        "golf-mk1",
+        "toyota-ae86",
+        "mazda-rx7",
+        "nissan-300zx",
+        "honda-s2000",
+        "bmw-m3-e30",
+        "bmw-e36",
+        "bmw-m3-e46",
+        "bmw-m3-e92",
+        "bmw-e39",
+        "bmw-m4-f82",
+        "bmw-z4-35is",
+        "toyota-hilux-2022"
+      ],
+      "description": "Heavy turbo-six conversion. Strong upper-range pull with a substantial mass penalty. The legacy Golf build retains its custom conversion."
+    },
+    "bmw-s54": {
+      "name": "BMW S54 3.2 inline-six",
+      "donor": "bmw-e36",
+      "power": 1.42,
+      "massKg": 215,
+      "layout": "inline-six",
+      "cars": [
+        "bmw-m3-e30",
+        "bmw-e36",
+        "bmw-m3-e92",
+        "bmw-e39",
+        "bmw-m4-f82",
+        "bmw-z4-35is",
+        "toyota-ae86"
+      ],
+      "description": "Naturally aspirated six with a high-RPM bias. Retains the recipient car’s driven axle and transmission choice."
+    },
+    "bmw-s65": {
+      "name": "BMW S65 4.0 V8",
+      "donor": "bmw-m3-e92",
+      "power": 1.6,
+      "massKg": 225,
+      "layout": "v8",
+      "cars": [
+        "bmw-m3-e30",
+        "bmw-e36",
+        "bmw-m3-e46",
+        "bmw-e39",
+        "bmw-m4-f82",
+        "bmw-z4-35is"
+      ],
+      "description": "High-revving V8 conversion. More peak output with extra installation mass and cooling demand."
+    },
+    "nissan-rb26": {
+      "name": "Nissan RB26DETT 2.6 twin turbo",
+      "donor": "skyline-r33",
+      "power": 1.48,
+      "massKg": 255,
+      "layout": "turbo-six",
+      "cars": [
+        "nissan-300zx",
+        "toyota-ae86",
+        "bmw-e36",
+        "bmw-m3-e30",
+        "mazda-rx7"
+      ],
+      "description": "Twin-turbo six. Strong boost delivery; heavier than a small four-cylinder or rotary."
+    },
+    "nissan-vr38": {
+      "name": "Nissan VR38DETT 3.8 twin turbo V6",
+      "donor": "skyline-r35",
+      "power": 1.85,
+      "massKg": 285,
+      "layout": "turbo-v6",
+      "cars": [
+        "skyline-r33",
+        "nissan-300zx",
+        "supra-mk4"
+      ],
+      "description": "Large twin-turbo V6 conversion. High output, considerable added mass and heat. Does not grant an AWD conversion."
+    },
+    "honda-f20c": {
+      "name": "Honda F20C 2.0",
+      "donor": "honda-s2000",
+      "power": 1.25,
+      "massKg": 155,
+      "layout": "inline-four",
+      "cars": [
+        "toyota-ae86",
+        "mazda-rx7",
+        "bmw-m3-e30"
+      ],
+      "description": "Light longitudinal four-cylinder. High-revving response with modest low-RPM delivery."
+    },
+    "audi-25t": {
+      "name": "Audi 2.5 turbo inline-five",
+      "donor": "audi-rs3-2018",
+      "power": 1.52,
+      "massKg": 195,
+      "layout": "turbo-five",
+      "cars": [
+        "audi-tt-rs-2010",
+        "golf-mk7",
+        "golf-r-2025",
+        "golf-clubsport-mk7",
+        "ford-focus-st-2006"
+      ],
+      "description": "Turbo five-cylinder conversion. Broad boost delivery with more weight than a compact turbo four."
+    },
+    "mazda-13b": {
+      "name": "Mazda 13B-REW twin-turbo rotary",
+      "donor": "mazda-rx7",
+      "power": 1.35,
+      "massKg": 145,
+      "layout": "rotary",
+      "cars": [
+        "toyota-ae86",
+        "bmw-m3-e30",
+        "nissan-300zx"
+      ],
+      "description": "Compact twin-turbo rotary. Low installed mass; boost delivery and cooling need attention."
+    },
+    "chevrolet-v8": {
+      "name": "Chevrolet 5.7 pushrod V8",
+      "donor": "camaro-ss-1967",
+      "power": 1.58,
+      "massKg": 255,
+      "layout": "v8",
+      "cars": [
+        "bmw-m3-e30",
+        "bmw-e36",
+        "bmw-m3-e46",
+        "mazda-rx7",
+        "toyota-ae86",
+        "toyota-hilux-2022"
+      ],
+      "description": "Large naturally aspirated V8 conversion. Low-end delivery suits longer gearing, with a meaningful weight penalty."
+    }
+  }
+}

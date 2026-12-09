@@ -41,3 +41,26 @@ Engine-named atlases are separated only at complete connected islands inside the
 Three additional private swaps (B16B, B18C and K20C1) reuse existing donor physics/audio profiles with separate balanced output, estimated mass, recipient lists and descriptions. Existing tuning IDs and public save formats remain intact. The world-return button requires the workshop engine to be installed.
 
 `tests/private_all_engine_bays.mjs` loads every actual catalogue GLB, validates removal/reinstallation, verifies triangle conservation during named-source separation, restores temporary visibility, checks exploded/reassembled positions and completes repeated hoist cycles. The Honda phone browser test also checks six imported models, four runtime architectures, assembled GLB export, seven real vehicle bays and the actual removal/install controls.
+
+## Complete private swap catalogue
+
+The private catalogue now has 16 donor engines and every donor has an original modular GLB. This batch adds VW 2.0 TFSI, VW 3.2 VR6, Toyota 2JZ-GTE, Nissan RB26DETT, Nissan VR38DETT, Audi 2.5 TFSI, Mazda 13B-REW and Chevrolet 5.7 pushrod V8. B16A2 is also offered as a conversion rather than only a stock preview. Existing conversion identifiers, part choices and tune settings are retained.
+
+Rebuild the eight new assets with `blender -b -t 4 --python tools/build_swap_engine_models.py -- <repository-root>`. `CRANK_SWAP_IDS=nissan-rb26` limits a rebuild. All model generators preserve the complete manifest. The files are 293–548 KB compressed with 31,652–65,120 triangles, no external image textures, and at most 62 drawables. The private loader measures precise transformed geometry before normalizing angled cylinder banks.
+
+Architecture references:
+
+- VW VR6: https://www.volkswagen-newsroom.com/en/publications/more/50-years-or-the-sporty-golf-content-creator-days-2718/download — narrow-angle six-cylinder architecture.
+- VW TFSI: https://www.volkswagen-newsroom.com/en/engine-versions-golf-5-gti-profile-19513
+- Toyota: https://www.toyota-global.com/company/history_of_toyota/75years/vehicle_lineage/car/id60006850/index.html
+- Nissan RB: https://www.nissan-global.com/EN/HERITAGE_COLLECTION/skyline_gt-r_1992.html
+- Nissan VR: https://usa.nissannews.com/en-US/releases/2020-nissan-gt-r-press-kit
+- Audi: https://www.audi.com/en/high-performance-redefined-audi-rs-3-sportback-and-rs-3-sedan-2021-14310/the-engine-legendary-five-cylinder-14313
+- Mazda: https://www.mazdausa.com/discover/rx-7-heaven
+- Chevrolet: https://www.chevrolet.com/performance-parts/crate-engines/small-block-engines/350-engine
+
+These sources inform architecture, not dimensionally exact fittings or certified simulation output. The rotary has two separate rotors, housings and an eccentric shaft; it does not contain piston/DOHC placeholders. The Chevrolet has two banks, one in-block cam, pushrods, rocker arms and a carbureted intake. The VR38 has two three-cylinder banks, four cams and twin turbo hardware. The RB26 has six intake throttles. The private TFSI/2JZ previews now use these modular models; existing public scan assets are retained.
+
+The viewer lists compatible recipient cars and estimated installed mass, and opens the protected workshop with an explicit donor request. The request cannot change an installed engine. The player removes the engine, selects the requested donor and reinstalls it. Invalid recipients are ignored. Neither drivetrain conversions nor new exact factory recordings are implied: swaps keep the recipient's axle/transmission and use the existing donor engine voice.
+
+Validation includes all 133 allowed donor/car combinations across 31 real vehicle GLBs, physical replacement without duplicate motors, stand inspection, explosion/reassembly and stock restoration. Geometry tests count actual piston, cam, turbo and rotor components. Phone browser checks cover each new model and the complete compatible-recipient/rotary swap flow, tuning retention, donor voice/limiter/mass profiles and public-save isolation.

@@ -280,5 +280,5 @@ reports=[]
 for engine,build in [('bmw-s54',build_s54),('bmw-s65',build_s65)]:
  if os.environ.get('CRANK_ENGINE_IDS') and engine not in os.environ['CRANK_ENGINE_IDS'].split(','):continue
  ENGINE=engine;init();build();reports.append(finish(engine))
-reports=[json.loads(p.read_text())for p in sorted(OUT.glob('bmw-*.json'))]
+reports=[json.loads(p.read_text())for p in sorted(OUT.glob('*.json')) if p.name!='manifest.json']
 (OUT/'manifest.json').write_text(json.dumps({'models':reports,'units':'metres','format':'glTF 2.0, gzip transport','license':'Original project artwork','accuracy':'Artist-made game interpretations, not dimensionally verified OEM replicas'},indent=2)+'\n')
