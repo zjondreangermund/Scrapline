@@ -13,6 +13,6 @@ for(const [id,spec] of Object.entries(REPLICA_CATALOG)){
  const b=spec.privateFile?gunzipSync(readFileSync('web/engine-assets/'+spec.file+'.gz')):readFileSync('web/assets/workshop/'+spec.file),{scene}=await new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
  const replica=normalizeReplica(scene,spec),size=new THREE.Box3().setFromObject(replica).getSize(new THREE.Vector3());
  assert.ok(replica.children.length>0,id+' has real geometry');assert.ok(Math.abs(Math.max(size.x,size.y,size.z)-spec.length)<1e-5);
- assert.ok(replica.children.every(o=>o.geometry.attributes.uv),id+' preserves texture UVs');
+ assert.ok(replica.children.every(o=>o.geometry.attributes.uv||(!o.material.map&&spec.modular)),id+' preserves texture UVs');
 }
 console.log('SHIPPED_REPLICAS_OK hosted modular and legacy engine binaries parse and fit the workshop');

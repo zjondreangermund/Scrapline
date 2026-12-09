@@ -1,3 +1,4 @@
+import {swapAudioProfile} from './swapSoundProfiles.js';
 import {tuneVehicle} from './racePhysics.js';
 import {engineSetup,engineSwap,buildEffects,vehicleMass} from './engineUpgrades.js';
 import {LSD_CARS} from './differentialGrip.js';
@@ -121,7 +122,7 @@ export function vehicleProfile(id='golf-mk1',raw,gearbox='factory'){
   const donor=originalProfile(swap.donor),original=tuneVehicle(base.drivetrain),source=tuneVehicle(donor.drivetrain);if(mods.swap==='bmw-s54')Object.assign(source,{limiter:8000,rpmAtTop:8000,shiftAt:7750,earlyRpm:4300,lateRpm:7950});const ratio=source.limiter/original.limiter;
   profile={...base,engineName:swap.name,engine:{...base.engine,power:swap.power,swap:mods.swap},tach:{...donor.tach,label:swap.name,redline:source.limiter,maxRpm:Math.ceil((source.limiter+500)/1000)*1000},launch:{...donor.launch},shift:{min:source.shiftAt-75,max:source.shiftAt+75},
    drivetrain:{...original,idle:source.idle,limiter:source.limiter,rpmAtTop:source.limiter,shiftAt:source.shiftAt,earlyRpm:source.earlyRpm,lateRpm:source.lateRpm,gears:original.gears.map(g=>g*ratio),maxSpeed:original.maxSpeed*ratio},
-   audio:{...donor.audio,limiter:source.limiter,synthesis:donor.audio.synthesis?{...donor.audio.synthesis,limiter:source.limiter}:undefined,label:swap.name+' conversion · existing game donor voice'},speedometer:{maxKmh:Math.ceil(original.maxSpeed*ratio/20)*20+20}};
+   audio:swapAudioProfile(mods.swap,source.limiter),speedometer:{maxKmh:Math.ceil(original.maxSpeed*ratio/20)*20+20}};
  }
  const choice=GEARBOX_OPTIONS[gearboxSelection(gearbox)];
  let drivetrain=tuneVehicle(profile.drivetrain);
