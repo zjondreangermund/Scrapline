@@ -110,7 +110,7 @@ export function manualDynoStep(session,dt,pedal){
 // Automatic driver for the same measured roller session used by manual mode.
 // Shift gently into the selected test gear, then make one full-throttle pull.
 export function createAutoDyno(vehicle,requested='auto'){
- return {session:createManualDyno(vehicle),targetGear:dynoGear(vehicle.tune,requested),elapsed:0,finished:false};
+ return {session:createManualDyno(vehicle),targetGear:dynoGear(vehicle.tune,requested),elapsed:0,finished:false,cutTime:0};
 }
 export function autoDynoStep(driver,dt,profile){
  const session=driver.session,v=session.vehicle;driver.elapsed+=Math.max(0,Math.min(.05,dt));
@@ -118,8 +118,11 @@ export function autoDynoStep(driver,dt,profile){
  if(engineBlown(v)){driver.finished=true;return {...manualDynoStep(session,dt,0),automaticDone:true,failed:true};}
  if(v.gear<driver.targetGear&&v.rpm>=Math.max(2500,v.tune.idle+(v.tune.limiter-v.tune.idle)*.30)&&v.shiftBlend<=0)manualDynoShift(session,profile);
  const frame=manualDynoStep(session,dt,v.gear<driver.targetGear?.72:1);
- if(v.gear===driver.targetGear&&frame.phase==='REV LIMITER'||driver.elapsed>=90){
+ const onLimiter=v.gear===driver.targetGear&&frame.phase==='REV LIMITER';
+ const hold=profile.audio?.synthesis?.previewVoice?.startsWith('swap-')?.65:0;
+ driver.cutTime=onLimiter?driver.cutTime+Math.max(0,Math.min(.05,dt)):0;
+ if(onLimiter&&driver.cutTime>=hold||driver.elapsed>=90){
   const coast=manualDynoStep(session,dt,0);driver.finished=true;return {...coast,automaticDone:true,timedOut:!coast.completed};
  }
- return {...frame,phase:v.gear<driver.targetGear?'AUTO · GEAR SETUP':'AUTO · POWER PULL'};
+ return {...frame,phase:onLimiter?'REV LIMITER':v.gear<driver.targetGear?'AUTO · GEAR SETUP':'AUTO · POWER PULL'};
 }

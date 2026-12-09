@@ -21,3 +21,8 @@ export const SWAP_VOICES=Object.freeze({
  'swap-chevrolet-v8':voice('5.7 pushrod V8 · cross-plane rumble',8,v8,5.7,[60,162,455],.0138,2.22,1.02,.13,.29,[290,520],false,{pulseStrengths:[1,.72,1.12,.85,.96,1.13,.82,.97]})
 });
 export function swapAudioProfile(id,limiter){const voice=SWAP_VOICES['swap-'+id];if(!voice)throw Error('Missing dedicated swap sound '+id);return {mode:'synthesis',limiter,cylinders:voice.config.cylinders||2,forcedInduction:!!voice.boost||!!voice.config.turbo,gearClick:true,synthesis:{...voice.config,previewVoice:'swap-'+id,limiter},label:voice.label+' · original swap synthesis (approximation)'};}
+
+// Engine-specific ignition-cut cadence (artistic estimates, not measured ECU maps).
+export const SWAP_CUTS=Object.freeze({
+ 'swap-vw-20t':[10.5,.47], 'swap-vw-32vr6':[8,.47], 'swap-honda-b16a2':[13,.48], 'swap-honda-b16b':[15,.46], 'swap-honda-b18c':[12,.48], 'swap-honda-k20':[14,.47], 'swap-honda-k20c1':[11,.49], 'swap-honda-f20c':[16,.45], 'swap-toyota-2jz':[9.5,.45], 'swap-bmw-s54':[12.5,.49], 'swap-bmw-s65':[15,.48], 'swap-nissan-rb26':[10,.46], 'swap-nissan-vr38':[9,.49], 'swap-audi-25t':[10.8,.46], 'swap-mazda-13b':[12,.43], 'swap-chevrolet-v8':[7,.44]
+});

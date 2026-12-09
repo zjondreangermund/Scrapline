@@ -1,4 +1,4 @@
-import {SWAP_VOICES} from './swapSoundProfiles.js';
+import {SWAP_VOICES,SWAP_CUTS} from './swapSoundProfiles.js';
 import {PerformanceSoundEngine} from './performanceSoundCore.js';
 import {ADDITIONAL_VOICES} from './fleetSoundProfiles.js';
 export {FLEET_SOUND_IDS} from './fleetSoundProfiles.js';
@@ -23,13 +23,17 @@ export function limiterIgnition(time,rpm,throttle,limiter=6500){return rpm>=limi
 export class EngineSoundPreview{
  constructor(sr,voice='bmw-original',limiter=null){
   if(!PREVIEW_VOICES[voice])throw Error('Unknown sound preview');
-  this.sr=sr;this.voice={...PREVIEW_VOICES[voice],...(Number.isFinite(limiter)?{limiter}: {})};this.engine=this.voice.engine==='performance'?new PerformanceSoundEngine(sr,this.voice.config,this.voice.boost):['rotary-13b','six-2jz'].includes(this.voice.engine)?new TwinTurboSoundEngine(sr,this.voice.engine):this.voice.engine==='truck'?new TruckExhaustEngine(sr):new CombustionEngine(sr,this.voice.config);this.frames=0;this.gate=1;this.smooth=1-Math.exp(-1/(sr*.0025));
+  this.sr=sr;this.voice={...PREVIEW_VOICES[voice],...(Number.isFinite(limiter)?{limiter}: {})};this.engine=this.voice.engine==='performance'?new PerformanceSoundEngine(sr,this.voice.config,this.voice.boost):['rotary-13b','six-2jz'].includes(this.voice.engine)?new TwinTurboSoundEngine(sr,this.voice.engine):this.voice.engine==='truck'?new TruckExhaustEngine(sr):new CombustionEngine(sr,this.voice.config);this.frames=0;this.gate=1;this.swapCut=SWAP_CUTS[voice];this.cutFrames=0;this.smooth=1-Math.exp(-1/(sr*(this.swapCut?.0015:.0025)));
  }
  render(output,rpm,throttle,level){
   rpm=Math.max(0,Math.min(this.voice.limiter,Number.isFinite(rpm)?rpm:0));throttle=Math.max(0,Math.min(1,Number.isFinite(throttle)?throttle:0));
-  const cutting=limiterIgnition(this.frames/this.sr,rpm,throttle,this.voice.limiter)===0;
+  // Swap limiters start with a crisp cut, retain the engine's own voice, and
+  // use sample-clock timing. Full throttle at the actual ECU cap is required.
+  const atCut=!!this.swapCut&&rpm>=this.voice.limiter-55&&throttle>.6;
+  const ignitionAt=i=>this.swapCut?(atCut?((this.cutFrames+i)/this.sr*this.swapCut[0]+this.swapCut[1])%1<this.swapCut[1]?1:0:1):limiterIgnition((this.frames+i)/this.sr,rpm,throttle,this.voice.limiter);
+  const cutting=ignitionAt(0)===0;
   this.engine.render(output,cutting?rpm-110:rpm,throttle,level);
-  for(let i=0;i<output.length;i++){const ignition=limiterIgnition((this.frames+i)/this.sr,rpm,throttle,this.voice.limiter);this.gate+=(ignition-this.gate)*this.smooth;output[i]*=.09+.91*this.gate;}
-  this.frames+=output.length;
+  for(let i=0;i<output.length;i++){const ignition=ignitionAt(i);this.gate+=(ignition-this.gate)*this.smooth;const floor=this.swapCut?.018:.09;output[i]*=floor+(1-floor)*this.gate;}
+  this.cutFrames=atCut?this.cutFrames+output.length:0;this.frames+=output.length;
  }
 }

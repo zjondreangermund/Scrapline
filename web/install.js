@@ -1,3 +1,4 @@
+import {bindHostedRelease} from './hostedRelease.js';
 import {ANDROID_RELEASE,needsAndroidUpdate,bindAppUpdateNotice} from './androidRelease.js';
 // Download the signed Android app; game updates come from the live server.
 export function bindInstall(win=window,doc=document){
@@ -19,7 +20,8 @@ export function bindInstall(win=window,doc=document){
  $('app-fullscreen').addEventListener('click',()=>$('fullscreen-garage').click());
  doc.addEventListener('crank-meet-mention',e=>{if(!doc.body.classList.contains('car-meet-open'))return;if(vibration)nav.vibrate?.([60,40,60]);if(notifications&&win.Notification?.permission==='granted'){nav.serviceWorker?.getRegistration?.().then(reg=>reg?.showNotification('CRANK · Mention',{body:String(e.detail?.name||'Racer')+' mentioned you in the car meet.',tag:'crank-meet-mention',icon:'/icon-192.png'})).catch(()=>{});}});
  const updateNotice=bindAppUpdateNotice(win,doc,()=>{panel.hidden=false;show();syncPermissions();download();});
+ const hostedNotice=bindHostedRelease(win,doc);
  show();syncPermissions();if(nav.serviceWorker)nav.serviceWorker.register('/sw.js').catch(()=>{});
- return {show,syncPermissions,updateNotice};
+ return {show,syncPermissions,updateNotice,hostedNotice};
 }
 if(typeof document!=='undefined'&&document.getElementById('app-install-panel'))bindInstall();
