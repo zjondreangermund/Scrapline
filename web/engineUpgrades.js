@@ -1,6 +1,7 @@
 // CRANK: game-balanced parts and estimated installed masses, not certified specifications.
 // Only these catalog identifiers are accepted by the authoritative server.
-export const ENGINE_PARTS=Object.freeze({
+import {PART_ALTERNATIVES} from './powertrainCatalog.js';
+const LEGACY_PARTS={
  intake:{name:'Air intake',options:[['stock','Factory airbox',0],['sport','Sport filter',.035],['race','Cold-air intake',.065]]},
  exhaust:{name:'Engine exhaust',options:[['stock','Factory exhaust',0],['sport','Sport exhaust',.045],['race','High-flow headers',.085]]},
  ecu:{name:'ECU tune',options:[['stock','Factory map',0],['sport','Road calibration',.055],['race','Standalone competition ECU',.10]]},
@@ -17,9 +18,10 @@ export const ENGINE_PARTS=Object.freeze({
  gasket:{name:'Head gasket',options:[['stock','Factory gasket',0],['sport','Multi-layer steel gasket',0],['race','Reinforced gasket',0]]},
  oilpump:{name:'Oil pump',options:[['stock','Factory oil pump',0],['sport','High-flow oil pump',0],['race','Race oil pump',0]]},
  timing:{name:'Timing drive',options:[['stock','Factory timing drive',0],['sport','Uprated timing set',0],['race','Race timing set',0]]}
-});
+};
+export const ENGINE_PARTS=Object.freeze(Object.fromEntries(Object.entries(LEGACY_PARTS).map(([key,part])=>[key,{...part,options:[...part.options,...(PART_ALTERNATIVES[key]||[]).map(row=>row.slice(0,3))]}])));
 
-export {ENGINE_SWAPS,availableSwaps,vehicleMass,partDescription,partEffects,buildEffects} from './powertrainCatalog.js';
+export {PART_ALTERNATIVES,specialistPart,partVisualGrade,partTradeoff,ENGINE_SWAPS,availableSwaps,vehicleMass,partDescription,partEffects,buildEffects} from './powertrainCatalog.js';
 import {ENGINE_SWAPS,buildEffects} from './powertrainCatalog.js';
 export function engineSwap(carId,raw){const key=raw?.swap,swap=typeof key==='string'&&Object.hasOwn(ENGINE_SWAPS,key)?ENGINE_SWAPS[key]:null;return swap?.cars.includes(carId)?swap:null;}
 export function engineSetup(raw,carId){

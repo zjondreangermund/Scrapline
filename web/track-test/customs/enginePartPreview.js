@@ -1,7 +1,8 @@
+import * as T from 'three';
 import {cloneEngineReplica} from './engineReplicas.js';
 import {INTERNAL_COMPONENTS} from './engineInternals3D.js';
 import {createEngineAssembly} from './engineModels.js';
-import {ENGINE_PARTS,ENGINE_SWAPS,engineSetup} from './engineUpgrades.js';
+import {ENGINE_PARTS,ENGINE_SWAPS,engineSetup,specialistPart,partVisualGrade} from './engineUpgrades.js';
 // Stylized original reference models, not dimensionally verified factory replicas.
 export const ENGINE_FAMILIES=Object.freeze({
  'bmw-s54':{name:'BMW six-cylinder reference',layout:'inline-six'},
@@ -45,8 +46,8 @@ export function enginePartPreview(field,id,carId='golf-mk1',mods={}){
  if(key==='swap'){const replica=cloneEngineReplica(id);if(replica)return replica;const spec=id==='stock'?ENGINE_FAMILIES[familyForCar(carId)]:Object.hasOwn(ENGINE_SWAPS,id)?ENGINE_SWAPS[id]:null;return spec?createEngineAssembly(engineSetup({}),spec):null;}
  if(!Object.hasOwn(ENGINE_PARTS,key))return null;
  const family=Object.hasOwn(ENGINE_SWAPS,mods.swap)?ENGINE_SWAPS[mods.swap]:ENGINE_FAMILIES[familyForCar(carId)]||ENGINE_FAMILIES['vw-8v'];
- const root=createEngineAssembly(engineSetup({[key]:id}),family),pattern=Object.hasOwn(INTERNAL_COMPONENTS,key)?INTERNAL_COMPONENTS[key]:componentNames[key];
+ const root=createEngineAssembly(engineSetup({[key]:partVisualGrade(key,id)}),family),pattern=Object.hasOwn(INTERNAL_COMPONENTS,key)?INTERNAL_COMPONENTS[key]:componentNames[key];
  const kept=new Set(root.children.filter(o=>pattern.test(o.name))),materials=new Set([...kept].map(o=>o.material));
  for(const o of [...root.children])if(!kept.has(o)){o.removeFromParent();o.geometry?.dispose();if(!materials.has(o.material))o.material?.dispose();}
- return kept.size?root:null;
+ const specialist=specialistPart(key,id);if(specialist){const brand=id.split('-')[0],finishes={aerovex:'#86a7bb',ironforge:'#7d7c75',redline:'#b55f57',torquelab:'#bba77c',fluxline:'#7397a5',pulsegrid:'#a39ac6',frostline:'#a7d2d4',veloforge:'#c3c7cc',sealcore:'#8b9e82'},tint=finishes[brand]||'#929da4',materials=new Map();for(const o of kept){const old=o.material;if(!materials.has(old)){const m=old.clone();m.color.lerp(new T.Color(tint),.38);materials.set(old,m);}o.material=materials.get(old);}for(const m of materials.keys())m.dispose();root.userData.partVariant=id;root.userData.partBrand=brand;root.userData.referenceFinish=true;}return kept.size?root:null;
 }
