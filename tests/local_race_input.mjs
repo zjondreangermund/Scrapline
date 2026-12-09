@@ -8,7 +8,7 @@ for(const jitter of [0,.04])for(const fps of [30,60,120])for(const delay of [.05
  for(let frame=0;frame<24*fps&&sim.phase!=='complete';frame++){
   const now=sim.time,phase=now>=4?'running':'countdown',elapsed=Math.max(0,now-4);
   while(packets[0]?.at<=now){const {s}=packets.shift();local.reconcile(s.players[0],s);}
-  const action=phase==='running'&&!local.finished&&(!local.vehicle.started?elapsed>=.1:local.rpm()>=profile.shift.min+20&&local.rpm()<=profile.shift.max&&local.vehicle.shiftBlend<=0);
+  const action=phase==='running'&&!local.finished&&(!local.vehicle.started?elapsed>=.1:local.vehicle.gear<local.vehicle.tune.gears.length-1&&local.rpm()>=profile.shift.min+20&&local.rpm()<=profile.shift.max&&local.vehicle.shiftBlend<=0);
   const throttle=!local.vehicle.started?holding:1;
   if(frame%Math.round(fps*.05)===0||action){const m={seq:++seq,at:now,race:sim.race,throttle,shift:action};if(action)displayTriggers.push({rpm:local.rpm(),raw:local.vehicle.rpm,gear:local.vehicle.gear,now});lastCommandAt=Math.max(lastCommandAt+.000001,now+delay+(seq%7===0?jitter:0));cmds.push({at:lastCommandAt,m});local.command(seq,throttle,action,0,false,now);}
   local.advance(1/fps,phase,elapsed,()=>{},now+1/fps);
@@ -20,7 +20,7 @@ for(const jitter of [0,.04])for(const fps of [30,60,120])for(const delay of [.05
  }
  const stats=sim.player('a').vehicle.stats;assert.equal(stats.launch,'perfect');assert.ok(stats.reaction<.2);
  assert.equal(stats.shifts.length,4);assert.ok(stats.shifts.every(s=>s.quality==='perfect'),'visible perfect revs judged differently by server');
- assert.equal(displayTriggers.length,5,'local action got replayed twice');
+ assert.equal(displayTriggers.length,5,'local action got replayed twice: '+JSON.stringify(displayTriggers));assert.deepEqual(displayTriggers.map(t=>t.gear),[1,1,2,3,4],'one launch and one shift per available gear');
  assert.ok(maxError<22,'unbounded local prediction');
 }
 console.log('LOCAL_RACE_INPUT_OK immediate local launch and four displayed perfect shifts agree with authority at 100/300/600 ms RTT and 30/60/120 FPS');

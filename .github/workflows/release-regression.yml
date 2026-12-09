@@ -1,0 +1,33 @@
+name: Targeted release regression
+on:
+  pull_request:
+    branches: [main]
+    paths: ['tests/local_race_input.mjs','web/race.js','web/friendRaces.js','.github/workflows/release-regression.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  remaining:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [input, network, customization, physics, workshop]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Run targeted tests
+        shell: bash
+        run: |
+          case "${{ matrix.group }}" in
+            input) node tests/local_race_input.mjs ;;
+            network) node tests/race_playback.mjs && node tests/friend_multiplayer.mjs && node tests/friend_ui.mjs && node tests/spectator_transport.mjs && node tests/spectator_ui.mjs && node tests/world_customs_network.mjs && node tests/body_bumpers.mjs && node tests/e36_bumpers.mjs ;;
+            customization) node tests/world_garage_transfer.mjs && node tests/body_customization.mjs && node tests/livery.mjs && node tests/livery_projection.mjs && node tests/livery_studio.mjs && node tests/car_resources.mjs && node tests/online_racers.mjs && node tests/challenge_feedback.mjs && node tests/challenge_lifecycle.mjs && node tests/time_slip_tuning.mjs && node tests/stats_audit.mjs ;;
+            physics) node tests/uploaded_fleet.mjs && node tests/seven_cars.mjs && node tests/honda_hilux.mjs && node tests/engine_sound_previews.mjs && node tests/truck_exhaust.mjs && node tests/twin_turbo_sounds.mjs && node tests/fleet_sound_limiters.mjs && node tests/performance_exhaust.mjs && node tests/audi_runx.mjs && node tests/model_polish.mjs && node tests/r8_rs3_roar.mjs && node tests/r8_recorded.mjs && node tests/r8_audio_fallback.mjs && node tests/racer_fitments.mjs && node tests/modular_replacement.mjs && node tests/engine_swaps.mjs ;;
+            workshop) node tests/engine_condition.mjs && node tests/racer_resources.mjs && node tests/engine_bay.mjs && node tests/workshop_lab.mjs && node tests/engine_hoist_catalog.mjs && node tests/batch_one.mjs && node tests/batch_two.mjs ;;
+          esac
