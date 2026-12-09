@@ -7,6 +7,8 @@ export function ownedEngineParts(raw,mods={}){
 }
 export function ownsEnginePart(owned,field,variant){return Object.hasOwn(ENGINE_PARTS,field)&&(variant==='stock'||!!owned?.[field]?.includes(variant));}
 export function enginePartPrice(field,variant){return Object.hasOwn(ENGINE_PARTS,field)&&ENGINE_PARTS[field].options.some(o=>o[0]===variant)?variant==='stock'?0:(PART_PRICES[field]||0)*(variant==='race'?2:1):null;}
-export function purchaseEnginePart(owned,credits,field,variant){
- const price=enginePartPrice(field,variant);if(price===null||!Number.isFinite(credits)||credits<0)return null;if(ownsEnginePart(owned,field,variant))return{owned,credits,cost:0};if(credits<price)return null;const next={...owned,[field]:[...(owned[field]||['stock']),variant]};return{owned:field==='internals'?ownedEngineParts(next,{internals:variant}):next,credits:credits-price,cost:price};
+// Temporary public alpha policy. Toggle off when the paid parts economy launches.
+export const FREE_TESTING_PARTS=true;
+export function purchaseEnginePart(owned,credits,field,variant,{free=false}={}){
+ const listedPrice=enginePartPrice(field,variant),price=listedPrice===null?null:free?0:listedPrice;if(price===null||!Number.isFinite(credits)||credits<0)return null;if(ownsEnginePart(owned,field,variant))return{owned,credits,cost:0};if(credits<price)return null;const next={...owned,[field]:[...(owned[field]||['stock']),variant]};return{owned:field==='internals'?ownedEngineParts(next,{internals:variant}):next,credits:credits-price,cost:price};
 }
