@@ -83,6 +83,31 @@ export const PART_ALTERNATIVES=Object.freeze({
     "mass": 1
    },
    "race"
+  ],
+  [
+   "torquelab-plenum",
+   "TorqueLab · Long-runner plenum",
+   0.04,
+   "Broad middle-range delivery for heavier cars; extra weight and restricted high-RPM flow.",
+   {
+    "low": 0.06,
+    "high": -0.025,
+    "mass": 2
+   },
+   "sport"
+  ],
+  [
+   "fluxline-sealed",
+   "Fluxline · Insulated cold-air box",
+   0.045,
+   "Cooler inlet temperatures and steady delivery; heavier enclosure and softer initial torque.",
+   {
+    "low": -0.02,
+    "high": 0.025,
+    "heat": -5,
+    "mass": 2.5
+   },
+   "race"
   ]
  ],
  "exhaust": [
@@ -109,6 +134,32 @@ export const PART_ALTERNATIVES=Object.freeze({
     "high": 0.075,
     "heat": 4,
     "mass": -4
+   },
+   "race"
+  ],
+  [
+   "torquelab-stepped",
+   "TorqueLab · Stepped primary headers",
+   0.06,
+   "Balanced flow and strong midrange; extra mass and warmer running than a simple road system.",
+   {
+    "low": 0.035,
+    "high": 0.025,
+    "mass": 2,
+    "heat": 3
+   },
+   "sport"
+  ],
+  [
+   "fluxline-titanium",
+   "Fluxline · Thin-wall titanium exhaust",
+   0.055,
+   "Lightweight high-RPM exhaust; reduced thermal durability under repeated abuse.",
+   {
+    "mass": -9,
+    "high": 0.04,
+    "low": -0.015,
+    "durability": -0.06
    },
    "race"
   ]
@@ -139,6 +190,31 @@ export const PART_ALTERNATIVES=Object.freeze({
     "durability": 0.09
    },
    "race"
+  ],
+  [
+   "pulsegrid-precision",
+   "PulseGrid · Precision fuel-map ECU",
+   0.06,
+   "Stable high-RPM fueling and cooler running; slightly slower low-RPM response.",
+   {
+    "high": 0.045,
+    "low": -0.035,
+    "heat": -3
+   },
+   "sport"
+  ],
+  [
+   "torquelab-transition",
+   "TorqueLab · Progressive torque ECU",
+   0.05,
+   "Broad torque delivery with smooth shift recovery; less peak output and increased heat.",
+   {
+    "low": 0.055,
+    "high": -0.025,
+    "shift": 0.06,
+    "heat": 4
+   },
+   "race"
   ]
  ],
  "fuel": [
@@ -167,6 +243,31 @@ export const PART_ALTERNATIVES=Object.freeze({
     "mass": 2
    },
    "race"
+  ],
+  [
+   "pulsegrid-staged",
+   "PulseGrid · Staged injector rail",
+   0.04,
+   "Improved high-RPM fuel delivery; extra heat and weaker low-RPM response.",
+   {
+    "high": 0.06,
+    "low": -0.045,
+    "heat": 4,
+    "mass": 1
+   },
+   "race"
+  ],
+  [
+   "fluxline-compact",
+   "Fluxline · Compact low-mass fuel system",
+   0.01,
+   "Lighter fuel hardware and improved initial response; reduced high-RPM flow.",
+   {
+    "mass": -1.5,
+    "low": 0.035,
+    "high": -0.03
+   },
+   "sport"
   ]
  ],
  "cooling": [
@@ -194,6 +295,30 @@ export const PART_ALTERNATIVES=Object.freeze({
     "durability": 0.08
    },
    "race"
+  ],
+  [
+   "frostline-dual",
+   "Frostline · Dual-pass alloy radiator",
+   0,
+   "Balanced sustained cooling; adds coolant weight and no extra peak power.",
+   {
+    "heat": -12,
+    "cooling": 0.06,
+    "mass": 7
+   },
+   "race"
+  ],
+  [
+   "frostline-compact",
+   "Frostline · Compact race radiator",
+   0,
+   "Low-mass cooler with modest heat reduction; reduced thermal response compared with factory.",
+   {
+    "mass": -2.5,
+    "heat": -3,
+    "cooling": -0.035
+   },
+   "sport"
   ]
  ],
  "flywheel": [
@@ -223,6 +348,32 @@ export const PART_ALTERNATIVES=Object.freeze({
     "shift": 0.22,
     "mass": 3,
     "durability": 0.09
+   },
+   "race"
+  ],
+  [
+   "torquelab-damped",
+   "TorqueLab · Damped launch flywheel",
+   0,
+   "Stores more launch energy and tolerates abuse; heavier and slower rev pickup.",
+   {
+    "low": 0.075,
+    "rev": -0.12,
+    "mass": 4,
+    "durability": 0.055
+   },
+   "sport"
+  ],
+  [
+   "veloforge-multi",
+   "VeloForge · Compact multi-plate clutch",
+   0,
+   "Quick shift recovery and low mass; more wear during sustained abuse.",
+   {
+    "shift": 0.28,
+    "rev": 0.08,
+    "mass": -1.5,
+    "durability": -0.1
    },
    "race"
   ]
@@ -255,6 +406,32 @@ export const PART_ALTERNATIVES=Object.freeze({
     "mass": 0.7
    },
    "race"
+  ],
+  [
+   "veloforge-short",
+   "VeloForge · Short-skirt forged pistons",
+   0.015,
+   "Reduced reciprocating inertia and brisk response; less thermal margin.",
+   {
+    "rev": 0.1,
+    "mass": -0.8,
+    "heat": 5,
+    "durability": -0.025
+   },
+   "sport"
+  ],
+  [
+   "sealcore-coated",
+   "SealCore · Thermal-coated pistons",
+   0.008,
+   "Thermal protection and durability; added mass and lower low-RPM torque.",
+   {
+    "heat": -7,
+    "durability": 0.16,
+    "mass": 1,
+    "low": -0.035
+   },
+   "race"
   ]
  ],
  "rods": [
@@ -281,6 +458,31 @@ export const PART_ALTERNATIVES=Object.freeze({
     "low": -0.02,
     "mass": 2,
     "durability": 0.25
+   },
+   "race"
+  ],
+  [
+   "veloforge-titanium",
+   "VeloForge · Titanium sprint rods",
+   0,
+   "Low rotating weight and sharp response; lower sustained-load tolerance.",
+   {
+    "mass": -2,
+    "rev": 0.14,
+    "durability": -0.1
+   },
+   "sport"
+  ],
+  [
+   "torquelab-xbeam",
+   "TorqueLab · X-beam balanced rods",
+   0,
+   "Good strength and modest high-RPM stability; slightly increased mass and slower response.",
+   {
+    "durability": 0.12,
+    "high": 0.015,
+    "mass": 1.1,
+    "rev": -0.025
    },
    "race"
   ]
@@ -313,6 +515,34 @@ export const PART_ALTERNATIVES=Object.freeze({
     "durability": 0.24
    },
    "race"
+  ],
+  [
+   "veloforge-hollow",
+   "VeloForge · Hollow-journal sprint crank",
+   0,
+   "Light rotating assembly and rapid pickup; reduced durability at sustained high load.",
+   {
+    "mass": -4.5,
+    "rev": 0.22,
+    "high": 0.015,
+    "durability": -0.16,
+    "low": -0.025
+   },
+   "sport"
+  ],
+  [
+   "torquelab-stroker",
+   "TorqueLab · Long-stroke torque crank",
+   0.012,
+   "Stronger low-RPM torque; slower high-RPM response, additional weight and heat.",
+   {
+    "low": 0.095,
+    "high": -0.07,
+    "rev": -0.09,
+    "mass": 2.5,
+    "heat": 4
+   },
+   "race"
   ]
  ],
  "camshafts": [
@@ -338,6 +568,32 @@ export const PART_ALTERNATIVES=Object.freeze({
     "high": 0.12,
     "heat": 5,
     "durability": -0.055
+   },
+   "race"
+  ],
+  [
+   "pulsegrid-split",
+   "PulseGrid · Split-duration cams",
+   0.025,
+   "Balanced midrange and high-RPM breathing; extra heat during sustained power pulls.",
+   {
+    "low": 0.03,
+    "high": 0.035,
+    "heat": 5,
+    "durability": -0.02
+   },
+   "sport"
+  ],
+  [
+   "veloforge-sprint",
+   "VeloForge · Lightweight sprint cams",
+   0.014,
+   "Fast pickup and low-speed response; sacrifices top-end delivery.",
+   {
+    "rev": 0.1,
+    "low": 0.045,
+    "high": -0.045,
+    "mass": -0.5
    },
    "race"
   ]
@@ -370,6 +626,32 @@ export const PART_ALTERNATIVES=Object.freeze({
     "mass": 0.4
    },
    "race"
+  ],
+  [
+   "sealcore-sodium",
+   "SealCore · Sodium-cooled valve set",
+   0,
+   "Reduced operating heat and wear; heavier moving components and slower response.",
+   {
+    "heat": -5,
+    "durability": 0.12,
+    "rev": -0.04,
+    "mass": 0.6
+   },
+   "race"
+  ],
+  [
+   "veloforge-hollow",
+   "VeloForge · Hollow-stem valves",
+   0,
+   "Fast response and lighter valvetrain; reduced endurance margin.",
+   {
+    "rev": 0.08,
+    "high": 0.015,
+    "mass": -0.6,
+    "durability": -0.06
+   },
+   "sport"
   ]
  ],
  "bearings": [
@@ -398,6 +680,31 @@ export const PART_ALTERNATIVES=Object.freeze({
     "heat": 1
    },
    "race"
+  ],
+  [
+   "sealcore-coated",
+   "SealCore · Coated endurance bearings",
+   0,
+   "High-load wear resistance and cooler running; more drag than low-friction bearings.",
+   {
+    "durability": 0.19,
+    "heat": -3,
+    "low": -0.02,
+    "rev": -0.02
+   },
+   "race"
+  ],
+  [
+   "veloforge-sprint",
+   "VeloForge · Narrow sprint bearings",
+   0,
+   "Reduced drag and improved response; increased wear during prolonged abuse.",
+   {
+    "low": 0.025,
+    "rev": 0.065,
+    "durability": -0.09
+   },
+   "sport"
   ]
  ],
  "gasket": [
@@ -424,6 +731,31 @@ export const PART_ALTERNATIVES=Object.freeze({
     "durability": 0.18
    },
    "race"
+  ],
+  [
+   "sealcore-multilayer",
+   "SealCore · Multi-layer endurance seal",
+   0,
+   "Improved thermal sealing; added mass and slightly lower compression response.",
+   {
+    "durability": 0.14,
+    "heat": -4,
+    "low": -0.018,
+    "mass": 0.3
+   },
+   "race"
+  ],
+  [
+   "torquelab-shim",
+   "TorqueLab · Compression shim gasket",
+   0.01,
+   "Better launch torque; more heat and reduced sealing margin under abuse.",
+   {
+    "low": 0.04,
+    "heat": 5,
+    "durability": -0.08
+   },
+   "sport"
   ]
  ],
  "oilpump": [
@@ -453,6 +785,32 @@ export const PART_ALTERNATIVES=Object.freeze({
     "mass": 3
    },
    "race"
+  ],
+  [
+   "fluxline-variable",
+   "Fluxline · Variable-flow oil pump",
+   0,
+   "Reduced drag and cooler running; less maximum-load protection than heavy-duty systems.",
+   {
+    "low": 0.02,
+    "rev": 0.025,
+    "heat": -2,
+    "durability": -0.035
+   },
+   "sport"
+  ],
+  [
+   "frostline-scavenge",
+   "Frostline · High-flow scavenge pump",
+   0,
+   "Greater thermal protection and durability; increased weight and parasitic loss.",
+   {
+    "heat": -10,
+    "durability": 0.12,
+    "mass": 4,
+    "low": -0.035
+   },
+   "race"
   ]
  ],
  "timing": [
@@ -478,6 +836,31 @@ export const PART_ALTERNATIVES=Object.freeze({
     "rev": -0.035,
     "durability": 0.16,
     "mass": 0.7
+   },
+   "race"
+  ],
+  [
+   "pulsegrid-vernier",
+   "PulseGrid · Vernier timing drive",
+   0,
+   "Improved upper-RPM delivery and response; less low-speed torque and increased wear.",
+   {
+    "high": 0.035,
+    "rev": 0.04,
+    "low": -0.03,
+    "durability": -0.035
+   },
+   "sport"
+  ],
+  [
+   "sealcore-duplex",
+   "SealCore · Duplex endurance timing",
+   0,
+   "High-load reliability; added rotating mass and slower response.",
+   {
+    "durability": 0.2,
+    "mass": 1.2,
+    "rev": -0.055
    },
    "race"
   ]

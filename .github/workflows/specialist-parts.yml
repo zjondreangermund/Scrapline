@@ -12,4 +12,4 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: node tests/specialist_parts.mjs && node tests/free_testing_parts.mjs && node tests/workshop.mjs && node tests/private_powertrain.mjs && node tests/engine_upgrades.mjs
+      - run: node tests/specialist_parts.mjs && node tests/specialist_previews.mjs && node tests/free_testing_parts.mjs && node tests/workshop.mjs && node tests/private_powertrain.mjs && node tests/engine_upgrades.mjs

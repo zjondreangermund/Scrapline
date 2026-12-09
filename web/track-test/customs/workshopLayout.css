@@ -85,3 +85,10 @@ body.private-workshop-layout.workshop-preview-only .editor-head{padding-top:10px
 
 .private-workshop-layout .dyno-part-browser>.engine-type-strip{grid-column:2;grid-row:1}.private-workshop-layout .dyno-part-browser>button:first-child{grid-column:1;grid-row:1}.private-workshop-layout .dyno-part-browser>button:last-child{grid-column:3;grid-row:1}
 @media(orientation:landscape) and (max-height:600px){body.private-workshop-layout.dyno-detail-open{--workshop-detail-sheet:62dvh}.private-workshop-layout .engine-type-strip button{min-height:51px}.private-workshop-layout .engine-type-strip img{height:30px}.private-workshop-layout .dyno-owned-note{margin:2px 0 5px;font-size:10px}}
+
+/* Preserve the existing 3D thumbnails and swipeable part browser on both orientations. */
+.public-workshop-layout .part-tradeoffs,.private-workshop-layout .part-tradeoffs{display:flex;flex-direction:column;gap:3px;white-space:normal;font:600 10px/1.3 system-ui;text-align:center;width:100%}
+.public-workshop-layout .part-tradeoffs span,.private-workshop-layout .part-tradeoffs span{font-size:10px!important;line-height:1.3!important;overflow-wrap:anywhere}
+.public-workshop-layout .part-card:has(.part-tradeoffs),.private-workshop-layout .part-card:has(.part-tradeoffs){height:auto;min-height:132px!important}
+.public-workshop-layout .part-card:has(.part-tradeoffs)>span,.private-workshop-layout .part-card:has(.part-tradeoffs)>span{overflow-wrap:anywhere}
+.part-benefit{color:#8ed6a7}.part-cost{color:#edbb82}
