@@ -124,3 +124,6 @@ body.public-workshop-layout.in-race .top-install{display:none!important}
  .public-workshop-layout.editor-open:not(.dyno-workspace-open) .part-row{max-width:100%;min-width:0}
  body.public-workshop-layout.workshop-preview-only #workshop-compact-filters,body.public-workshop-layout.dyno-workspace-open #workshop-compact-filters{display:none!important}
 }
+
+/* Specialist upgrade cards: compare one gain and one cost at a glance. */
+.private-workshop-layout .part-tradeoffs{display:flex;flex-direction:column;gap:3px;white-space:normal;font:600 10px/1.3 system-ui}.private-workshop-layout .part-tradeoffs span{font-size:10px!important;line-height:1.3!important}.part-benefit{color:#8ed6a7}.part-cost{color:#edbb82}.private-workshop-layout .part-card:has(.part-tradeoffs){height:auto;min-height:126px!important}.private-workshop-layout .part-card:has(.part-tradeoffs)>span{overflow-wrap:anywhere}

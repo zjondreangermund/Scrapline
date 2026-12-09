@@ -55,9 +55,440 @@ const details={
  oilpump:[['Factory oil pump retains the original lubrication and thermal balance.',{}],['High-flow oil pump improves lubrication and slightly reduces operating heat.',{durability:.05,heat:-1}],['Competition oil pump improves sustained lubrication and oil temperature control; no power gain.',{durability:.09,heat:-2}]],
  timing:[['Factory timing drive retains normal high-RPM reliability.',{}],['Uprated timing set reduces high-RPM wear without increasing output.',{durability:.04}],['Competition timing set further reduces high-RPM wear; peak output stays unchanged.',{durability:.08}]]
 };
+// Fictional in-game makes. Each specialist has an explicit downside; no manufacturer performance claims.
+export const PART_ALTERNATIVES=Object.freeze({
+ "intake": [
+  [
+   "aerovex-velocity",
+   "Aerovex · Velocity stacks",
+   0.025,
+   "Strong launch and midrange; less top-end breathing and hotter intake charge.",
+   {
+    "low": 0.085,
+    "high": -0.025,
+    "heat": 3,
+    "mass": -1
+   },
+   "sport"
+  ],
+  [
+   "redline-ram",
+   "Redline Works · Ram-air manifold",
+   0.075,
+   "High-speed airflow and peak output; weak low-RPM response.",
+   {
+    "low": -0.075,
+    "high": 0.075,
+    "heat": 2,
+    "mass": 1
+   },
+   "race"
+  ]
+ ],
+ "exhaust": [
+  [
+   "ironforge-torque",
+   "Ironforge · Long primary torque headers",
+   0.035,
+   "More midrange and cooler sustained operation; heavier and less peak output.",
+   {
+    "low": 0.07,
+    "high": -0.025,
+    "heat": -2,
+    "mass": 1
+   },
+   "sport"
+  ],
+  [
+   "redline-equal",
+   "Redline Works · Equal-length race headers",
+   0.09,
+   "Strong top-end flow at the cost of launch torque and additional heat.",
+   {
+    "low": -0.08,
+    "high": 0.075,
+    "heat": 4,
+    "mass": -4
+   },
+   "race"
+  ]
+ ],
+ "ecu": [
+  [
+   "aerovex-sprint",
+   "Aerovex · Launch map ECU",
+   0.035,
+   "Aggressive early torque and rapid recovery; reduced top end and higher heat.",
+   {
+    "low": 0.105,
+    "high": -0.035,
+    "heat": 7,
+    "shift": 0.045
+   },
+   "sport"
+  ],
+  [
+   "ironforge-endurance",
+   "Ironforge · Endurance ECU",
+   0.035,
+   "Conservative high-load map reduces heat and wear but limits peak output.",
+   {
+    "low": 0.012,
+    "high": -0.035,
+    "heat": -8,
+    "durability": 0.09
+   },
+   "race"
+  ]
+ ],
+ "fuel": [
+  [
+   "aerovex-pulse",
+   "Aerovex · Pulse injection",
+   0.018,
+   "Improves low-speed mixture response; modest upper-RPM delivery and heat penalty.",
+   {
+    "low": 0.045,
+    "high": -0.015,
+    "heat": 2,
+    "mass": 0.2
+   },
+   "sport"
+  ],
+  [
+   "ironforge-return",
+   "Ironforge · Return-flow fuel rail",
+   0.012,
+   "Cooler fuel delivery for repeat runs; heavier and less peak gain.",
+   {
+    "high": 0.008,
+    "heat": -6,
+    "durability": 0.06,
+    "mass": 2
+   },
+   "race"
+  ]
+ ],
+ "cooling": [
+  [
+   "aerovex-sprint",
+   "Aerovex · Lightweight sprint radiator",
+   0,
+   "Saves mass for short races but has less thermal capacity during repeated pulls.",
+   {
+    "mass": -4,
+    "heat": 3,
+    "cooling": -0.04
+   },
+   "sport"
+  ],
+  [
+   "ironforge-endurance",
+   "Ironforge · Triple-core endurance cooler",
+   0,
+   "Excellent heat rejection and thermal durability; extra coolant and metal add weight.",
+   {
+    "mass": 13,
+    "heat": -19,
+    "cooling": 0.12,
+    "durability": 0.08
+   },
+   "race"
+  ]
+ ],
+ "flywheel": [
+  [
+   "aerovex-ultralight",
+   "Aerovex · Ultralight flywheel",
+   0,
+   "Fast response and less rotating mass; less stored launch energy and clutch tolerance.",
+   {
+    "rev": 0.36,
+    "low": -0.055,
+    "high": 0.012,
+    "mass": -5,
+    "durability": -0.08,
+    "shift": 0.03
+   },
+   "sport"
+  ],
+  [
+   "ironforge-twinplate",
+   "Ironforge · Twin-plate launch clutch",
+   0,
+   "Stronger launch and shift recovery; slower free revs and extra mass.",
+   {
+    "low": 0.045,
+    "rev": -0.035,
+    "shift": 0.22,
+    "mass": 3,
+    "durability": 0.09
+   },
+   "race"
+  ]
+ ],
+ "pistons": [
+  [
+   "aerovex-highcomp",
+   "Aerovex · Domed high-compression pistons",
+   0.022,
+   "Strong low-RPM delivery but increased combustion heat and wear.",
+   {
+    "low": 0.065,
+    "high": -0.02,
+    "heat": 7,
+    "durability": -0.05,
+    "mass": -0.3
+   },
+   "sport"
+  ],
+  [
+   "ironforge-dished",
+   "Ironforge · Dished boost pistons",
+   0.012,
+   "Resists heat and abuse during sustained boost; lower compression softens launch torque.",
+   {
+    "low": -0.025,
+    "high": 0.035,
+    "heat": -3,
+    "durability": 0.23,
+    "mass": 0.7
+   },
+   "race"
+  ]
+ ],
+ "rods": [
+  [
+   "aerovex-i-beam",
+   "Aerovex · Lightweight I-beam rods",
+   0,
+   "Low inertia and strong response; less tolerance of prolonged high-load abuse.",
+   {
+    "rev": 0.09,
+    "low": 0.025,
+    "mass": -1.2,
+    "durability": -0.045
+   },
+   "sport"
+  ],
+  [
+   "ironforge-hd",
+   "Ironforge · Heavy-duty H-beam rods",
+   0,
+   "Maximum load tolerance; additional rotating mass and slightly softer response.",
+   {
+    "rev": -0.055,
+    "low": -0.02,
+    "mass": 2,
+    "durability": 0.25
+   },
+   "race"
+  ]
+ ],
+ "crankshaft": [
+  [
+   "aerovex-knife",
+   "Aerovex · Knife-edge lightweight crank",
+   0,
+   "Fast pickup and reduced rotating mass for short sprints; reduced high-load wear tolerance.",
+   {
+    "rev": 0.16,
+    "low": 0.045,
+    "high": -0.015,
+    "mass": -3.5,
+    "durability": -0.09
+   },
+   "sport"
+  ],
+  [
+   "ironforge-billet",
+   "Ironforge · Full-counterweight billet crank",
+   0,
+   "Excellent high-RPM load tolerance; heavier rotating assembly and slower pickup.",
+   {
+    "rev": -0.065,
+    "low": -0.03,
+    "high": 0.018,
+    "mass": 3.5,
+    "durability": 0.24
+   },
+   "race"
+  ]
+ ],
+ "camshafts": [
+  [
+   "aerovex-torque",
+   "Aerovex · Short-duration torque cams",
+   0.008,
+   "Early torque for shorter gears and 400 m starts; less high-RPM breathing.",
+   {
+    "low": 0.1,
+    "high": -0.065,
+    "heat": -2
+   },
+   "sport"
+  ],
+  [
+   "redline-highlift",
+   "Redline Works · High-lift long-duration cams",
+   0.045,
+   "Maximum high-RPM breathing; loses low-speed torque and adds thermal and wear stress.",
+   {
+    "low": -0.095,
+    "high": 0.12,
+    "heat": 5,
+    "durability": -0.055
+   },
+   "race"
+  ]
+ ],
+ "valves": [
+  [
+   "aerovex-titanium",
+   "Aerovex · Titanium lightweight valves",
+   0,
+   "Quick high-RPM response; lighter but less tolerant of prolonged high temperatures.",
+   {
+    "rev": 0.05,
+    "high": 0.025,
+    "mass": -0.4,
+    "heat": 3,
+    "durability": -0.045
+   },
+   "sport"
+  ],
+  [
+   "ironforge-nimonic",
+   "Ironforge · Heat-resistant valve set",
+   0,
+   "Improved hot-running durability; heavier valvetrain and slightly reduced upper-RPM response.",
+   {
+    "rev": -0.025,
+    "high": -0.015,
+    "heat": -3,
+    "durability": 0.17,
+    "mass": 0.4
+   },
+   "race"
+  ]
+ ],
+ "bearings": [
+  [
+   "aerovex-lowdrag",
+   "Aerovex · Low-drag bearings",
+   0,
+   "Lower friction and faster pickup; reduced margin under sustained abusive load.",
+   {
+    "low": 0.018,
+    "rev": 0.04,
+    "heat": -2,
+    "durability": -0.04
+   },
+   "sport"
+  ],
+  [
+   "ironforge-trimetal",
+   "Ironforge · Tri-metal load bearings",
+   0,
+   "Resists long high-load runs; extra friction slightly reduces response.",
+   {
+    "low": -0.012,
+    "rev": -0.025,
+    "durability": 0.15,
+    "heat": 1
+   },
+   "race"
+  ]
+ ],
+ "gasket": [
+  [
+   "aerovex-thin",
+   "Aerovex · Thin compression gasket",
+   0.006,
+   "Slightly stronger low-RPM delivery; reduced tolerance for heat and abuse.",
+   {
+    "low": 0.028,
+    "heat": 4,
+    "durability": -0.06
+   },
+   "sport"
+  ],
+  [
+   "ironforge-fire-ring",
+   "Ironforge · Fire-ring sealing gasket",
+   0,
+   "Improved sealing and heat tolerance; thicker gasket reduces low-end delivery.",
+   {
+    "low": -0.025,
+    "heat": -2,
+    "durability": 0.18
+   },
+   "race"
+  ]
+ ],
+ "oilpump": [
+  [
+   "aerovex-lowdrag",
+   "Aerovex · Low-drag oil pump",
+   0,
+   "Reduced parasitic drag and rapid pickup; lower lubrication margin during abuse.",
+   {
+    "low": 0.025,
+    "rev": 0.045,
+    "heat": 3,
+    "durability": -0.07,
+    "mass": -0.3
+   },
+   "sport"
+  ],
+  [
+   "ironforge-dry",
+   "Ironforge · High-capacity oil system",
+   0,
+   "Cooler oil and better sustained load durability; additional drag and weight.",
+   {
+    "low": -0.025,
+    "heat": -7,
+    "durability": 0.17,
+    "mass": 3
+   },
+   "race"
+  ]
+ ],
+ "timing": [
+  [
+   "aerovex-light",
+   "Aerovex · Lightweight timing drive",
+   0,
+   "Sharper pickup and lower mass; less high-load wear tolerance.",
+   {
+    "rev": 0.065,
+    "low": 0.015,
+    "durability": -0.04,
+    "mass": -0.4
+   },
+   "sport"
+  ],
+  [
+   "ironforge-chain",
+   "Ironforge · Reinforced timing drive",
+   0,
+   "Stronger timing under sustained load; slightly slower response and extra mass.",
+   {
+    "rev": -0.035,
+    "durability": 0.16,
+    "mass": 0.7
+   },
+   "race"
+  ]
+ ]
+});
+export const specialistPart=(key,id)=>Object.hasOwn(PART_ALTERNATIVES,key)?PART_ALTERNATIVES[key].find(row=>row[0]===id):undefined;
+export const partVisualGrade=(key,id)=>specialistPart(key,id)?.[5]||id;
+export const partTradeoff=(key,id)=>{const e=partEffects(key,id),labels={low:'Launch / low RPM',high:'High RPM',rev:'Rev response',shift:'Shift recovery',durability:'Wear resistance',heat:'Heat',mass:'Mass',cooling:'Thermal response'};return Object.entries(e).filter(([,n])=>n!==0).map(([k,n])=>({label:labels[k]||k,value:(n>0?'+':'')+(k==='mass'?n.toFixed(1)+' kg':k==='heat'?n+' game °C':Math.round(n*100)+'%'),beneficial:k==='mass'||k==='heat'?n<0:k==='cooling'?n>0:n>0}));};
 const index=id=>id==='sport'?1:id==='race'?2:0;
-export const partDescription=(key,id)=>details[key]?.[index(id)]?.[0]||'';
-export const partEffects=(key,id)=>({...details[key]?.[index(id)]?.[1]});
+export const partDescription=(key,id)=>specialistPart(key,id)?.[3]||details[key]?.[index(id)]?.[0]||'';
+export const partEffects=(key,id)=>({...((specialistPart(key,id)?.[4])||details[key]?.[index(id)]?.[1])});
 export function buildEffects(raw={}){
  const effects={low:0,high:0,heat:0,cooling:0,rev:0,shift:0,durability:0,mass:0};
  const swap=typeof raw.swap==='string'&&Object.hasOwn(ENGINE_SWAPS,raw.swap)?ENGINE_SWAPS[raw.swap]:null;
@@ -69,7 +500,7 @@ export function buildEffects(raw={}){
   if(raw.internals==='sport'&&key==='camshafts')continue;
   for(const [effect,value] of Object.entries(partEffects(key,raw[key])))effects[effect]+=value;
  }
- effects.durability=Math.min(.65,effects.durability);return effects;
+ effects.durability=Math.max(-.40,Math.min(.65,effects.durability));effects.cooling=Math.max(-.12,effects.cooling);return effects;
 }
 export function vehicleMass(car,raw={}){
  const [stockKg,originalEngineKg]=masses[car]||[1500,180],candidate=typeof raw.swap==='string'&&Object.hasOwn(ENGINE_SWAPS,raw.swap)?ENGINE_SWAPS[raw.swap]:null;
