@@ -29,8 +29,8 @@ export function createPrivateCustoms({directory,alternateHash}={}){
    const target=resolve(root,'web/track-test/customs',file+'.gz');if(!existsSync(target))return deny();
    const bytes=readFileSync(target);res.writeHead(200,{...headers,'Content-Type':'model/gltf-binary','Content-Encoding':'gzip','Content-Length':bytes.length,...(url.searchParams.has('download')?{'Content-Disposition':'attachment; filename="'+file.split('/').at(-1)+'"'}:{})});res.end(req.method==='HEAD'?undefined:bytes);return true;
   }
-  if(file==='engine-models.html'){
-   res.writeHead(200,{...headers,'Content-Type':'text/html; charset=utf-8'});res.end(req.method==='HEAD'?undefined:readFileSync(resolve(root,'web/track-test/customs/engine-models.html')));return true;
+  if(['engine-models.html','swap-sound-check.html'].includes(file)){
+   res.writeHead(200,{...headers,'Content-Type':'text/html; charset=utf-8'});res.end(req.method==='HEAD'?undefined:readFileSync(resolve(root,'web/track-test/customs',file)));return true;
   }
   // Only same-directory code/styles are aliases. No directory traversal or
   // arbitrary filesystem fallback, and the override tree has no public route.
