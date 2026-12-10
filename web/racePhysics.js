@@ -52,6 +52,11 @@ export function beginLaunch(v, kind, traction=DEFAULT_TRACTION,reaction=0) {
   const effect=tyreFeedback(kind,v.power,1,traction);applyTyreFeedback(v,effect);
   v.spinLeft=kind==="spin"||kind==="late"?effect.spin:0;
   v.spinLeft*=(1+.22*tuningAxis(v.setup,'launchPreload'))*(1-.16*tuningAxis(v.setup,'aero'))*(1+.25*tuningAxis(v.setup,'tyres'))*(1-.18*Math.max(0,Math.min(1,(v.tyreHeat||0)/70)));
+  // Heat is a 0–100 preparation gauge, with peak grip at 70%.
+  const heat=clamp(v.tyreHeat||0,0,100),warmth=heat<=70?heat/70:1-(heat-70)/30*.65;
+  const axle=traction?.drivenAxle||'front',sensitivity=axle==='all'?.45:axle==='rear'?.8:1;
+  const powerLoad=clamp(v.power/2,.5,1.5);
+  v.launchTractionLoss=(1-warmth)*.24*sensitivity*powerLoad;
   v.launchBoost=kind==="perfect"?1.15:0;
   v.shiftPenalty=kind==="bog"?.5:kind==="late"?.26:0;
 }
@@ -98,6 +103,8 @@ export function advanceVehicle(v, dt, throttle, auto=false) {
   // Taper only at the actual limiter, not inside the green shift band.
   acceleration*=clamp((t.limiter-coupledRpm)/100,0,1);
   if(v.launchBoost>0)acceleration*=1.18;
+  // Fade preparation-dependent traction loss as the car gains speed.
+  acceleration*=1-(v.launchTractionLoss||0)*Math.max(0,1-kmh/100)*Math.max(0,1-(v.launchAge||0)/3);
   if(v.shiftBoost>0)acceleration*=1.15;
   if(v.spinLeft>0)acceleration*=.38;  // wheelspin sounds fast but goes nowhere
   if(v.shiftPenalty>0)acceleration*=.35;
