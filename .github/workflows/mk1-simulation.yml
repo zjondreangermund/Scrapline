@@ -1,0 +1,25 @@
+name: Mk1 simulation
+on:
+  push:
+    branches: [mk1-simulation-only]
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          node --input-type=module <<'JS'
+          import {ENGINE_PARTS,enginePower,availableSwaps} from './web/engineUpgrades.js';
+          import {vehicleProfile,GEARBOX_OPTIONS,canAutoShift} from './web/vehicles.js';
+          import {newVehicle,beginLaunch,advanceVehicle,shift} from './web/racePhysics.js';
+          import {TUNING_PARTS,tuningSetup} from './web/raceTuning.js';
+          let seed=42;const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296),pick=a=>a[Math.floor(rand()*a.length)];
+          const car='golf-mk1',swaps=availableSwaps(car).map(x=>x[0]),boxes=Object.keys(GEARBOX_OPTIONS),keys=Object.keys(ENGINE_PARTS),axes=Object.keys(TUNING_PARTS);
+          function run(m,g,t){const p=vehicleProfile(car,m,g),v=newVehicle(enginePower(p,m),p.drivetrain,t);v.rpm=(p.launch.min+p.launch.max)/2;beginLaunch(v,'perfect',p.traction);const auto=canAutoShift(p,g);for(let i=0;i<3600;i++){if(!auto&&v.rpm>=p.shift.min&&v.rpm<=p.shift.max)shift(v,true,p.shift.min,p.shift.max,p.traction);advanceVehicle(v,1/120,1,auto);if(v.distance>=402.336)return {et:v.stats.time,health:v.engineHealth,speed:v.speed*3.6,m,g,t};if(v.engineHealth<=0)break;}return null;}
+          let best=null,n=0;
+          for(let i=0;i<3500;i++){let m,g,t;if(best&&i%4!==0){m={...best.m};g=best.g;t=structuredClone(best.t);const k=pick(keys);m[k]=pick(ENGINE_PARTS[k].options)[0];if(rand()<.2)m.swap=pick(swaps);if(rand()<.2)g=pick(boxes);if(rand()<.7)t[pick(axes)]=Math.round(rand()*10000);if(rand()<.7)t.gearRatios[Math.floor(rand()*8)]=Math.round(rand()*10000);}else{m=Object.fromEntries(keys.map(k=>[k,pick(ENGINE_PARTS[k].options)[0]]));m.swap=pick(swaps);g=pick(boxes);t=tuningSetup(Object.fromEntries(axes.map(k=>[k,Math.round(rand()*10000)])));}const a=run(m,g,t);if(a&&a.health>0&&Number.isFinite(a.et)){n++;if(!best||a.et<best.et){best=a;console.log('BEST',JSON.stringify(best));}}}
+          console.log('FINAL',JSON.stringify({completed:n,best}));
+          JS
