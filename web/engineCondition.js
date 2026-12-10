@@ -13,10 +13,11 @@ export function advanceEngineCondition(v,dt,throttle){
  v.engineLimiterSeconds=clamp((v.engineLimiterSeconds||0)+(limiter?dt:-dt*2),0,30);
  v.engineAbuseTime=(v.engineAbuseTime||0)+(limiter?dt:0);
  const effects=v.tune.engineEffects||{};
- const target=78+(effects.heat||0)+(100-clamp(v.serviceCooling??100,25,100))*.15+throttle*fraction*32+Math.max(0,(v.power||1)-1)*6+(limiter?12:0)+throttle*(7*tuningAxis(v.setup,'ignition')-6*tuningAxis(v.setup,'mixture'));
+ const load=throttle*fraction;
+ const target=78+load*((effects.heat||0)+32+Math.max(0,(v.power||1)-1)*6+7*tuningAxis(v.setup,'ignition')-6*tuningAxis(v.setup,'mixture'))+(100-clamp(v.serviceCooling??100,25,100))*.15*throttle+(limiter?12:0);
  v.engineHeat=clamp(v.engineHeat+(target-v.engineHeat)*(1-Math.exp(-dt*(.25+(effects.cooling||0)))),65,140);
  v.enginePeakHeat=Math.max(v.enginePeakHeat||78,v.engineHeat);
- const abuse=Math.max(0,v.engineLimiterSeconds-2)*.22+Math.max(0,v.engineHeat-108)*.16;
+ const abuse=Math.max(0,v.engineLimiterSeconds-2)*.22+Math.max(0,v.engineHeat-115)*.08*throttle+Math.max(0,v.engineHeat-130)*.12;
  v.engineHealth=clamp(v.engineHealth-abuse*dt*(1-(effects.durability||0)),0,100);
  if(v.engineHealth<=0)failEngine(v);
  return v;
