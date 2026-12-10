@@ -9,6 +9,7 @@ import {rankingMetric,metricSeconds,RANKING_METRICS,rankingMonth} from '../web/r
 import {catalogVehicle} from '../web/vehicleCatalog.js';
 import {manufacturer} from '../web/manufacturers.js';
 import {vehicleProfile} from '../web/vehicles.js';
+const publicRun=r=>{const {parts,gearbox,tuning,engineMods,...safe}=r;return {...safe,engine:r.engine==='stock'?'stock':'swapped'};};
 const publicId=token=>createHash('sha256').update('crank-rankings:'+token).digest('hex').slice(0,24);
 export class RankingStore{
  constructor(directory,{now=()=>new Date()}={}){this.directory=directory;this.now=now;this.queue=Promise.resolve();}
@@ -25,11 +26,11 @@ export class RankingStore{
   const oldest=rankingMonth(date,-24);for(const [key,best] of Object.entries(data.best))if(best.period!=='all'&&best.period<oldest)delete data.best[key];const referenced=new Set(Object.values(data.best).map(b=>b.runId));for(const key of Object.keys(data.runs))if(!referenced.has(key))delete data.runs[key];await this.write(data);return true;
  });this.queue=pending;return pending;}
  async query(params={},owner=null){const data=await this.load(),metric=rankingMetric(params.metric),period=params.period==='all'?'all':params.period==='previous'?rankingMonth(this.now(),-1):/^\d{4}-\d{2}$/.test(params.period||'')?params.period:rankingMonth(this.now()),search=String(params.search||'').slice(0,80).trim().toLowerCase();const unique=new Map();
-  for(const b of Object.values(data.best)){if(b.metric!==metric.id||b.period!==period)continue;const r=data.runs[b.runId];if(!r)continue;const classId=recordClass(r);if(params.class&&params.class!==classId)continue;if(params.make&&params.make!==r.make||params.car&&params.car!==r.car||params.engine&&params.engine!==r.engine||params.drivetrain&&params.drivetrain!==r.drivetrain||params.track&&params.track!==r.track||params.distance&&Number(params.distance)!==r.distance)continue;if(search&&!`${r.name} ${r.carName} ${r.engine}`.toLowerCase().includes(search))continue;const key=params.view==='cars'?r.playerId+'|'+r.car:r.playerId,old=unique.get(key);if(!old||b.seconds<old.seconds||b.seconds===old.seconds&&r.at<old.at)unique.set(key,{...r,classId,stats:undefined,seconds:b.seconds});}
+  for(const b of Object.values(data.best)){if(b.metric!==metric.id||b.period!==period)continue;const r=data.runs[b.runId];if(!r)continue;const classId=recordClass(r);if(params.class&&params.class!==classId)continue;if(params.make&&params.make!==r.make||params.car&&params.car!==r.car||params.engine&&params.engine!==(r.engine==='stock'?'stock':'swapped')||params.drivetrain&&params.drivetrain!==r.drivetrain||params.track&&params.track!==r.track||params.distance&&Number(params.distance)!==r.distance)continue;if(search&&!`${r.name} ${r.carName} ${r.engine==='stock'?'Factory Motor':'Swapped Motor'}`.toLowerCase().includes(search))continue;const key=params.view==='cars'?r.playerId+'|'+r.car:r.playerId,old=unique.get(key);if(!old||b.seconds<old.seconds||b.seconds===old.seconds&&r.at<old.at)unique.set(key,{...publicRun(r),classId,stats:undefined,seconds:b.seconds});}
   const all=[...unique.values()].sort((a,b)=>a.seconds-b.seconds||a.at.localeCompare(b.at)||a.id.localeCompare(b.id)).map((r,i)=>({...r,rank:i+1})),page=Math.max(0,Math.min(1000,Math.trunc(Number(params.page)||0))),size=30;
   return {metric:metric.id,period,view:params.view==='cars'?'cars':'racers',currentMonth:rankingMonth(this.now()),previousMonth:rankingMonth(this.now(),-1),total:all.length,page,pages:Math.max(1,Math.ceil(all.length/size)),rows:all.slice(page*size,(page+1)*size),me:owner?all.find(r=>r.playerId===owner.id)||null:null};
  }
- async run(id){const run=(await this.load()).runs[id];return run?{...run,classId:recordClass(run)}:null;}
+ async run(id){const run=(await this.load()).runs[id];return run?{...publicRun(run),classId:recordClass(run)}:null;}
 }
 export class RankingService{
  constructor(garageDirectory){this.garages=new GarageStore(garageDirectory);this.thumbnails=new Map();this.thumbnailRates=new Map();this.store=garageDirectory?new RankingStore(join(garageDirectory,'rankings')):null;}
