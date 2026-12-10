@@ -534,11 +534,11 @@ donorFit.onclick=()=>{const spec=requestedDonor(),bay=engineBayStatus(currentCar
 const engineModelLink=document.createElement('a');engineModelLink.href=new URL('engine-models.html',import.meta.url).href;engineModelLink.textContent='VIEW NEW 3D ENGINE MODELS';engineModelLink.style.cssText='display:block;padding:10px;color:#ffd390;font:700 11px system-ui';engineModelLink.onclick=()=>{const url=new URL('engine-models.html',import.meta.url);url.searchParams.set('car',currentCar?.userData.vehicleId||'golf-mk1');url.searchParams.set('engine',engineVisualId(currentCar?.userData.vehicleId,engineMods)||'stock:'+(currentCar?.userData.vehicleId||'golf-mk1'));engineModelLink.href=url.href;};$('engine-summary').append(engineModelLink);
 let internalsDraft=null,completeBuildDraft=false;
 const internalKey=k=>k==='internals'||INTERNAL_PART_KEYS.includes(k);
-const internalLockBar=document.createElement('div');
+const internalLockBar=document.createElement('div');internalLockBar.id='engine-internals-lock-bar';internalLockBar.style.cssText='display:flex;flex-wrap:wrap;gap:6px;padding:6px 0';
 const internalUnlock=document.createElement('button'),internalSave=document.createElement('button'),internalCancel=document.createElement('button');
 for(const [b,label] of [[internalUnlock,'UNLOCK INTERNALS'],[internalSave,'SAVE & LOCK INTERNALS'],[internalCancel,'CANCEL INTERNALS']]){b.type='button';b.textContent=label;internalLockBar.append(b);}
 $('engine-internals').parentElement.before(internalLockBar);
-const presetBox=document.createElement('div');
+const presetBox=document.createElement('div');presetBox.id='engine-build-preset-box';presetBox.style.cssText='display:flex;flex-wrap:wrap;gap:6px;padding:6px 0';
 const presetKind=document.createElement('select'),presetName=document.createElement('input'),presetList=document.createElement('select'),presetFile=document.createElement('input');
 presetName.placeholder='Engine preset name';presetFile.type='file';presetFile.accept='.json,application/json';presetFile.hidden=true;
 for(const [v,l] of [['internals','Internals'],['intake','Intake'],['complete','Complete engine parts']])presetKind.add(new Option(l,v));
