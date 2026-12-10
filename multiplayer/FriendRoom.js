@@ -52,8 +52,8 @@ export class FriendRoom extends Room{
   // Clear the framework clock-only patch interval now that simulation owns it.
   this.patchRate=null;
  }
- onAuth(client,options){if(this.inviteTokens&&!this.inviteTokens.includes(options.inviteToken))throw new ServerError(403,'This challenge is private.');const config=selection(options);if(config.liveryId&&!liveryRegistry.get(config.liveryId))throw new ServerError(400,'Livery expired. Reconnect from the garage to share it again.');if(this.sim.players.length&&options.code!==this.roomId)throw new ServerError(403,'Room code is required.');return true;}
- onJoin(client,options){this.voiceEnabled.delete(client.sessionId);this.autoDispose=true;this.sim.add(client.sessionId,options);const id=this.sim.player(client.sessionId).config.liveryId;if(id){liveryRegistry.pin(id);this.liveryPins.push(id);}this.sendState();}
+ onAuth(client,options){if(this.inviteTokens&&!this.inviteTokens.includes(options.inviteToken))throw new ServerError(403,'This challenge is private.');const config=selection(options);if(this.sim.players.length&&options.code!==this.roomId)throw new ServerError(403,'Room code is required.');return true;}
+ onJoin(client,options){this.voiceEnabled.delete(client.sessionId);this.autoDispose=true;this.sim.add(client.sessionId,options.liveryId&&!liveryRegistry.get(options.liveryId)?{...options,liveryId:null}:options);const id=this.sim.player(client.sessionId).config.liveryId;if(id){liveryRegistry.pin(id);this.liveryPins.push(id);}this.sendState();}
  allow(client,type,rate){const key=client.sessionId+type,now=Date.now();let b=this.buckets.get(key);if(!b||now-b.at>1000){b={at:now,n:0};this.buckets.set(key,b);}return ++b.n<=rate;}
  voiceAvailable(){return this.clients.length===2&&this.sim.players.length===2&&this.sim.players.every(p=>p.connected&&this.clients.some(c=>c.sessionId===p.id));}
  voiceState(){const available=this.voiceAvailable();if(!available&&this.voiceEnabled.size){this.voiceEnabled.clear();this.voiceEpoch++;}return {available,enabled:[...this.voiceEnabled],epoch:this.voiceEpoch};}
