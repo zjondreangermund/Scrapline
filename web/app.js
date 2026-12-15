@@ -85,6 +85,15 @@ const lightsBtn = $("lights-btn");
 const bonnetBtn = $("bonnet-btn");
 const paints = [...document.querySelectorAll("[data-paint]")];
 const loader = new GLTFLoader();
+// Retry a failed or truncated cached model with a fresh URL.
+async function loadVehicleAsset(path){
+  try{return await loader.loadAsync(path);}
+  catch(first){
+    console.warn('CRANK model download failed, retrying fresh:',path,first);
+    const fresh=new URL(path,location.href);fresh.searchParams.set('crank-model-retry',String(Date.now()));
+    return await loader.loadAsync(fresh.href);
+  }
+}
 let renderer, scene, camera, controls, currentCar = null, bonnet = null, race = null, friends = null;
 let workshopFrame=null,resizeViewport=()=>{},showroom=null,workshopLayout=null;
 let garageObjects = [];
@@ -270,7 +279,7 @@ function loadPrefs() {
   paints.forEach(el=>el.classList.toggle("active",el.dataset.paint===paintColor));
 }
 function hasCabin(model){let found=false;model.traverse(o=>{if(/seat|interior|dashboard/i.test(o.name))found=true;});return found;}
-async function setModel(model,title,custom) {
+async function setModel(model,title,custom,vehicleId) {
   restoreBodyView();
   engineHighlights.clear();garageLab?.close(false);garageDirty=true;
   if(race&&race.phase!=="garage")race.exit();
@@ -280,6 +289,7 @@ async function setModel(model,title,custom) {
   currentCar = model;
   const prepared=currentCar.getObjectByName('ScraplinePreparedVehicle')||currentCar.getObjectByName('GolfMk1BlackSnow');
   if(prepared)Object.assign(currentCar.userData,prepared.userData);
+  if(vehicleId)currentCar.userData.vehicleId=vehicleId;
   loadPrefs();
   const entry=catalogVehicle(currentCar.userData.vehicleId||'golf-mk1');
   enhanceMaterials(currentCar);
@@ -313,7 +323,7 @@ async function setModel(model,title,custom) {
   const support=partSupport(currentCar);hoodSelect.disabled=!support.bonnet;trimSelect.disabled=!support.interior;
   if(hoodSelect.disabled)hoodChoice='original';if(trimSelect.disabled)trimChoice='original';hoodSelect.value=hoodChoice;trimSelect.value=trimChoice;
   syncModularControls();
-  applyCustomization();refreshReplica();
+  applyCustomization(false);refreshReplica();
   if(!restoreGarageView(camera,controls)){controls.target.set(0,window.innerWidth<700?.65:.75,0);controls.update();}syncGarageView();syncTunePresets();
   await studio.attach(currentCar);
   clearLoading();
@@ -361,7 +371,7 @@ async function refreshReplica(){
  $('replica-status').textContent=ready?(REPLICA_CATALOG[id].modular?'Original CRANK modular model · removable mechanical components':'Textured exterior by '+REPLICA_CATALOG[id].author+' · CC BY 4.0 · simulated internals'):'Replica file missing · reference geometry only. Import the actual GLB.';
  }catch(error){console.warn(error);if(car===currentCar&&engineVisualId(car.userData.vehicleId,engineMods)===id)$('replica-status').textContent='Replica could not load; reference geometry only.';}
 }
-function applyCustomization() {
+function applyCustomization(persist=true) {
   restoreBodyView();
   const reopenCover=bonnetOpen;if(reopenCover)closeBonnet();
   engineHighlights.clear();
@@ -379,7 +389,7 @@ function applyCustomization() {
   if(lightPairs.length)lightsBtn.innerHTML=(fourLights?"4-LIGHT LOOK":"2-LIGHT LOOK")+" <span>↻</span>";
   studio.invalidate(currentCar);
   if(currentCar){currentCar.userData.engineMods=engineSetup(engineMods);currentCar.userData.tuning=tuningSetup(tuning);}
-  if(reopenCover)openBonnet();syncEngine();workshop?.sync();savePrefs();
+  if(reopenCover)openBonnet();syncEngine();workshop?.sync();if(persist)savePrefs();
 }
 function updateWorkshopCamera(w=container.clientWidth,h=container.clientHeight){
   if(!camera||!workshopFrame||!currentCar)return;
@@ -428,26 +438,30 @@ function openBonnet(){if(bonnetOpen)return true;if(!setEngineAccessView(currentC
 bonnetBtn.addEventListener('click',()=>{if(engineBayStatus(currentCar).transferring)return;if(bonnetOpen)closeBonnet();else openBonnet();});
 async function loadFriendCar(config,{meet=false,shouldContinue=()=>true}={}){
   const entry=catalogVehicle(config.car);if(!entry)throw Error('Unknown car');
-  const {scene:model}=await loader.loadAsync(entry.path);
+  const {scene:model}=await loadVehicleAsset(entry.path);
   if(meet&&!shouldContinue()){disposeCar(model);return null;}
   const prepared=model.getObjectByName('ScraplinePreparedVehicle')||model.getObjectByName('GolfMk1BlackSnow');if(prepared)Object.assign(model.userData,prepared.userData);model.userData.vehicleId=config.car;model.userData.engineMods=engineSetup(config.engineMods);model.userData.tuning=tuningSetup(config.tuning);model.userData.gearbox=gearboxSelection(config.gearbox);
   enhanceMaterials(model);const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());model.scale.multiplyScalar(entry.length/Math.max(.01,size.x,size.z));const fitted=new THREE.Box3().setFromObject(model),center=fitted.getCenter(new THREE.Vector3());model.position.set(-center.x,-fitted.min.y,-center.z);
   if(!model.userData.preparedAsset)installWindowSeals(model);if(!meet){installRacer(model);await installDetailedRacer(model).catch(console.warn);}rigWheels(model);groundVehicle(model,.006);
   model.traverse(o=>{if(isRacerResource(o))return;if(o.isMesh){const mats=(Array.isArray(o.material)?o.material:[o.material]).map(m=>{const copy=m.clone(),name=(m.name||'').toLowerCase();if(/bodypaint|body.paint|carpaint/.test(name))copy.color?.set(config.paint);if(/alloy|wheelhub|wheelout/.test(name+' '+o.name.toLowerCase()))copy.color?.set(config.wheelDark?'#252c35':'#aebbc7');return copy;});o.material=Array.isArray(o.material)?mats:mats[0];}const name=o.name.toLowerCase();if(name.startsWith('headlights2_')||name.startsWith('headlights4_'))o.visible=name.startsWith('headlights4_')?config.fourLights:!config.fourLights;});applyRims(model,config.rimStyle,config.wheelDark);applyGolfParts(model,config.bonnetStyle,config.interiorStyle,config.paint);applyModular(model,config.modular,config.paint);if(!meet)applyEngineModel(model,config.engineMods);if(model.getObjectByName('EngineAssembly'))model.getObjectByName('EngineAssembly').visible=false;model.userData.liveryId=config.liveryId||null;if(config.liveryId){try{const r=await fetch('/api/liveries/'+config.liveryId);if(!r.ok)throw Error('Opponent livery expired. Rejoin the room.');if(meet&&!shouldContinue()){disposeCar(model);return null;}await applyLivery(model,validateLivery(await r.json()));}catch(error){if(!meet)console.warn('Opponent artwork temporarily unavailable',error);}}return model;
 }
-async function selectVehicle(id){
+async function selectVehicle(id,{remember=true}={}){
   const entry=catalogVehicle(id);if(!entry)throw new Error('Unknown car');
   const request=++selectionRequest;setLoading('Loading '+entry.title);
+  let stage='download';
   try{
-    const gltf=await loader.loadAsync(entry.path);
+    const gltf=await loadVehicleAsset(entry.path);
     if(request!==selectionRequest){disposeCar(gltf.scene);return;}
-    await setModel(gltf.scene,entry.title.toUpperCase(),false);
-    localStorage.setItem('scrapline-model-choice','default');localStorage.setItem('scrapline-selected-vehicle',entry.id);
-  }catch(error){if(request===selectionRequest){clearLoading();message('Could not load '+entry.title+'. Try again.');}throw error;}
+    stage='garage setup';
+    await setModel(gltf.scene,entry.title.toUpperCase(),false,entry.id);
+    if(request!==selectionRequest)return;
+    if(remember){try{localStorage.setItem('scrapline-model-choice','default');localStorage.setItem('scrapline-selected-vehicle',entry.id);}catch(error){console.warn('Car loaded; selection could not be saved',error);}}
+    $("unsupported").hidden=true;
+  }catch(error){if(request===selectionRequest){clearLoading();message('Could not load '+entry.title+'. Try again.');}console.error('CRANK '+stage+' failed for '+entry.id,error);throw new Error(stage+': '+(error?.message||String(error)),{cause:error});}
 }
 // Showroom uses original catalog GLBs, not substitute blocks or name-only lists.
 async function loadShowroomCar(entry){
- const {scene:model}=await loader.loadAsync(entry.path);
+ const {scene:model}=await loadVehicleAsset(entry.path);
  try{enhanceMaterials(model);const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3());if(box.isEmpty())throw Error('Empty vehicle model');model.scale.multiplyScalar(3.8/Math.max(.01,size.x,size.z));const fit=new THREE.Box3().setFromObject(model),center=fit.getCenter(new THREE.Vector3());model.position.add(new THREE.Vector3(-center.x,-fit.min.y,-center.z));return model;}catch(e){disposeCar(model);throw e;}
 }
 showroom=new GarageShowroom({groups:manufacturerGroups(VEHICLE_CATALOG),loadCar:loadShowroomCar,disposeCar,selectCar:selectVehicle,canOpen:()=>race?.phase==='garage'&&!friends?.session?.room&&!friends?.connecting&&!engineBayStatus(currentCar).transferring});
@@ -455,19 +469,22 @@ $("use-default-model").addEventListener("click",()=>selectVehicle('golf-mk1').ca
 async function run() {
   loadPrefs();
   if(!init())return;
-  // Every player loads the published catalogue; legacy device imports are recovery-only.
-  try{await selectVehicle(catalogVehicle(worldQuery.get('car'))?worldQuery.get('car'):localStorage.getItem('scrapline-selected-vehicle')||'golf-mk1');return;}catch(error){console.warn(error);}
-  setLoading("Loading the garage car from GitHub");
-  for (const [path,title] of [
-    ["/game/assets/golf_mk1_black_snow.glb","GOLF MK1 • TUNING"],
-    ["/game/assets/scrapline_hatch.glb","CRANK GARAGE"]
-  ]) {
-    try {const gltf=await loader.loadAsync(path);await setModel(gltf.scene,title,false);return;}catch(err){console.warn(path,err);}
+  // Never replace the saved selection just because its model failed to load.
+  const saved=localStorage.getItem('scrapline-selected-vehicle');
+  const requested=catalogVehicle(worldQuery.get('car'))?.id||catalogVehicle(saved)?.id||'golf-mk1';
+  let failure;
+  try{await selectVehicle(requested,{remember:false});return;}catch(error){failure=error;}
+  if(requested!=='golf-mk1'){
+    try{await selectVehicle('golf-mk1',{remember:false});message('Saved car unavailable. Your selection is preserved; choose it again in the garage.');return;}catch(error){console.warn('Golf recovery failed',error);}
   }
   clearLoading();
-  $("unsupported").hidden=false;
-  $("unsupported").querySelector("b").textContent="Could not load the car model";
-  $("unsupported").querySelector("span").textContent="Try refreshing while connected to the internet.";
+  const panel=$("unsupported");
+  panel.hidden=false;
+  panel.querySelector("b").textContent="Could not load the car model";
+  panel.querySelector("span").textContent=(failure?.message||'Model unavailable').slice(0,180)+'. Your saved garage has not been reset.';
+  let retry=document.getElementById('retry-car-model');
+  if(!retry){retry=document.createElement('button');retry.type='button';retry.id='retry-car-model';retry.className='upload';retry.textContent='RETRY CAR MODEL';retry.onclick=()=>location.reload();panel.append(retry);}
+
 }
 function updateGearbox(){
   const profile=vehicleProfile(currentCar?.userData.vehicleId||'golf-mk1',engineMods);
@@ -554,7 +571,7 @@ presetBox.append(presetKind,presetName,presetList,presetFile);internalLockBar.af
 const presetKeys=kind=>kind==='internals'?Object.keys(engineControls).filter(internalKey):kind==='intake'?['intake']:Object.keys(engineControls);
 const presetContext=()=>({car:currentCar?.userData.vehicleId||'golf-mk1',engine:engineMods.swap||'stock'});
 const presetStorage='crank-engine-presets-v1';
-function readBuildPresets(){try{return JSON.parse(localStorage.getItem(presetStorage)||'[]');}catch{return [];}}
+function readBuildPresets(){try{const raw=JSON.parse(localStorage.getItem(presetStorage)||'[]');return Array.isArray(raw)?raw.filter(p=>p&&typeof p==='object'&&typeof p.car==='string'&&typeof p.engine==='string'&&typeof p.kind==='string'&&typeof p.name==='string'):[];}catch{return [];}}
 function refreshBuildPresets(){const c=presetContext(),old=presetList.value;presetList.replaceChildren(new Option('Choose saved build',''),...readBuildPresets().filter(p=>p.car===c.car&&p.engine===c.engine&&p.kind===presetKind.value).map(p=>new Option(p.name,p.name)));presetList.value=old;}
 function makeBuildPreset(){if(internalsDraft||externalDraft)throw Error('Save & lock engine parts first.');const name=presetName.value.trim().slice(0,80);if(!name)throw Error('Enter a preset name.');return {version:1,...presetContext(),kind:presetKind.value,name,parts:Object.fromEntries(presetKeys(presetKind.value).map(k=>[k,engineMods[k]]))};}
 function validateBuildPreset(p){const c=presetContext();if(p?.version!==1||p.car!==c.car||p.engine!==c.engine||!['internals','intake','complete'].includes(p.kind)||typeof p.name!=='string'||!p.name.trim()||p.name.length>80)throw Error('Preset is incompatible with this car or engine.');for(const k of presetKeys(p.kind))if(!ENGINE_PARTS[k].options.some(o=>o[0]===p.parts?.[k]))throw Error('Invalid part: '+k);return p;}
