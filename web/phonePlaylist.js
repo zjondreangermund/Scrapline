@@ -30,7 +30,7 @@ export function installPhonePlaylist(doc=document,{store=createMusicStore(),getB
  #quick-stereo details{grid-column:1/-1}
  #quick-stereo details>summary{list-style:none;text-align:center;padding:7px;margin-top:5px;border-top:1px solid #56616a;color:#e7b86f;font-size:9px;font-weight:900;letter-spacing:.13em;cursor:pointer}
  #quick-stereo details>summary::-webkit-details-marker{display:none}
- #quick-stereo .stereo-popup{display:grid;gap:8px;padding:9px 2px 2px;max-height:min(55vh,420px);overflow:auto}
+ #quick-stereo .stereo-popup{position:fixed;top:auto;right:10px;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 94px);z-index:100000;width:min(290px,calc(100vw - 20px));display:grid;gap:8px;padding:9px 10px;max-height:min(65dvh,520px);overflow:auto;border:1px solid #536474;border-radius:8px;background:#101c28fa;box-shadow:0 8px 24px #000b}
  #quick-stereo .stereo-expanded-controls{display:grid;gap:8px}#quick-stereo audio{display:none}
  #quick-stereo .stereo-track-controls{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
  #quick-stereo .stereo-track-controls label{grid-column:1/-1;color:#c5d0d5;font-size:9px}
