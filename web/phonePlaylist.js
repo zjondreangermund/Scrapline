@@ -44,6 +44,7 @@ export function installPhonePlaylist(doc=document,{store=createMusicStore(),getB
  #quick-stereo .stereo-eq label{display:grid;gap:5px;text-align:center;color:#c5d0d5;font-size:8px}
  #quick-stereo .stereo-eq input{height:88px;writing-mode:vertical-lr;direction:rtl;appearance:slider-vertical;width:100%;margin:auto}
  @media(max-width:700px){#quick-stereo{right:10px;bottom:max(10px,env(safe-area-inset-bottom));width:min(290px,calc(100vw - 20px))}#lobby-add-music{font-size:9px;padding:7px 8px}}
+ .editor-open #quick-stereo{display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
  .in-race #quick-stereo{display:none!important}
  `;doc.head.append(style);
  const musicTitle=doc.createElement('h3');musicTitle.textContent='YOUR MUSIC';section.insertBefore(musicTitle,section.firstChild);
