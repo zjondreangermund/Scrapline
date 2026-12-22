@@ -5,34 +5,47 @@ export function appendTracks(existing,picked){const seen=new Set(existing.map(tr
 export const LOBBY_MUSIC_VOLUME=.35;
 export function formatMusicTime(seconds){const s=Number.isFinite(seconds)?Math.max(0,Math.floor(seconds)):0;return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
 export function installPhonePlaylist(doc=document,{store=createMusicStore(),getBlocked=()=>false}={}){
- const settings=doc.getElementById('lobby-settings'),deck=doc.getElementById('quick-stereo'),nav=doc.getElementById('lobby-nav'),install=doc.getElementById('install-crank');if(!settings||!nav||!install)return null;
- const launcher=doc.createElement('button');launcher.type='button';launcher.id='stereo-tape-open';launcher.textContent='♫ Stereo Tape';launcher.setAttribute('data-lobby','stereo');install.insertAdjacentElement('afterend',launcher);
- const panel=doc.createElement('section');panel.id='stereo-tape-panel';panel.hidden=true;panel.setAttribute('aria-label','CRANK Stereo Tape');
- panel.innerHTML='<div class="showroom-head"><h2>♫ CRANK STEREO TAPE</h2><button type="button" data-stereo-close aria-label="Close stereo">×</button></div>';
- doc.body.append(panel);
- const section=doc.createElement('div');section.setAttribute('aria-label','Phone music');
- section.innerHTML='<h3>PHONE MUSIC</h3><p>Your songs are saved privately on this device. Add more anytime; clearing browser or app data removes your saved music.</p><input id="phone-music-files" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.aac" multiple aria-label="Choose music files"><div class="music-actions"><button type="button" data-music="add">+ ADD MUSIC</button><button type="button" data-music="prev">PREV</button><button type="button" data-music="toggle">PLAY</button><button type="button" data-music="next">NEXT</button><button type="button" data-music="shuffle">SHUFFLE OFF</button><button type="button" data-music="repeat">REPEAT ALL</button><button type="button" data-music="remove">REMOVE SONG</button><button type="button" data-music="clear">CLEAR</button></div><label>Music volume <input data-music-volume type="range" min="0" max="100" value="35" aria-label="Music volume"></label><label class="music-seek-label">TRACK POSITION <input data-music-seek type="range" min="0" max="0" step=".1" value="0" disabled aria-label="Song position"><span data-music-time>0:00 / 0:00</span></label><p role="status" data-music-status>Loading saved playlist…</p><select aria-label="Playlist tracks" style="max-width:100%;width:100%"></select>';
- panel.append(section);
+ const settings=doc.getElementById('lobby-settings'),deck=doc.getElementById('quick-stereo'),nav=doc.getElementById('lobby-nav'),install=doc.getElementById('install-crank');if(!deck||!nav||!install)return null;
+ // The lobby gets one simple library action; playback lives on the dashboard head unit.
+ const addButton=doc.createElement('button');addButton.type='button';addButton.id='lobby-add-music';addButton.textContent='+ ADD MUSIC';addButton.setAttribute('data-lobby','music');install.insertAdjacentElement('afterend',addButton);
+ const section=doc.createElement('div');section.className='stereo-expanded-controls';section.setAttribute('aria-label','Stereo controls');
+ section.innerHTML='<div class="stereo-track-controls"><button type="button" data-music="prev" aria-label="Previous song">PREV</button><button type="button" data-music="toggle">PLAY</button><button type="button" data-music="next" aria-label="Next song">NEXT</button><label>VOLUME <input data-music-volume type="range" min="0" max="100" value="35" aria-label="Music volume"></label></div><label class="music-seek-label">TRACK POSITION <input data-music-seek type="range" min="0" max="0" step=".1" value="0" disabled aria-label="Song position"><span data-music-time>0:00 / 0:00</span></label><select aria-label="Playlist tracks" style="max-width:100%;width:100%"></select><div class="music-actions"><button type="button" data-music="shuffle">SHUFFLE OFF</button><button type="button" data-music="repeat">REPEAT ALL</button><button type="button" data-music="remove">REMOVE SONG</button><button type="button" data-music="clear">CLEAR</button></div><p role="status" data-music-status>Loading saved playlist…</p>';
+ const eq=doc.createElement('details');eq.className='stereo-eq-dropdown';eq.innerHTML='<summary>♫ EQUALIZER / SOUND TUNING</summary><div class="stereo-eq-body"><div class="stereo-control"><label>SUBWOOFER / BASS <input data-dsp="bass" type="range" min="-12" max="12" value="3"><span data-dsp-value="bass">+3 dB</span></label><label>MASTER GAIN <input data-dsp="gain" type="range" min="0" max="100" value="80"><span data-dsp-value="gain">80%</span></label></div><div class="stereo-eq">'+[['60','SUB'],['250','LOW'],['1000','MID'],['4000','HIGH'],['12000','TREBLE']].map(([f,n])=>'<label>'+n+'<input data-band="'+f+'" type="range" min="-12" max="12" value="0"><span data-band-value="'+f+'">0 dB</span></label>').join('')+'</div><div class="music-actions"><button type="button" data-preset="flat">FLAT</button><button type="button" data-preset="rock">ROCK</button><button type="button" data-preset="hiphop">HIP-HOP</button><button type="button" data-preset="electronic">ELECTRONIC</button><button type="button" data-preset="reset">RESET</button></div></div>';
+ const popup=deck.querySelector('.stereo-popup');if(!popup)return null;
+ popup.replaceChildren(section,eq);
+ const input=doc.createElement('input');input.id='phone-music-files';input.type='file';input.accept='audio/*,.mp3,.m4a,.wav,.ogg,.flac,.aac';input.multiple=true;input.hidden=true;input.setAttribute('aria-label','Choose music files');doc.body.append(input);
+ addButton.addEventListener('click',()=>input.click());
  const style=doc.createElement('style');style.textContent=`
- #stereo-tape-panel{position:fixed;z-index:1200;inset: max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));overflow:auto;max-width:560px;margin:auto;padding:18px;border:1px solid #6a7885;border-radius:12px;background:linear-gradient(145deg,#222c35,#0a1119 70%);box-shadow:0 18px 70px #000c;color:#edf5f7}
- #stereo-tape-panel[hidden]{display:none}#stereo-tape-panel .showroom-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
- #stereo-tape-panel h2{font-size:17px;letter-spacing:.12em;color:#f0bd78}#stereo-tape-panel h3{font-size:12px;letter-spacing:.14em;color:#8fe2dc;margin:18px 0 8px}
- #stereo-tape-panel p{font-size:12px;color:#aebbc5}#stereo-tape-panel button,#stereo-tape-panel select{background:#172631;color:#eaf4f5;border:1px solid #536775;border-radius:5px;padding:9px}
- #stereo-tape-panel input[type=range]{width:100%;accent-color:#e9ad61;touch-action:pan-y}
- #stereo-tape-panel .music-actions{display:flex;flex-wrap:wrap;gap:6px}
- #stereo-tape-panel .stereo-eq{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
- #stereo-tape-panel .stereo-eq label{display:grid;gap:8px;text-align:center;font-size:10px;color:#bdcbd2}
- #stereo-tape-panel .stereo-eq input{height:110px;writing-mode:vertical-lr;direction:rtl;appearance:slider-vertical;width:100%;margin:auto}
- #stereo-tape-panel .stereo-control{display:grid;grid-template-columns:1fr 1fr;gap:10px}
- #stereo-tape-panel .stereo-control label{font-size:10px;color:#bdcbd2}
- @media(max-width:420px){#stereo-tape-panel{inset:6px;padding:12px}#stereo-tape-panel .stereo-eq{gap:4px}}
- `;doc.head.append(style); 
- panel.append(section);
- const close=panel.querySelector('[data-stereo-close]');close.addEventListener('click',()=>{panel.hidden=true;menu.querySelector('[data-lobby=garage]')?.click();});
- launcher.addEventListener('click',()=>{panel.hidden=false;});
+ #lobby-add-music{margin-left:8px;padding:8px 12px;background:#e8a650;color:#101820;border:1px solid #ffd18a;border-radius:3px;font-size:10px;font-weight:950;letter-spacing:.1em}
+ #quick-stereo{position:fixed!important;z-index:30;right:18px;bottom:18px;top:auto;left:auto;width:min(310px,calc(100vw - 24px));display:block!important;border:1px solid #78838a;border-radius:7px;padding:7px;background:linear-gradient(145deg,#59636a,#151c22 28%,#080d12 72%);box-shadow:0 12px 34px #000b,inset 0 1px #ffffff55;color:#eef3f4}
+ #quick-stereo .stereo-face{display:grid;grid-template-columns:1fr 38px 38px 38px;align-items:center;gap:5px}
+ #quick-stereo .stereo-screen{min-width:0;display:flex;justify-content:space-between;gap:5px;align-items:center;padding:10px 9px;background:linear-gradient(90deg,#07110c,#14251a);border:1px solid #334b3b;color:#a6f0a8;font:700 10px ui-monospace,monospace;text-shadow:0 0 7px #6dff8b66;letter-spacing:.06em}
+ #quick-stereo .stereo-screen span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #quick-stereo .stereo-screen small{color:#e4b66c}
+ #quick-stereo button{background:linear-gradient(#59646b,#202a31);border:1px solid #87939a;border-radius:4px;color:#f5f7f8;font-size:10px;font-weight:900;min-height:34px}
+ #quick-stereo details{grid-column:1/-1}
+ #quick-stereo details>summary{list-style:none;text-align:center;padding:7px;margin-top:5px;border-top:1px solid #56616a;color:#e7b86f;font-size:9px;font-weight:900;letter-spacing:.13em;cursor:pointer}
+ #quick-stereo details>summary::-webkit-details-marker{display:none}
+ #quick-stereo .stereo-popup{display:grid;gap:8px;padding:9px 2px 2px;max-height:min(55vh,420px);overflow:auto}
+ #quick-stereo .stereo-expanded-controls{display:grid;gap:8px}
+ #quick-stereo .stereo-track-controls{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+ #quick-stereo .stereo-track-controls label{grid-column:1/-1;color:#c5d0d5;font-size:9px}
+ #quick-stereo input[type=range]{width:100%;accent-color:#e8ad5f;touch-action:pan-y}
+ #quick-stereo select{width:100%;padding:8px;background:#101a21;color:#edf3f5;border:1px solid #56636d;border-radius:3px}
+ #quick-stereo .music-actions{display:flex;flex-wrap:wrap;gap:5px}
+ #quick-stereo .music-actions button{flex:1 1 40%;padding:7px}
+ #quick-stereo [data-music-status],#quick-stereo .stereo-eq-dropdown{font-size:9px;color:#aebbc4}
+ #quick-stereo .stereo-eq-dropdown>summary{padding:9px;background:#18252d;border:1px solid #596873;border-radius:4px;color:#f1bf77;font-weight:900;letter-spacing:.08em;cursor:pointer}
+ #quick-stereo .stereo-eq-body{display:grid;gap:9px;padding:10px 3px}
+ #quick-stereo .stereo-control{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ #quick-stereo .stereo-control label{display:grid;gap:5px;color:#c5d0d5;font-size:9px}
+ #quick-stereo .stereo-eq{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+ #quick-stereo .stereo-eq label{display:grid;gap:5px;text-align:center;color:#c5d0d5;font-size:8px}
+ #quick-stereo .stereo-eq input{height:88px;writing-mode:vertical-lr;direction:rtl;appearance:slider-vertical;width:100%;margin:auto}
+ @media(max-width:700px){#quick-stereo{right:10px;bottom:max(10px,env(safe-area-inset-bottom));width:min(290px,calc(100vw - 20px))}#lobby-add-music{font-size:9px;padding:7px 8px}}
+ .in-race #quick-stereo{display:none!important}
+ `;doc.head.append(style);
  const musicTitle=doc.createElement('h3');musicTitle.textContent='YOUR MUSIC';section.insertBefore(musicTitle,section.firstChild);
- const eq=doc.createElement('div');eq.innerHTML='<h3>AMPLIFIER & EQUALIZER</h3><div class="stereo-control"><label>SUBWOOFER / BASS <input data-dsp="bass" type="range" min="-12" max="12" value="3"><span data-dsp-value="bass">+3 dB</span></label><label>MASTER GAIN <input data-dsp="gain" type="range" min="0" max="100" value="80"><span data-dsp-value="gain">80%</span></label></div><div class="stereo-eq">'+[['60','SUB'],['250','LOW'],['1000','MID'],['4000','HIGH'],['12000','TREBLE']].map(([f,n])=>'<label>'+n+'<input data-band="'+f+'" type="range" min="-12" max="12" value="0"><span data-band-value="'+f+'">0 dB</span></label>').join('')+'</div><div class="music-actions"><button type="button" data-preset="flat">FLAT</button><button type="button" data-preset="rock">ROCK</button><button type="button" data-preset="hiphop">HIP-HOP</button><button type="button" data-preset="electronic">ELECTRONIC</button><button type="button" data-preset="reset">RESET</button></div><p>Sound shaping is simulated in the browser audio engine. It cannot control a physical amplifier or speaker hardware.</p>';
- section.append(eq);
  const dspPrefsKey='crank-stereo-dsp-v1',dspDefaults={bass:3,gain:80,bands:{60:3,250:1,1000:0,4000:1,12000:2}};
  let dspPrefs;try{dspPrefs=JSON.parse(doc.defaultView.localStorage.getItem(dspPrefsKey))||dspDefaults;}catch{dspPrefs=dspDefaults;}
  let audioCtx=null,sourceNode=null,masterNode=null,filters=[];
@@ -43,17 +56,17 @@ export function installPhonePlaylist(doc=document,{store=createMusicStore(),getB
  section.querySelectorAll('[data-band]').forEach(el=>{el.value=String(dspPrefs.bands?.[el.dataset.band]??0);el.addEventListener('input',()=>{dspPrefs.bands={...dspPrefs.bands,[el.dataset.band]:Number(el.value)};section.querySelector('[data-band-value="'+el.dataset.band+'"]').textContent=(Number(el.value)>0?'+':'')+el.value+' dB';saveDSP();});});
  const presets={flat:{bass:0,bands:{60:0,250:0,1000:0,4000:0,12000:0}},rock:{bass:4,bands:{60:4,250:2,1000:-1,4000:3,12000:4}},hiphop:{bass:8,bands:{60:8,250:3,1000:-1,4000:1,12000:2}},electronic:{bass:6,bands:{60:6,250:1,1000:1,4000:3,12000:5}}};
  section.querySelectorAll('[data-preset]').forEach(btn=>btn.addEventListener('click',()=>{const p=btn.dataset.preset;dspPrefs={...dspPrefs,...(p==='reset'?dspDefaults:presets[p])};section.querySelectorAll('[data-dsp]').forEach(el=>{el.value=String(dspPrefs[el.dataset.dsp]);section.querySelector('[data-dsp-value="'+el.dataset.dsp+'"]').textContent=el.dataset.dsp==='gain'?el.value+'%':(Number(el.value)>0?'+':'')+el.value+' dB';});section.querySelectorAll('[data-band]').forEach(el=>{el.value=String(dspPrefs.bands[el.dataset.band]);section.querySelector('[data-band-value="'+el.dataset.band+'"]').textContent=(dspPrefs.bands[el.dataset.band]>0?'+':'')+dspPrefs.bands[el.dataset.band]+' dB';});saveDSP();}));
-  const input=section.querySelector('input[type=file]'),volume=section.querySelector('[data-music-volume]'),list=section.querySelector('select'),status=section.querySelector('[data-music-status]'),toggle=section.querySelector('[data-music=toggle]');
+  const volume=section.querySelector('[data-music-volume]'),list=section.querySelector('select'),status=section.querySelector('[data-music-status]'),toggle=section.querySelector('[data-music=toggle]');
  const audio=doc.createElement('audio');audio.preload='metadata';section.append(audio);audio.addEventListener('play',()=>{buildDSP(audio);audioCtx?.resume?.();});
  let prefs=readMusicPrefs(),tracks=[],index=0,url=null,wanted=false,allowed=false,revision=0,loading=true,storageError='',pendingSeek=0,lastSave=0,writeChain=Promise.resolve(),flags={racing:false,testing:false,muted:false,hidden:doc.hidden};
- const quickToggle=deck?.querySelector('[data-music=toggle]'),quickStatus=deck?.querySelector('[data-music-title]'),quickCount=deck?.querySelector('[data-music-count]'),details=deck?.querySelector('details'),quickVolume=deck?.querySelector('[data-music-volume]'),quickList=deck?.querySelector('select'),quickNotice=deck?.querySelector('[data-music-storage]');
+ const quickToggle=deck?.querySelector('.stereo-face [data-music=toggle]'),quickStatus=deck?.querySelector('[data-music-title]'),quickCount=deck?.querySelector('[data-music-count]'),details=deck?.querySelector('.stereo-face details'),quickVolume=null,quickList=null,quickNotice=null;
  const roots=[section,deck].filter(Boolean),shufflePlayed=new Set(),seeks=roots.flatMap(root=>Array.from(root.querySelectorAll('[data-music-seek]'))),times=roots.flatMap(root=>Array.from(root.querySelectorAll('[data-music-time]')));
  function blocked(){return flags.racing||flags.testing||flags.muted||flags.hidden||doc.hidden||getBlocked();}
  function canPlay(){return !loading&&wanted&&tracks.length>0&&!blocked();}
  function silence(){audio.muted=true;audio.pause();}
  function drawSeek(){const duration=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:0,current=duration?Math.min(duration,position()):0;for(const slider of seeks){slider.disabled=!duration||!tracks.length||loading||flags.racing;slider.max=String(duration);slider.value=String(current);}for(const label of times)label.textContent=formatMusicTime(current)+' / '+formatMusicTime(duration);}
  function seekTo(value){if(loading||!tracks.length||flags.racing||!Number.isFinite(audio.duration)||audio.duration<=0)return;const target=Math.max(0,Math.min(audio.duration,Number(value)||0));try{pendingSeek=0;audio.currentTime=target;drawSeek();savePrefs();}catch{}}
- function tell(message){status.textContent=message+(storageError?' · '+storageError:'');if(quickNotice)quickNotice.textContent=storageError||'Saved on this device';}
+ function tell(message){status.textContent=message+(storageError?' · '+storageError:'');}
  function draw(){toggle.textContent=wanted?'PAUSE':'PLAY';if(quickToggle){quickToggle.textContent=wanted?'Ⅱ':'▶';quickToggle.setAttribute('aria-label',wanted?'Pause music':'Play music');}if(quickStatus){quickStatus.textContent=loading?'LOADING…':tracks[index]?.name||'PHONE MUSIC';quickStatus.title=tracks[index]?.name||'Phone music';}if(quickCount)quickCount.textContent=tracks.length?(index+1)+'/'+tracks.length:'0';
  for(const root of roots)for(const b of root.querySelectorAll('button[data-music]')){const action=b.dataset.music;b.disabled=loading||(!tracks.length&&['prev','next','remove','clear'].includes(action));if(action==='shuffle'){b.textContent='SHUFFLE '+(prefs.shuffle?'ON':'OFF');b.setAttribute('aria-pressed',String(prefs.shuffle));}if(action==='repeat')b.textContent='REPEAT '+prefs.repeat.toUpperCase();}input.disabled=loading;}
  function rebuild(){for(const menu of [list,quickList]){if(!menu)continue;menu.replaceChildren(...tracks.map((file,i)=>{const o=doc.createElement('option');o.value=String(i);o.textContent=file.name;return o;}));menu.value=String(index);menu.disabled=!tracks.length||loading;}draw();}
@@ -83,7 +96,7 @@ export function installPhonePlaylist(doc=document,{store=createMusicStore(),getB
  audio.addEventListener('error',()=>{if(url){wanted=false;allowed=false;audio.pause();draw();tell('This audio format could not be played. Choose another track.');}});
  doc.addEventListener('visibilitychange',()=>{savePrefs();flags.hidden=doc.hidden;sync();});
  globalThis.addEventListener?.('pagehide',()=>{savePrefs();flags.hidden=true;sync();});
- if(deck){deck.hidden=false;doc.addEventListener('pointerdown',e=>{if(details?.open&&!deck.contains(e.target))details.open=false;});}
+ if(deck){deck.hidden=false;}
  setVolume(prefs.volume);silence();draw();drawSeek();
  store.load().then(files=>{tracks=files;index=Math.max(0,tracks.findIndex(f=>trackKey(f)===prefs.track));const seek=tracks[index]&&trackKey(tracks[index])===prefs.track?prefs.position:0;loading=false;rebuild();if(tracks.length)select(index,seek);else tell('No tracks selected');},()=>{loading=false;storageError='Saved music is unavailable; new songs may only play this session.';rebuild();tell('No tracks selected');});
  // A fresh login restores the list and seek, but starts paused until a user gesture.
