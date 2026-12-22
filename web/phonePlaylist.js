@@ -9,20 +9,29 @@ export function installPhonePlaylist(doc=document,{store=createMusicStore(),getB
  // Detach the stereo from the header/build badge so mobile header layout, clipping,
  // and stacking contexts cannot hide it. Keep it as a fixed dashboard overlay.
  doc.body.appendChild(deck);
+ // Minimize the stereo into a small top-edge music icon so it never blocks garage controls.
+ const stereoDock=doc.createElement('button');stereoDock.type='button';stereoDock.id='stereo-dock-toggle';stereoDock.textContent='♫';stereoDock.setAttribute('aria-label','Show CRANK stereo');stereoDock.title='Show music controls';doc.body.append(stereoDock);
+ const minimizeButton=doc.createElement('button');minimizeButton.type='button';minimizeButton.id='stereo-minimize';minimizeButton.textContent='−';minimizeButton.setAttribute('aria-label','Minimize stereo');minimizeButton.title='Minimize stereo';
+ const setMinimized=minimized=>{deck.classList.toggle('stereo-minimized',!!minimized);stereoDock.hidden=!minimized;stereoDock.setAttribute('aria-expanded',String(!minimized));try{doc.defaultView.localStorage.setItem('crank-stereo-minimized',minimized?'1':'0');}catch{}};
+ stereoDock.addEventListener('click',()=>setMinimized(false));
  // The lobby gets one simple library action; playback lives on the dashboard head unit.
  const addButton=doc.createElement('button');addButton.type='button';addButton.id='lobby-add-music';addButton.textContent='+ ADD MUSIC';install.insertAdjacentElement('afterend',addButton);
  const section=doc.createElement('div');section.className='stereo-expanded-controls';section.setAttribute('aria-label','Stereo controls');
  section.innerHTML='<div class="stereo-track-controls"><button type="button" data-music="prev" aria-label="Previous song">PREV</button><button type="button" data-music="toggle">PLAY</button><button type="button" data-music="next" aria-label="Next song">NEXT</button><label>VOLUME <input data-music-volume type="range" min="0" max="100" value="35" aria-label="Music volume"></label></div><label class="music-seek-label">TRACK POSITION <input data-music-seek type="range" min="0" max="0" step=".1" value="0" disabled aria-label="Song position"><span data-music-time>0:00 / 0:00</span></label><select aria-label="Playlist tracks" style="max-width:100%;width:100%"></select><div class="music-actions"><button type="button" data-music="shuffle">SHUFFLE OFF</button><button type="button" data-music="repeat">REPEAT ALL</button><button type="button" data-music="remove">REMOVE SONG</button><button type="button" data-music="clear">CLEAR</button></div><p role="status" data-music-status>Loading saved playlist…</p>';
  const eq=doc.createElement('details');eq.className='stereo-eq-dropdown';eq.innerHTML='<summary>♫ EQUALIZER / SOUND TUNING</summary><div class="stereo-eq-body"><div class="stereo-control"><label>SUBWOOFER / BASS <input data-dsp="bass" type="range" min="-12" max="12" value="3"><span data-dsp-value="bass">+3 dB</span></label><label>MASTER GAIN <input data-dsp="gain" type="range" min="0" max="100" value="80"><span data-dsp-value="gain">80%</span></label></div><div class="stereo-eq">'+[['60','SUB'],['250','LOW'],['1000','MID'],['4000','HIGH'],['12000','TREBLE']].map(([f,n])=>'<label>'+n+'<input data-band="'+f+'" type="range" min="-12" max="12" value="0"><span data-band-value="'+f+'">0 dB</span></label>').join('')+'</div><div class="music-actions"><button type="button" data-preset="flat">FLAT</button><button type="button" data-preset="rock">ROCK</button><button type="button" data-preset="hiphop">HIP-HOP</button><button type="button" data-preset="electronic">ELECTRONIC</button><button type="button" data-preset="reset">RESET</button></div></div>';
  const popup=deck.querySelector('.stereo-popup');if(!popup)return null;
- const face=deck.querySelector('.stereo-face');face?.addEventListener('click',event=>{if(event.target.closest('button,details,summary'))return;const playlistDetails=face.querySelector('details');if(playlistDetails)playlistDetails.open=!playlistDetails.open;});
+ const face=deck.querySelector('.stereo-face');face?.append(minimizeButton);minimizeButton.addEventListener('click',()=>setMinimized(true));let startMinimized=false;try{startMinimized=doc.defaultView.localStorage.getItem('crank-stereo-minimized')==='1';}catch{}setMinimized(startMinimized);face?.addEventListener('click',event=>{if(event.target.closest('button,details,summary'))return;const playlistDetails=face.querySelector('details');if(playlistDetails)playlistDetails.open=!playlistDetails.open;});
  popup.replaceChildren(section,eq);
  const input=doc.createElement('input');input.id='phone-music-files';input.type='file';input.accept='audio/*,.mp3,.m4a,.wav,.ogg,.flac,.aac';input.multiple=true;input.hidden=true;input.setAttribute('aria-label','Choose music files');doc.body.append(input);
  addButton.addEventListener('click',()=>input.click());
  const style=doc.createElement('style');style.textContent=`
  #lobby-add-music{margin-left:8px;padding:8px 12px;background:#e8a650;color:#101820;border:1px solid #ffd18a;border-radius:3px;font-size:10px;font-weight:950;letter-spacing:.1em}
  #quick-stereo{position:fixed!important;z-index:99999!important;right:18px;bottom:18px;top:auto;left:auto;width:min(310px,calc(100vw - 24px));display:block!important;border:1px solid #78838a;border-radius:7px;padding:7px;background:linear-gradient(145deg,#59636a,#151c22 28%,#080d12 72%);box-shadow:0 12px 34px #000b,inset 0 1px #ffffff55;color:#eef3f4}
- #quick-stereo .stereo-face{display:grid;grid-template-columns:1fr 38px 38px 38px;align-items:center;gap:5px}
+ #quick-stereo .stereo-face{display:grid;grid-template-columns:minmax(0,1fr) repeat(4,34px);align-items:center;gap:5px}
+ #quick-stereo.stereo-minimized{display:none!important}
+ #stereo-dock-toggle{position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;z-index:100001;width:38px;height:38px;border:1px solid #d4a15c;border-radius:50%;background:linear-gradient(145deg,#313d45,#101820);color:#f3c27c;font-size:22px;font-weight:900;box-shadow:0 4px 14px #0009}
+ #stereo-dock-toggle[hidden]{display:none!important}
+ #stereo-minimize{font-size:19px!important;line-height:1;padding:0}
  #quick-stereo .stereo-screen{min-width:0;display:flex;justify-content:space-between;gap:5px;align-items:center;padding:10px 9px;background:linear-gradient(90deg,#07110c,#14251a);border:1px solid #334b3b;color:#a6f0a8;font:700 10px ui-monospace,monospace;text-shadow:0 0 7px #6dff8b66;letter-spacing:.06em}
  #quick-stereo .stereo-screen span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  #quick-stereo .stereo-screen small{color:#e4b66c}
@@ -49,6 +58,7 @@ export function installPhonePlaylist(doc=document,{store=createMusicStore(),getB
  @media(max-width:700px){#quick-stereo{right:10px;bottom:max(10px,env(safe-area-inset-bottom));width:min(290px,calc(100vw - 20px))}#lobby-add-music{font-size:9px;padding:7px 8px}}
  .editor-open #quick-stereo{display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
  .in-race #quick-stereo{display:none!important}
+ .in-race #stereo-dock-toggle{display:none!important}
  `;doc.head.append(style);
  const musicTitle=doc.createElement('h3');musicTitle.textContent='YOUR MUSIC';section.insertBefore(musicTitle,section.firstChild);
  const dspPrefsKey='crank-stereo-dsp-v1',dspDefaults={bass:3,gain:80,bands:{60:3,250:1,1000:0,4000:1,12000:2}};
