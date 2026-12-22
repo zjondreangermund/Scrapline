@@ -6,6 +6,9 @@ export const LOBBY_MUSIC_VOLUME=.35;
 export function formatMusicTime(seconds){const s=Number.isFinite(seconds)?Math.max(0,Math.floor(seconds)):0;return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
 export function installPhonePlaylist(doc=document,{store=createMusicStore(),getBlocked=()=>false}={}){
  const deck=doc.getElementById('quick-stereo'),nav=doc.getElementById('lobby-nav'),install=doc.getElementById('install-crank');if(!deck||!nav||!install)return null;
+ // Detach the stereo from the header/build badge so mobile header layout, clipping,
+ // and stacking contexts cannot hide it. Keep it as a fixed dashboard overlay.
+ doc.body.appendChild(deck);
  // The lobby gets one simple library action; playback lives on the dashboard head unit.
  const addButton=doc.createElement('button');addButton.type='button';addButton.id='lobby-add-music';addButton.textContent='+ ADD MUSIC';install.insertAdjacentElement('afterend',addButton);
  const section=doc.createElement('div');section.className='stereo-expanded-controls';section.setAttribute('aria-label','Stereo controls');
@@ -18,7 +21,7 @@ export function installPhonePlaylist(doc=document,{store=createMusicStore(),getB
  addButton.addEventListener('click',()=>input.click());
  const style=doc.createElement('style');style.textContent=`
  #lobby-add-music{margin-left:8px;padding:8px 12px;background:#e8a650;color:#101820;border:1px solid #ffd18a;border-radius:3px;font-size:10px;font-weight:950;letter-spacing:.1em}
- #quick-stereo{position:fixed!important;z-index:30;right:18px;bottom:18px;top:auto;left:auto;width:min(310px,calc(100vw - 24px));display:block!important;border:1px solid #78838a;border-radius:7px;padding:7px;background:linear-gradient(145deg,#59636a,#151c22 28%,#080d12 72%);box-shadow:0 12px 34px #000b,inset 0 1px #ffffff55;color:#eef3f4}
+ #quick-stereo{position:fixed!important;z-index:99999!important;right:18px;bottom:18px;top:auto;left:auto;width:min(310px,calc(100vw - 24px));display:block!important;border:1px solid #78838a;border-radius:7px;padding:7px;background:linear-gradient(145deg,#59636a,#151c22 28%,#080d12 72%);box-shadow:0 12px 34px #000b,inset 0 1px #ffffff55;color:#eef3f4}
  #quick-stereo .stereo-face{display:grid;grid-template-columns:1fr 38px 38px 38px;align-items:center;gap:5px}
  #quick-stereo .stereo-screen{min-width:0;display:flex;justify-content:space-between;gap:5px;align-items:center;padding:10px 9px;background:linear-gradient(90deg,#07110c,#14251a);border:1px solid #334b3b;color:#a6f0a8;font:700 10px ui-monospace,monospace;text-shadow:0 0 7px #6dff8b66;letter-spacing:.06em}
  #quick-stereo .stereo-screen span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
