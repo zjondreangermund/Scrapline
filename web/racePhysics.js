@@ -164,23 +164,6 @@ export function brakeRunout(v,dt){
 // Lane-contained lateral movement; steering cannot change longitudinal ET.
 export function advanceSteering(v,dt,input=0){
   const steer=clamp(Number.isFinite(input)?input:0,-1,1);
-  const speed=Math.max(0,v.speed||0);
-  v.steerInput=steer;
-  const tyre=evaluateNativeTyres({speed,lateralSpeed:(v.lateralVelocity||0)*Math.min(speed,24),steer,wetness:v.wetness||0,surface:v.surface||"asphalt",drivenAxle:v.setup?.drivenAxle||v.drivenAxle||"front",handbrake:v.handbrake||0,previousSlip:v.nativeTyreSlip||0});
-  const grip=clamp(tyre.lateralResponse/10.5,.18,1);
-  const speedFactor=clamp(speed/8,0,1);
-  const desiredYaw=steer*(.08+.34*speedFactor)*grip;
-  v.steerYaw=(v.steerYaw||0)+(desiredYaw-(v.steerYaw||0))*(1-Math.exp(-7*dt));
-  const lateralAcceleration=steer*(1.8+Math.min(speed,30)*.18)*grip;
-  v.lateralVelocity=clamp((v.lateralVelocity||0)+lateralAcceleration*dt,-5.5,5.5);
-  if(Math.abs(steer)<.04)v.lateralVelocity*=Math.exp(-1.8*dt);
-  v.lateral=clamp((v.lateral||0)+v.lateralVelocity*dt,-2.45,2.45);
-  if(Math.abs(v.lateral)>=2.45&&Math.sign(v.lateralVelocity)===Math.sign(v.lateral))v.lateralVelocity=0;
-  v.nativeLateralSlip=clamp(Math.abs(v.lateralVelocity)/Math.max(3,speed*.32),0,1);
-  v.nativeTyreGrip=tyre.friction;
-  return v;
-}
-  const steer=clamp(Number.isFinite(input)?input:0,-1,1);
   v.steerInput=steer;
   const target=v.started&&v.speed>.5?steer*1.25:0;
   const tyre=evaluateNativeTyres({speed:v.speed,lateralSpeed:(v.lateralVelocity||0)*Math.min(v.speed,24),steer,wetness:v.wetness||0,surface:v.surface||"asphalt",drivenAxle:v.setup?.drivenAxle||v.drivenAxle||"front",previousSlip:v.nativeTyreSlip||0});
