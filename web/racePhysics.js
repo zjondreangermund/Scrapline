@@ -133,24 +133,24 @@ export function advanceVehicle(v, dt, throttle, auto=false) {
   // Native-style vehicle motion: yaw changes the car's forward axis; lateral
   // velocity is tyre slip in vehicle space, not a separate lane-offset trick.
   const previousDistance=v.distance;
-  const yawRad=(v.worldYaw||0)*Math.PI/180;
-  const forwardX=-Math.sin(yawRad),forwardZ=-Math.cos(yawRad);
-  const rightX=Math.cos(yawRad),rightZ=-Math.sin(yawRad);
-  const lateralWorld=v.worldLateralVelocity||0;
-  const longitudinal=Math.max(0,v.speed);
-  const vx=forwardX*longitudinal+rightX*lateralWorld;
-  const vz=forwardZ*longitudinal+rightZ*lateralWorld;
-  const nextLongitudinal=clamp(longitudinal+(acceleration-aero-decel)*dt,0,t.maxSpeed/3.6);
-  const tyreResponse=Math.max(2.2,tyre.lateralResponse);
-  const nextLateral=lateralWorld*Math.exp(-tyreResponse*dt);
-  const nextYaw=(v.worldYaw||0)*Math.PI/180;
-  const nx=-Math.sin(nextYaw),nz=-Math.cos(nextYaw),rx=Math.cos(nextYaw),rz=-Math.sin(nextYaw);
-  const nextVx=nx*nextLongitudinal+rx*nextLateral;
-  const nextVz=nz*nextLongitudinal+rz*nextLateral;
+  const yaw=(v.worldYaw||0)*Math.PI/180;
+  const fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
+  // Persistent world-space velocity: the chassis can rotate while momentum
+  // continues on its prior vector, producing real slip and counter-steer.
+  const oldVx=Number.isFinite(v.worldVx)?v.worldVx:0;
+  const oldVz=Number.isFinite(v.worldVz)?v.worldVz:-v.speed;
+  const longitudinal=oldVx*fx+oldVz*fz;
+  const lateral=oldVx*rx+oldVz*rz;
+  const nextLongitudinal=Math.max(0,longitudinal+(acceleration-aero-decel)*dt);
+  const nextLateral=lateral*Math.exp(-Math.max(2.2,tyre.lateralResponse)*dt);
+  const newYaw=(v.worldYaw||0)*Math.PI/180;
+  const nfx=-Math.sin(newYaw),nfz=-Math.cos(newYaw),nrx=Math.cos(newYaw),nrz=-Math.sin(newYaw);
+  const nextVx=nfx*nextLongitudinal+nrx*nextLateral;
+  const nextVz=nfz*nextLongitudinal+nrz*nextLateral;
   const oldX=v.worldX||0,oldZ=v.worldZ||0;
-  v.worldX=oldX+(vx+nextVx)*.5*dt;
-  v.worldZ=oldZ+(vz+nextVz)*.5*dt;
-  v.worldLateralVelocity=nextLateral;
+  v.worldX=oldX+(oldVx+nextVx)*.5*dt;
+  v.worldZ=oldZ+(oldVz+nextVz)*.5*dt;
+  v.worldVx=nextVx;v.worldVz=nextVz;v.worldLateralVelocity=nextLateral;
   v.speed=Math.hypot(nextVx,nextVz);
   v.distance=previousDistance+Math.max(0,-(v.worldZ-oldZ));
   v.spinLeft=Math.max(0,v.spinLeft-dt);
