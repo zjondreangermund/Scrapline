@@ -173,6 +173,9 @@ export class DragRace {
       const modes=['auto','day','night'];this.atmosphere.mode=modes[(modes.indexOf(this.atmosphere.mode)+1)%3];this.atmosphere.last=-1;
       document.getElementById('lighting-mode').textContent='LIGHT: '+this.atmosphere.mode.toUpperCase();this.saveViewSettings();
     });
+    const steerLeft=document.getElementById('steer-left'),steerRight=document.getElementById('steer-right');
+    const setSteer=(direction,active)=>{if(active)this.steerInput=direction;else if(this.steerInput===direction)this.steerInput=0;};
+    for(const [button,direction] of [[steerLeft,-1],[steerRight,1]]){if(!button)continue;button.addEventListener('pointerdown',event=>{event.preventDefault();button.setPointerCapture?.(event.pointerId);setSteer(direction,true);button.classList.add('pressed');});const stop=()=>{setSteer(direction,false);button.classList.remove('pressed');};button.addEventListener('pointerup',stop);button.addEventListener('pointercancel',stop);button.addEventListener('lostpointercapture',stop);}
     const th=this.ui.throttle;
     const press=event=>{
       event?.preventDefault();
@@ -222,8 +225,10 @@ export class DragRace {
       }
       if(["KeyE","ShiftLeft"].includes(e.code)&&!e.repeat){e.preventDefault();this.shiftGear();}
       if(e.code==="Escape")this.exit();
+      if(["ArrowLeft","KeyA"].includes(e.code)){e.preventDefault();this.steerInput=-1;}
+      if(["ArrowRight","KeyD"].includes(e.code)){e.preventDefault();this.steerInput=1;}
     });
-    window.addEventListener("keyup",e=>{if(["ArrowUp","Space"].includes(e.code))release()});
+    window.addEventListener("keyup",e=>{if(["ArrowUp","Space"].includes(e.code))release();if(["ArrowLeft","KeyA"].includes(e.code)&&this.steerInput<0)this.steerInput=0;if(["ArrowRight","KeyD"].includes(e.code)&&this.steerInput>0)this.steerInput=0;});
     window.addEventListener("blur",release);
     document.addEventListener("visibilitychange",()=>{if(document.hidden)release()});
     // On the uncovered 3D canvas, one-finger drag adjusts the chase angle.
@@ -347,7 +352,7 @@ export class DragRace {
     const stageRpm=roll<.2?this.profile.launch.max+650:roll<.3?this.profile.launch.min-1000:(this.profile.launch.min+this.profile.launch.max)/2;
     this.aiStageThrottle=clamp((stageRpm-tune.idle)/(tune.limiter-tune.idle),0,1);this.aiShiftRpm=(this.aiProfile.shift.min+this.aiProfile.shift.max)/2;
     if(quick){const drive=rivalDriving(quick.rival,this.aiProfile);this.aiDelay=drive.delay;this.aiStageThrottle=drive.stageThrottle;this.aiShiftRpm=drive.shiftRpm;}
-    this.phase="warmup";this.warmingBurnout=false;const readyControl=document.getElementById?.('warmup-ready');if(readyControl){readyControl.disabled=false;readyControl.textContent='READY TO RACE';}this.countdown=3.2;this.elapsed=0;this.throttle=false;this.throttleValue=0;
+    this.phase="warmup";this.warmingBurnout=false;const readyControl=document.getElementById?.('warmup-ready');if(readyControl){readyControl.disabled=false;readyControl.textContent='READY TO RACE';}this.countdown=3.2;this.elapsed=0;this.throttle=false;this.throttleValue=0;this.steerInput=0;
     this.earlyThrottle=false;this.finishTime=0;this.aiFinishTime=0;this.steerInput=0;this.finishReplay=new FinishReplay(this.raceDistance);
     this.recycleAllSmoke();this.playerSmokeCredit=this.rivalSmokeCredit=0;
     this.ui.throttle.classList.remove("pressed");
@@ -552,7 +557,7 @@ export class DragRace {
     this.elapsed+=dt;
     const p=this.playerVehicle,a=this.aiVehicle;
     if(this.finishTime)brakeRunout(p,dt);if(this.aiFinishTime)brakeRunout(a,dt);
-    advanceSteering(p,dt,0);
+    advanceSteering(p,dt,this.steerInput||0);
     if(this.queuedShiftUntil){
       if(this.elapsed>this.queuedShiftUntil||!this.manual)this.queuedShiftUntil=0;
       else if(p.shiftBlend<=0)this.shiftGear();
@@ -604,9 +609,9 @@ export class DragRace {
     // Reposition during staging as well, including multiplayer rematches.
     const warming=this.phase==='warmup';
     this.player.position.x=-2.85+(warming?p.stagingLateral||0:(p.lateral||0)+(p.launchLateral||0));this.aiCar.position.x=2.85+(warming?a.stagingLateral||0:(a.lateral||0)+(a.launchLateral||0));
-    if(this.player.rotation)this.player.rotation.y=warming?p.stagingYaw||0:p.launchYaw||0;
+    if(this.player.rotation)this.player.rotation.y=warming?p.stagingYaw||0:(p.launchYaw||0)-(p.steerYaw||0);
     if(this.aiCar.rotation)this.aiCar.rotation.y=warming?a.stagingYaw||0:a.launchYaw||0;
-    setFrontSteering(this.player,burnoutCountersteer(warming?p.stagingYaw:p.launchYaw));
+    setFrontSteering(this.player,warming?burnoutCountersteer(p.stagingYaw):clamp((p.steerInput||0)*.42,-.42,.42));
     setFrontSteering(this.aiCar,burnoutCountersteer(warming?a.stagingYaw:a.launchYaw));
     placeOnStrip(this.player,p.distance+(this.phase==='warmup'?p.stagingOffset||0:0));placeOnStrip(this.aiCar,a.distance+(this.phase==='warmup'?a.stagingOffset||0:0));
     if(!this.networkPaused){const failed=this.engineFailureFX?.[0]?.tick(dt,this.player,p,this.audio,null,this.notice);this.engineFailureFX?.[1]?.tick(dt,this.aiCar,a,this.rivalAudio);if(failed)this.recordWorkshopCondition(false);}
