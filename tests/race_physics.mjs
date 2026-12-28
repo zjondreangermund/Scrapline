@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { QUARTER_MILE, PERFECT_SHIFT_MIN, PERFECT_SHIFT_MAX, newVehicle, beginLaunch, shift, advanceVehicle, engineRpm } from "../web/racePhysics.js";
+import { evaluateNativeTyres } from "../web/nativeTyreModel.js";
 
 function simulate(kind) {
   const v=newVehicle();
@@ -27,6 +28,14 @@ assert.ok(second.shiftBoost>.5);
 const poor=newVehicle();beginLaunch(poor,"perfect");poor.rpm=2500;
 assert.equal(shift(poor,true),"early");
 assert.ok(poor.shiftPenalty>.4);
+const dry=evaluateNativeTyres({requestedDrive:8,speed:12,drivenAxle:"front"});
+const wet=evaluateNativeTyres({requestedDrive:8,speed:12,wetness:1,drivenAxle:"front"});
+const gravel=evaluateNativeTyres({requestedDrive:8,speed:12,surface:"gravel",drivenAxle:"front"});
+const rear=evaluateNativeTyres({requestedDrive:8,speed:12,drivenAxle:"rear"});
+assert.ok(dry.driveLimit>wet.driveLimit,"Wet roads must reduce available drive grip");
+assert.ok(dry.driveLimit>gravel.driveLimit,"Gravel must reduce available drive grip");
+assert.ok(dry.driveLimit>rear.driveLimit,"FWD and RWD axle loads must differ");
+assert.ok(dry.lateralResponse>0&&dry.lateralResponse<=10.5,"Tyre lateral response must remain bounded");
 console.log("SCRAPLINE_PHYSICS_OK",{
   quarter:ideal.time.toFixed(2),
   zeroTo100:ideal.to100.toFixed(2),
