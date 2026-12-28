@@ -75,32 +75,63 @@ export class DragRace {
     const gold=new THREE.MeshBasicMaterial({color:0xdcb45e});
     const silver=new THREE.MeshStandardMaterial({color:0xc2cdd1,roughness:.3,metalness:.76});
     const metal=new THREE.MeshStandardMaterial({color:0x566b77,roughness:.62,metalness:.42});
-    const far=106;
     const courseZ=4-QUARTER_MILE*METERS_TO_WORLD;
-    const earth=this.object(new THREE.PlaneGeometry(800,1500),grass,0,-.02,-600);earth.rotation.x=-Math.PI/2;
-    const road=this.object(new THREE.PlaneGeometry(12,1260),asphalt,0,.02,-600);road.rotation.x=-Math.PI/2;
-    for(const x of [-5.65,0,5.65]){
-      const line=this.object(new THREE.PlaneGeometry(.22,1260),x===0?gold:white,x,.095,-600);
-      line.rotation.x=-Math.PI/2;
+    const earth=this.object(new THREE.PlaneGeometry(800,1500),grass,0,-.04,-600);earth.rotation.x=-Math.PI/2;
+
+    // A purpose-built twin-lane drag strip: asphalt racing surface, concrete
+    // shoulders, clean lane separation and proper edge lines.
+    const shoulderMat=new THREE.MeshStandardMaterial({color:0x777b79,roughness:.94});
+    const rubberMat=new THREE.MeshStandardMaterial({color:0x171b1e,roughness:.98});
+    const road=this.object(new THREE.PlaneGeometry(15,1260),asphalt,0,.015,-600);road.rotation.x=-Math.PI/2;
+    const shoulder=this.object(new THREE.PlaneGeometry(19,1260),shoulderMat,0,-.005,-600);shoulder.rotation.x=-Math.PI/2;
+    // Restore the asphalt above the shoulder slab so the surface is continuous.
+    road.position.y=.025;
+    for(const x of [-7.05,7.05]){
+      const edge=this.object(new THREE.PlaneGeometry(.16,1260),white,x,.085,-600);edge.rotation.x=-Math.PI/2;
     }
-    for(let z=5;z>-1220;z-=10){
-      for(const x of [-2.8,2.8]){
-        const marking=this.object(new THREE.PlaneGeometry(.22,3),white,x,.095,z);
-        marking.rotation.x=-Math.PI/2;
+    // Broken centre divider keeps the two lanes visually distinct without
+    // looking like an ordinary public road.
+    for(let z=2;z>-1220;z-=12){
+      const dash=this.object(new THREE.PlaneGeometry(.13,5.2),white,0,.087,z);dash.rotation.x=-Math.PI/2;
+    }
+    // Dark, slightly irregular tyre-rubber lanes through both launch grooves.
+    for(const laneX of [-2.85,2.85]){
+      for(const grooveX of [-.48,.48]){
+        const groove=this.object(new THREE.PlaneGeometry(.34,1130),rubberMat,laneX+grooveX,.079,-555);groove.rotation.x=-Math.PI/2;
+      }
+      // Staging/pre-stage and 60-foot reference bars.
+      for(const z of [1.5,-2.5,-18.3]){
+        const bar=this.object(new THREE.PlaneGeometry(3.35,.13),gold,laneX,.09,z);bar.rotation.x=-Math.PI/2;
+      }
+      // Repeated subtle lane-side reflectors.
+      for(let z=-30;z>-1210;z-=60){
+        const marker=this.object(new THREE.BoxGeometry(.09,.12,.32),gold,laneX+(laneX<0?-1.88:1.88),.12,z);
+        marker.castShadow=false;
       }
     }
-    // Start/finish stripes are painted ON the actual road, at real quarter-mile positions.
-    for(const z of [4]){
-      for(let x=-5.5;x<5.5;x+=.55){
-        const check=this.object(new THREE.PlaneGeometry(.55,.55),Math.round((x+5.5)/.55)%2===0?white:asphalt,x,.095,z);
+    // Start line and quarter-mile finish checkerboards span both lanes.
+    for(const z of [4,courseZ]){
+      for(let x=-7.0;x<7.0;x+=.5){
+        const check=this.object(new THREE.PlaneGeometry(.5,.5),Math.round((x+7)/.5)%2===0?white:asphalt,x,.095,z);
         check.rotation.x=-Math.PI/2;
       }
     }
-    // Barriers and visible roadside motion cues.
-    for(const x of [-6.2,6.2]){
-      this.object(new THREE.BoxGeometry(.17,.2,1260),silver,x,.52,-600);
-      for(let z=8;z>-1220;z-=6)
-        this.object(new THREE.BoxGeometry(.14,.88,.14),metal,x,.44,z);
+    // Guardrails sit outside the concrete shoulders with regularly spaced posts.
+    for(const x of [-8.25,8.25]){
+      this.object(new THREE.BoxGeometry(.18,.24,1260),silver,x,.62,-600);
+      this.object(new THREE.BoxGeometry(.18,.18,1260),silver,x,.34,-600);
+      for(let z=8;z>-1220;z-=6){
+        const post=this.object(new THREE.BoxGeometry(.14,.9,.14),metal,x,.43,z);post.castShadow=true;
+      }
+    }
+    // Run-off zone beyond the quarter-mile finish, with broad painted braking
+    // chevrons to make the shutdown area read as a real motorsport facility.
+    const shutdown=this.object(new THREE.PlaneGeometry(15,150),asphalt,0,.027,courseZ-75);shutdown.rotation.x=-Math.PI/2;
+    const chevronMat=new THREE.MeshBasicMaterial({color:0xd9d6c9});
+    for(let z=courseZ-18;z>courseZ-145;z-=18){
+      for(const x of [-5.4,5.4]){
+        const stripe=this.object(new THREE.PlaneGeometry(.18,7),chevronMat,x,.09,z);stripe.rotation.x=-Math.PI/2;stripe.rotation.z=x<0?-.42:.42;
+      }
     }
     this.treeBulbs=[];
     this.object(new THREE.CylinderGeometry(.10,.13,3.7,10),metal,7.35,1.85,2.4);
@@ -173,6 +204,9 @@ export class DragRace {
       const modes=['auto','day','night'];this.atmosphere.mode=modes[(modes.indexOf(this.atmosphere.mode)+1)%3];this.atmosphere.last=-1;
       document.getElementById('lighting-mode').textContent='LIGHT: '+this.atmosphere.mode.toUpperCase();this.saveViewSettings();
     });
+    const steerLeft=document.getElementById('steer-left'),steerRight=document.getElementById('steer-right');
+    const setSteer=(direction,active)=>{if(active)this.steerInput=direction;else if(this.steerInput===direction)this.steerInput=0;};
+    for(const [button,direction] of [[steerLeft,-1],[steerRight,1]]){if(!button)continue;button.addEventListener('pointerdown',event=>{event.preventDefault();button.setPointerCapture?.(event.pointerId);setSteer(direction,true);button.classList.add('pressed');});const stop=()=>{setSteer(direction,false);button.classList.remove('pressed');};button.addEventListener('pointerup',stop);button.addEventListener('pointercancel',stop);button.addEventListener('lostpointercapture',stop);}
     const th=this.ui.throttle;
     const press=event=>{
       event?.preventDefault();
@@ -222,8 +256,10 @@ export class DragRace {
       }
       if(["KeyE","ShiftLeft"].includes(e.code)&&!e.repeat){e.preventDefault();this.shiftGear();}
       if(e.code==="Escape")this.exit();
+      if(["ArrowLeft","KeyA"].includes(e.code)){e.preventDefault();this.steerInput=-1;}
+      if(["ArrowRight","KeyD"].includes(e.code)){e.preventDefault();this.steerInput=1;}
     });
-    window.addEventListener("keyup",e=>{if(["ArrowUp","Space"].includes(e.code))release()});
+    window.addEventListener("keyup",e=>{if(["ArrowUp","Space"].includes(e.code))release();if(["ArrowLeft","KeyA"].includes(e.code)&&this.steerInput<0)this.steerInput=0;if(["ArrowRight","KeyD"].includes(e.code)&&this.steerInput>0)this.steerInput=0;});
     window.addEventListener("blur",release);
     document.addEventListener("visibilitychange",()=>{if(document.hidden)release()});
     // On the uncovered 3D canvas, one-finger drag adjusts the chase angle.
@@ -347,7 +383,7 @@ export class DragRace {
     const stageRpm=roll<.2?this.profile.launch.max+650:roll<.3?this.profile.launch.min-1000:(this.profile.launch.min+this.profile.launch.max)/2;
     this.aiStageThrottle=clamp((stageRpm-tune.idle)/(tune.limiter-tune.idle),0,1);this.aiShiftRpm=(this.aiProfile.shift.min+this.aiProfile.shift.max)/2;
     if(quick){const drive=rivalDriving(quick.rival,this.aiProfile);this.aiDelay=drive.delay;this.aiStageThrottle=drive.stageThrottle;this.aiShiftRpm=drive.shiftRpm;}
-    this.phase="warmup";this.warmingBurnout=false;const readyControl=document.getElementById?.('warmup-ready');if(readyControl){readyControl.disabled=false;readyControl.textContent='READY TO RACE';}this.countdown=3.2;this.elapsed=0;this.throttle=false;this.throttleValue=0;
+    this.phase="warmup";this.warmingBurnout=false;const readyControl=document.getElementById?.('warmup-ready');if(readyControl){readyControl.disabled=false;readyControl.textContent='READY TO RACE';}this.countdown=3.2;this.elapsed=0;this.throttle=false;this.throttleValue=0;this.steerInput=0;
     this.earlyThrottle=false;this.finishTime=0;this.aiFinishTime=0;this.steerInput=0;this.finishReplay=new FinishReplay(this.raceDistance);
     this.recycleAllSmoke();this.playerSmokeCredit=this.rivalSmokeCredit=0;
     this.ui.throttle.classList.remove("pressed");
@@ -552,7 +588,7 @@ export class DragRace {
     this.elapsed+=dt;
     const p=this.playerVehicle,a=this.aiVehicle;
     if(this.finishTime)brakeRunout(p,dt);if(this.aiFinishTime)brakeRunout(a,dt);
-    advanceSteering(p,dt,0);
+    advanceSteering(p,dt,this.steerInput||0);
     if(this.queuedShiftUntil){
       if(this.elapsed>this.queuedShiftUntil||!this.manual)this.queuedShiftUntil=0;
       else if(p.shiftBlend<=0)this.shiftGear();
@@ -603,10 +639,10 @@ export class DragRace {
     const bulbs=launchBulbs(lamp);if(lampChanged)this.treeBulbs.forEach((bulb,i)=>bulb.material.emissive.set(bulbs[i]?(i===2?'#21ff71':'#ffae18'):'#27180d'));
     // Reposition during staging as well, including multiplayer rematches.
     const warming=this.phase==='warmup';
-    this.player.position.x=-2.85+(warming?p.stagingLateral||0:(p.lateral||0)+(p.launchLateral||0));this.aiCar.position.x=2.85+(warming?a.stagingLateral||0:(a.lateral||0)+(a.launchLateral||0));
-    if(this.player.rotation)this.player.rotation.y=warming?p.stagingYaw||0:p.launchYaw||0;
-    if(this.aiCar.rotation)this.aiCar.rotation.y=warming?a.stagingYaw||0:a.launchYaw||0;
-    setFrontSteering(this.player,burnoutCountersteer(warming?p.stagingYaw:p.launchYaw));
+    this.player.position.x=-2.85+(warming?p.stagingLateral||0:(p.worldX||0)+(p.launchLateral||0));this.aiCar.position.x=2.85+(warming?a.stagingLateral||0:(a.worldX||0)+(a.launchLateral||0));
+    if(this.player.rotation)this.player.rotation.y=warming?p.stagingYaw||0:-(p.worldYaw||0)*Math.PI/180;
+    if(this.aiCar.rotation)this.aiCar.rotation.y=warming?a.stagingYaw||0:-(a.worldYaw||0)*Math.PI/180;
+    setFrontSteering(this.player,warming?burnoutCountersteer(p.stagingYaw):p.steerVisual||0);
     setFrontSteering(this.aiCar,burnoutCountersteer(warming?a.stagingYaw:a.launchYaw));
     placeOnStrip(this.player,p.distance+(this.phase==='warmup'?p.stagingOffset||0:0));placeOnStrip(this.aiCar,a.distance+(this.phase==='warmup'?a.stagingOffset||0:0));
     if(!this.networkPaused){const failed=this.engineFailureFX?.[0]?.tick(dt,this.player,p,this.audio,null,this.notice);this.engineFailureFX?.[1]?.tick(dt,this.aiCar,a,this.rivalAudio);if(failed)this.recordWorkshopCondition(false);}

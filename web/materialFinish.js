@@ -29,8 +29,8 @@ export function tunePreparedFinish(model){
   for(const mat of materials){
     const name=mat.name.toLowerCase();
     if(/bodypaint|carpaint/.test(name)){
-      mat.roughness=Math.max(.34,mat.roughness||0);mat.metalness=Math.min(.2,mat.metalness||0);mat.envMapIntensity=.55;
-      if('clearcoat' in mat){mat.clearcoat=.32;mat.clearcoatRoughness=.22;}
+      mat.roughness=Math.max(.24,mat.roughness||0);mat.metalness=Math.min(.2,mat.metalness||0);mat.envMapIntensity=.9;
+      if('clearcoat' in mat){mat.clearcoat=.78;mat.clearcoatRoughness=.12;}
     }else if(/tyre|tire|rubber|gasket|weatherstrip/.test(name)){
       mat.roughness=.94;mat.metalness=0;mat.envMapIntensity=.08;
       if('clearcoat' in mat)mat.clearcoat=0;

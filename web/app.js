@@ -125,8 +125,9 @@ function init() {
   }
   const safeScale=scale=>safeSurfaceScale(container.clientWidth,container.clientHeight,scale,mobileDevice,Math.min(4096,renderer.capabilities.maxTextureSize||4096));
   resolutionScale=safeScale(resolutionScale);renderer.setPixelRatio(resolutionScale);
-  renderer.shadowMap.enabled = false;
+  renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = true;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = .95;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -167,7 +168,17 @@ function init() {
   controls.update();
   const garageStart = scene.children.length;
   const hemis = new THREE.HemisphereLight("#b8c9e8", "#161321", .85); scene.add(hemis);
-  const key = new THREE.DirectionalLight("#f0f5ff", 1.9); key.position.set(3, 7, 4); scene.add(key);
+  // Warm directional sunlight gives the body real panel highlights and soft ground shadows.
+  const key = new THREE.DirectionalLight("#fff0d8", 3.1);
+  key.position.set(-5.5, 9, 6);
+  key.castShadow = true;
+  key.shadow.mapSize.set(mobileDevice?768:1536,mobileDevice?768:1536);
+  key.shadow.camera.left=-9;key.shadow.camera.right=9;
+  key.shadow.camera.top=8;key.shadow.camera.bottom=-8;
+  key.shadow.camera.near=.5;key.shadow.camera.far=28;
+  key.shadow.bias=-.00018;key.shadow.normalBias=.025;
+  key.shadow.radius=mobileDevice?5:7;
+  scene.add(key);
   const rim = new THREE.DirectionalLight("#94d7ff", 1.0); rim.position.set(-5, 5, -3); scene.add(rim);
   const warm = new THREE.PointLight("#ff1747", 24, 12); warm.position.set(4, 3, -4); scene.add(warm);
   makeGarage();
@@ -258,7 +269,7 @@ function makeGarage() {
   // Rough, environment-lit floor avoids a second full scene render on phones.
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(32,32),
     new THREE.MeshStandardMaterial({color:0x16151c,roughness:.78,metalness:.04}));
-  floor.rotation.x=-Math.PI/2;floor.position.y=-.005;scene.add(floor);
+  floor.rotation.x=-Math.PI/2;floor.position.y=-.005;floor.receiveShadow=true;scene.add(floor);
   // Soft contact shadow is transparent and mobile-friendly (no expensive shadow map required).
   const shadowCanvas=document.createElement("canvas");shadowCanvas.width=128;shadowCanvas.height=128;
   const shadowContext=shadowCanvas.getContext("2d");

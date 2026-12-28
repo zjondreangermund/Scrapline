@@ -5,6 +5,7 @@ import {beginGripAttempt,launchGrip} from './differentialGrip.js';
 import {tuningAxis,tuningSetup,tunedDrivetrain,deliveryFactor} from './raceTuning.js';
 import {newRaceStats,observeRaceStep} from './raceStats.js';
 import { tyreFeedback,applyTyreFeedback,DEFAULT_TRACTION } from "./tyreFeedback.js";
+import { evaluateNativeTyres } from "./nativeTyreModel.js";
 // Scrapline tuned arcade physics: SI units (metres, seconds, m/s), no fake progress.
 export const QUARTER_MILE = 402.336;
 export const LONG_RACE = 800;
@@ -107,14 +108,51 @@ export function advanceVehicle(v, dt, throttle, auto=false) {
   acceleration*=1-(v.launchTractionLoss||0)*Math.max(0,1-kmh/100)*Math.max(0,1-(v.launchAge||0)/3);
   if(v.shiftBoost>0)acceleration*=1.15;
   if(v.spinLeft>0)acceleration*=.38;  // wheelspin sounds fast but goes nowhere
+  // Native combined-slip tyre budget: power delivery and cornering share grip.
+  const tyre=evaluateNativeTyres({
+    requestedDrive:acceleration,
+    lateralSpeed:(v.lateralVelocity||0)*Math.min(v.speed,24),
+    speed:v.speed,
+    steer:v.steerInput||0,
+    wetness:v.wetness||0,
+    surface:v.surface||"asphalt",
+    drivenAxle:v.setup?.drivenAxle||v.drivenAxle||"front",
+    handbrake:v.handbrake||0,
+    previousSlip:v.nativeTyreSlip||0
+  });
+  v.nativeTyreSlip=clamp(Math.max(tyre.driveSlip,Math.max(0,(v.handbrake||0)*.92)),0,1);
+  v.nativeTyreGrip=tyre.friction;
+  acceleration=Math.min(acceleration,tyre.driveLimit)*(1-.22*v.nativeTyreSlip);
+  if(v.nativeTyreSlip>0) v.spinLeft=Math.max(v.spinLeft||0,v.nativeTyreSlip*.16);
   if(v.shiftPenalty>0)acceleration*=.35;
   // Retain launch/urban-speed balance, but transition to a realistic
   // high-speed drag coefficient so later gears can reach their shift bands.
   const dragCoefficient=.00035+.00225*Math.exp(-Math.max(0,v.speed-25)/8);
   const aero=v.dynoRollers?0:dragCoefficient*v.speed*v.speed*(1+.22*tuningAxis(v.setup,'aero'));
   const decel=(v.dynoRollers?(throttle>0?.018:3.2):(throttle>0?0.17:1.65))+(tuningAxis(v.setup,'tyres')*(tuningAxis(v.setup,'tyres')<0?-.15:-.07));
-  v.speed=clamp(v.speed+(acceleration-aero-decel)*dt,0,t.maxSpeed/3.6);
-  v.distance+=v.speed*dt;
+  // Native-style vehicle motion: yaw changes the car's forward axis; lateral
+  // velocity is tyre slip in vehicle space, not a separate lane-offset trick.
+  const previousDistance=v.distance;
+  const yaw=(v.worldYaw||0)*Math.PI/180;
+  const fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
+  // Persistent world-space velocity: the chassis can rotate while momentum
+  // continues on its prior vector, producing real slip and counter-steer.
+  const oldVx=Number.isFinite(v.worldVx)?v.worldVx:0;
+  const oldVz=Number.isFinite(v.worldVz)?v.worldVz:-v.speed;
+  const longitudinal=oldVx*fx+oldVz*fz;
+  const lateral=oldVx*rx+oldVz*rz;
+  const nextLongitudinal=Math.max(0,longitudinal+(acceleration-aero-decel)*dt);
+  const nextLateral=lateral*Math.exp(-Math.max(2.2,tyre.lateralResponse)*dt);
+  const newYaw=(v.worldYaw||0)*Math.PI/180;
+  const nfx=-Math.sin(newYaw),nfz=-Math.cos(newYaw),nrx=Math.cos(newYaw),nrz=-Math.sin(newYaw);
+  const nextVx=nfx*nextLongitudinal+nrx*nextLateral;
+  const nextVz=nfz*nextLongitudinal+nrz*nextLateral;
+  const oldX=v.worldX||0,oldZ=v.worldZ||0;
+  v.worldX=oldX+(oldVx+nextVx)*.5*dt;
+  v.worldZ=oldZ+(oldVz+nextVz)*.5*dt;
+  v.worldVx=nextVx;v.worldVz=nextVz;v.worldLateralVelocity=nextLateral;
+  v.speed=Math.hypot(nextVx,nextVz);
+  v.distance=previousDistance+Math.max(0,-(v.worldZ-oldZ));
   v.spinLeft=Math.max(0,v.spinLeft-dt);
   launchGrip(v,dt);
   v.tyreSpinLeft=Math.max(0,(v.tyreSpinLeft||0)-dt);
@@ -144,12 +182,31 @@ export function brakeRunout(v,dt){
   v.tyreSpinLeft=0;v.smokeLeft=0;v.shiftBlend=0;launchGrip(v,dt);
   return v;
 }
-// Lane-contained lateral movement; steering cannot change longitudinal ET.
+// Native open-world steering and yaw response. The drag strip only measures
+// progress; it does not constrain heading or force the vehicle back into lane.
 export function advanceSteering(v,dt,input=0){
   const steer=clamp(Number.isFinite(input)?input:0,-1,1);
-  const target=v.started&&v.speed>.5?steer*1.25:0;
-  v.lateralVelocity=(v.lateralVelocity||0)+(target-(v.lateralVelocity||0))*(1-Math.exp(-8*dt));
-  v.lateral=clamp((v.lateral||0)+v.lateralVelocity*dt,-1.25,1.25);
-  if(Math.abs(v.lateral)>=1.25&&Math.sign(v.lateralVelocity)===Math.sign(v.lateral))v.lateralVelocity=0;
+  v.steerInput=steer;
+  if(!v.started||v.speed<.35)return v;
+  const yaw=(v.worldYaw||0)*Math.PI/180;
+  const fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
+  const vx=(v.worldXVelocity||0),vz=(v.worldZVelocity||0);
+  const lateral=v.worldLateralVelocity||0;
+  const tyre=evaluateNativeTyres({speed:v.speed,lateralSpeed:lateral,steer,wetness:v.wetness||0,surface:v.surface||"asphalt",drivenAxle:v.setup?.drivenAxle||v.drivenAxle||"front",handbrake:v.handbrake||0,previousSlip:v.nativeTyreSlip||0});
+  const driftAngle=Math.atan2(lateral,Math.max(.5,v.speed))*180/Math.PI;
+  const rear=(v.setup?.drivenAxle||v.drivenAxle)==="rear";
+  const assist=rear?clamp(driftAngle/38,-.78,.78)*clamp(v.nativeTyreSlip||0,0,1):0;
+  const steerCommand=clamp(steer+assist,-1,1);
+  const ordinary=75+(22-75)*clamp(v.speed/33,0,1);
+  const slip=clamp(v.nativeTyreSlip||0,0,1);
+  const yawWanted=(ordinary+(rear?62:18)*slip)*steerCommand*Math.min(1,v.speed/3);
+  v.worldYawRate=(v.worldYawRate||0)+(yawWanted-(v.worldYawRate||0))*(1-Math.exp(-dt*(slip>.25?4.5:11)));
+  v.worldYaw=(v.worldYaw||0)-v.worldYawRate*dt;
+  v.steerCommand=steerCommand;
+  v.steerVisual=clamp(-steerCommand*.48,-.48,.48);
+  // Record lateral velocity in the updated vehicle frame; tyre response damps
+  // slip naturally, while the body continues along its actual momentum.
+  const ny=(v.worldYaw||0)*Math.PI/180,nrx=Math.cos(ny),nrz=-Math.sin(ny);
+  v.worldLateralVelocity=lateral*Math.exp(-Math.max(2.2,tyre.lateralResponse)*dt);
   return v;
 }
