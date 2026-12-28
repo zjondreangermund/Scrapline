@@ -611,7 +611,7 @@ export class DragRace {
     this.player.position.x=-2.85+(warming?p.stagingLateral||0:(p.lateral||0)+(p.launchLateral||0));this.aiCar.position.x=2.85+(warming?a.stagingLateral||0:(a.lateral||0)+(a.launchLateral||0));
     if(this.player.rotation)this.player.rotation.y=warming?p.stagingYaw||0:(p.launchYaw||0)-(p.steerYaw||0);
     if(this.aiCar.rotation)this.aiCar.rotation.y=warming?a.stagingYaw||0:a.launchYaw||0;
-    setFrontSteering(this.player,warming?burnoutCountersteer(p.stagingYaw):clamp((p.steerInput||0)*.42,-.42,.42));
+    setFrontSteering(this.player,warming?burnoutCountersteer(p.stagingYaw):clamp(-(p.steerInput||0)*.42,-.42,.42));
     setFrontSteering(this.aiCar,burnoutCountersteer(warming?a.stagingYaw:a.launchYaw));
     placeOnStrip(this.player,p.distance+(this.phase==='warmup'?p.stagingOffset||0:0));placeOnStrip(this.aiCar,a.distance+(this.phase==='warmup'?a.stagingOffset||0:0));
     if(!this.networkPaused){const failed=this.engineFailureFX?.[0]?.tick(dt,this.player,p,this.audio,null,this.notice);this.engineFailureFX?.[1]?.tick(dt,this.aiCar,a,this.rivalAudio);if(failed)this.recordWorkshopCondition(false);}
