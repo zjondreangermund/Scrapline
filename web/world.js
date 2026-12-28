@@ -74,7 +74,7 @@ export function enhanceMaterials(model) {
       const isPaint=/bodypaint|body.paint|carpaint|^metal$/.test(name);
       const mat=isPaint ? new THREE.MeshPhysicalMaterial() : original.clone();
       if(isPaint){THREE.MeshStandardMaterial.prototype.copy.call(mat,original);mat.name=original.name;
-        mat.clearcoat=.32;mat.clearcoatRoughness=.22;mat.envMapIntensity=.55;}
+        mat.clearcoat=.78;mat.clearcoatRoughness=.12;mat.envMapIntensity=.9;}
       if(isSeal){
         mat.name='WindowRubber';mat.color.set('#010102');mat.roughness=1;mat.metalness=0;mat.envMapIntensity=.015;
         mat.transparent=false;mat.opacity=1;mat.depthWrite=true;mat.map=null;mat.vertexColors=false;
@@ -93,7 +93,7 @@ export function enhanceMaterials(model) {
         mat.metalness=.88;mat.roughness=.18;if(mat.color)mat.color.set("#454c54");
       } else if(/metal|bodypaint|body.paint|paint/.test(name)){
         mat.metalness=.2;mat.roughness=.34;
-        if('clearcoat' in mat){mat.clearcoat=.32;mat.clearcoatRoughness=.22;}
+        if('clearcoat' in mat){mat.clearcoat=.72;mat.clearcoatRoughness=.14;}
       } else if(/light|headlamp/.test(name)){
         mat.roughness=.2;
       }
