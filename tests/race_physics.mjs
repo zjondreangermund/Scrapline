@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { QUARTER_MILE, PERFECT_SHIFT_MIN, PERFECT_SHIFT_MAX, newVehicle, beginLaunch, shift, advanceVehicle, engineRpm } from "../web/racePhysics.js";
+import { QUARTER_MILE, PERFECT_SHIFT_MIN, PERFECT_SHIFT_MAX, newVehicle, beginLaunch, shift, advanceVehicle, advanceSteering, engineRpm } from "../web/racePhysics.js";
 import { evaluateNativeTyres } from "../web/nativeTyreModel.js";
 
 function simulate(kind) {
@@ -36,6 +36,14 @@ assert.ok(dry.driveLimit>wet.driveLimit,"Wet roads must reduce available drive g
 assert.ok(dry.driveLimit>gravel.driveLimit,"Gravel must reduce available drive grip");
 assert.ok(dry.driveLimit>rear.driveLimit,"FWD and RWD axle loads must differ");
 assert.ok(dry.lateralResponse>0&&dry.lateralResponse<=10.5,"Tyre lateral response must remain bounded");
+const steering=newVehicle();beginLaunch(steering,"perfect");steering.speed=18;
+advanceSteering(steering,.05,1);
+assert.ok(steering.lateral>0,"Right steering input must move the car laterally");
+assert.ok(steering.steerYaw>0,"Steering must rotate the car body");
+const straight=steering.lateral;
+advanceSteering(steering,.05,-1);
+assert.ok(steering.lateralVelocity<5.5,"Lateral velocity must remain bounded");
+assert.ok(steering.lateral!==straight,"Opposite steering must change the car's lateral path");
 console.log("SCRAPLINE_PHYSICS_OK",{
   quarter:ideal.time.toFixed(2),
   zeroTo100:ideal.to100.toFixed(2),
