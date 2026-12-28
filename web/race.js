@@ -75,32 +75,63 @@ export class DragRace {
     const gold=new THREE.MeshBasicMaterial({color:0xdcb45e});
     const silver=new THREE.MeshStandardMaterial({color:0xc2cdd1,roughness:.3,metalness:.76});
     const metal=new THREE.MeshStandardMaterial({color:0x566b77,roughness:.62,metalness:.42});
-    const far=106;
     const courseZ=4-QUARTER_MILE*METERS_TO_WORLD;
-    const earth=this.object(new THREE.PlaneGeometry(800,1500),grass,0,-.02,-600);earth.rotation.x=-Math.PI/2;
-    const road=this.object(new THREE.PlaneGeometry(12,1260),asphalt,0,.02,-600);road.rotation.x=-Math.PI/2;
-    for(const x of [-5.65,0,5.65]){
-      const line=this.object(new THREE.PlaneGeometry(.22,1260),x===0?gold:white,x,.095,-600);
-      line.rotation.x=-Math.PI/2;
+    const earth=this.object(new THREE.PlaneGeometry(800,1500),grass,0,-.04,-600);earth.rotation.x=-Math.PI/2;
+
+    // A purpose-built twin-lane drag strip: asphalt racing surface, concrete
+    // shoulders, clean lane separation and proper edge lines.
+    const shoulderMat=new THREE.MeshStandardMaterial({color:0x777b79,roughness:.94});
+    const rubberMat=new THREE.MeshStandardMaterial({color:0x171b1e,roughness:.98});
+    const road=this.object(new THREE.PlaneGeometry(15,1260),asphalt,0,.015,-600);road.rotation.x=-Math.PI/2;
+    const shoulder=this.object(new THREE.PlaneGeometry(19,1260),shoulderMat,0,-.005,-600);shoulder.rotation.x=-Math.PI/2;
+    // Restore the asphalt above the shoulder slab so the surface is continuous.
+    road.position.y=.025;
+    for(const x of [-7.05,7.05]){
+      const edge=this.object(new THREE.PlaneGeometry(.16,1260),white,x,.085,-600);edge.rotation.x=-Math.PI/2;
     }
-    for(let z=5;z>-1220;z-=10){
-      for(const x of [-2.8,2.8]){
-        const marking=this.object(new THREE.PlaneGeometry(.22,3),white,x,.095,z);
-        marking.rotation.x=-Math.PI/2;
+    // Broken centre divider keeps the two lanes visually distinct without
+    // looking like an ordinary public road.
+    for(let z=2;z>-1220;z-=12){
+      const dash=this.object(new THREE.PlaneGeometry(.13,5.2),white,0,.087,z);dash.rotation.x=-Math.PI/2;
+    }
+    // Dark, slightly irregular tyre-rubber lanes through both launch grooves.
+    for(const laneX of [-2.85,2.85]){
+      for(const grooveX of [-.48,.48]){
+        const groove=this.object(new THREE.PlaneGeometry(.34,1130),rubberMat,laneX+grooveX,.079,-555);groove.rotation.x=-Math.PI/2;
+      }
+      // Staging/pre-stage and 60-foot reference bars.
+      for(const z of [1.5,-2.5,-18.3]){
+        const bar=this.object(new THREE.PlaneGeometry(3.35,.13),gold,laneX,.09,z);bar.rotation.x=-Math.PI/2;
+      }
+      // Repeated subtle lane-side reflectors.
+      for(let z=-30;z>-1210;z-=60){
+        const marker=this.object(new THREE.BoxGeometry(.09,.12,.32),gold,laneX+(laneX<0?-1.88:1.88),.12,z);
+        marker.castShadow=false;
       }
     }
-    // Start/finish stripes are painted ON the actual road, at real quarter-mile positions.
-    for(const z of [4]){
-      for(let x=-5.5;x<5.5;x+=.55){
-        const check=this.object(new THREE.PlaneGeometry(.55,.55),Math.round((x+5.5)/.55)%2===0?white:asphalt,x,.095,z);
+    // Start line and quarter-mile finish checkerboards span both lanes.
+    for(const z of [4,courseZ]){
+      for(let x=-7.0;x<7.0;x+=.5){
+        const check=this.object(new THREE.PlaneGeometry(.5,.5),Math.round((x+7)/.5)%2===0?white:asphalt,x,.095,z);
         check.rotation.x=-Math.PI/2;
       }
     }
-    // Barriers and visible roadside motion cues.
-    for(const x of [-6.2,6.2]){
-      this.object(new THREE.BoxGeometry(.17,.2,1260),silver,x,.52,-600);
-      for(let z=8;z>-1220;z-=6)
-        this.object(new THREE.BoxGeometry(.14,.88,.14),metal,x,.44,z);
+    // Guardrails sit outside the concrete shoulders with regularly spaced posts.
+    for(const x of [-8.25,8.25]){
+      this.object(new THREE.BoxGeometry(.18,.24,1260),silver,x,.62,-600);
+      this.object(new THREE.BoxGeometry(.18,.18,1260),silver,x,.34,-600);
+      for(let z=8;z>-1220;z-=6){
+        const post=this.object(new THREE.BoxGeometry(.14,.9,.14),metal,x,.43,z);post.castShadow=true;
+      }
+    }
+    // Run-off zone beyond the quarter-mile finish, with broad painted braking
+    // chevrons to make the shutdown area read as a real motorsport facility.
+    const shutdown=this.object(new THREE.PlaneGeometry(15,150),asphalt,0,.027,courseZ-75);shutdown.rotation.x=-Math.PI/2;
+    const chevronMat=new THREE.MeshBasicMaterial({color:0xd9d6c9});
+    for(let z=courseZ-18;z>courseZ-145;z-=18){
+      for(const x of [-5.4,5.4]){
+        const stripe=this.object(new THREE.PlaneGeometry(.18,7),chevronMat,x,.09,z);stripe.rotation.x=-Math.PI/2;stripe.rotation.z=x<0?-.42:.42;
+      }
     }
     this.treeBulbs=[];
     this.object(new THREE.CylinderGeometry(.10,.13,3.7,10),metal,7.35,1.85,2.4);
