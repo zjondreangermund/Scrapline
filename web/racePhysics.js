@@ -165,10 +165,16 @@ export function brakeRunout(v,dt){
 export function advanceSteering(v,dt,input=0){
   const steer=clamp(Number.isFinite(input)?input:0,-1,1);
   v.steerInput=steer;
-  const target=v.started&&v.speed>.5?steer*1.25:0;
   const tyre=evaluateNativeTyres({speed:v.speed,lateralSpeed:(v.lateralVelocity||0)*Math.min(v.speed,24),steer,wetness:v.wetness||0,surface:v.surface||"asphalt",drivenAxle:v.setup?.drivenAxle||v.drivenAxle||"front",previousSlip:v.nativeTyreSlip||0});
-  const lateralResponse=tyre.lateralResponse;
-  v.lateralVelocity=(v.lateralVelocity||0)+(target-(v.lateralVelocity||0))*(1-Math.exp(-lateralResponse*dt));
+  const response=tyre.lateralResponse;
+  // Positive input is right. The car's forward axis is -Z, so its visual
+  // Three.js yaw is negative when turning right; steerYaw stores turn intent.
+  const yawTarget=v.started&&v.speed>.5?steer*.34:0;
+  v.steerYaw=(v.steerYaw||0)+(yawTarget-(v.steerYaw||0))*(1-Math.exp(-Math.max(3,response*.72)*dt));
+  // Lateral travel follows the car's heading, with tyre damping rather than
+  // an independent sideways velocity that makes the body skate across the lane.
+  const targetLateral=v.started&&v.speed>.5?v.speed*Math.sin(v.steerYaw):0;
+  v.lateralVelocity=(v.lateralVelocity||0)+(targetLateral-(v.lateralVelocity||0))*(1-Math.exp(-response*dt));
   v.lateral=clamp((v.lateral||0)+v.lateralVelocity*dt,-1.25,1.25);
   if(Math.abs(v.lateral)>=1.25&&Math.sign(v.lateralVelocity)===Math.sign(v.lateral))v.lateralVelocity=0;
   return v;
