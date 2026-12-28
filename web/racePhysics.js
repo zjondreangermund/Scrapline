@@ -5,6 +5,7 @@ import {beginGripAttempt,launchGrip} from './differentialGrip.js';
 import {tuningAxis,tuningSetup,tunedDrivetrain,deliveryFactor} from './raceTuning.js';
 import {newRaceStats,observeRaceStep} from './raceStats.js';
 import { tyreFeedback,applyTyreFeedback,DEFAULT_TRACTION } from "./tyreFeedback.js";
+import { evaluateNativeTyres } from "./nativeTyreModel.js";
 // Scrapline tuned arcade physics: SI units (metres, seconds, m/s), no fake progress.
 export const QUARTER_MILE = 402.336;
 export const LONG_RACE = 800;
@@ -107,6 +108,22 @@ export function advanceVehicle(v, dt, throttle, auto=false) {
   acceleration*=1-(v.launchTractionLoss||0)*Math.max(0,1-kmh/100)*Math.max(0,1-(v.launchAge||0)/3);
   if(v.shiftBoost>0)acceleration*=1.15;
   if(v.spinLeft>0)acceleration*=.38;  // wheelspin sounds fast but goes nowhere
+  // Native combined-slip tyre budget: power delivery and cornering share grip.
+  const tyre=evaluateNativeTyres({
+    requestedDrive:acceleration,
+    lateralSpeed:(v.lateralVelocity||0)*Math.min(v.speed,24),
+    speed:v.speed,
+    steer:v.steerInput||0,
+    wetness:v.wetness||0,
+    surface:v.surface||"asphalt",
+    drivenAxle:v.setup?.drivenAxle||v.drivenAxle||"front",
+    handbrake:v.handbrake||0,
+    previousSlip:v.nativeTyreSlip||0
+  });
+  v.nativeTyreSlip=clamp(Math.max(tyre.driveSlip,Math.max(0,(v.handbrake||0)*.92)),0,1);
+  v.nativeTyreGrip=tyre.friction;
+  acceleration=Math.min(acceleration,tyre.driveLimit)*(1-.22*v.nativeTyreSlip);
+  if(v.nativeTyreSlip>0) v.spinLeft=Math.max(v.spinLeft||0,v.nativeTyreSlip*.16);
   if(v.shiftPenalty>0)acceleration*=.35;
   // Retain launch/urban-speed balance, but transition to a realistic
   // high-speed drag coefficient so later gears can reach their shift bands.
@@ -147,8 +164,11 @@ export function brakeRunout(v,dt){
 // Lane-contained lateral movement; steering cannot change longitudinal ET.
 export function advanceSteering(v,dt,input=0){
   const steer=clamp(Number.isFinite(input)?input:0,-1,1);
+  v.steerInput=steer;
   const target=v.started&&v.speed>.5?steer*1.25:0;
-  v.lateralVelocity=(v.lateralVelocity||0)+(target-(v.lateralVelocity||0))*(1-Math.exp(-8*dt));
+  const tyre=evaluateNativeTyres({speed:v.speed,lateralSpeed:(v.lateralVelocity||0)*Math.min(v.speed,24),steer,wetness:v.wetness||0,surface:v.surface||"asphalt",drivenAxle:v.setup?.drivenAxle||v.drivenAxle||"front",previousSlip:v.nativeTyreSlip||0});
+  const lateralResponse=tyre.lateralResponse;
+  v.lateralVelocity=(v.lateralVelocity||0)+(target-(v.lateralVelocity||0))*(1-Math.exp(-lateralResponse*dt));
   v.lateral=clamp((v.lateral||0)+v.lateralVelocity*dt,-1.25,1.25);
   if(Math.abs(v.lateral)>=1.25&&Math.sign(v.lateralVelocity)===Math.sign(v.lateral))v.lateralVelocity=0;
   return v;
