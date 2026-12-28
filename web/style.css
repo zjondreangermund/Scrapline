@@ -30,6 +30,7 @@
 .progress-bar{height:8px;border-radius:7px;background:#293642;overflow:hidden;border:1px solid #536171}
 .progress-bar>div{height:100%;width:0;background:linear-gradient(90deg,#a96b28,#f1b758);transition:width .1s}
 .ai-progress>div{background:linear-gradient(90deg,#73333b,#c94d63)}
+ .steering-controls{display:flex;gap:8px;align-items:center}.steering-controls button{width:54px;height:54px;border:1px solid #7c8c9c;border-radius:12px;background:linear-gradient(180deg,#344454,#182431);color:#f4c879;font-size:22px;font-weight:900;touch-action:none;user-select:none}.steering-controls button.pressed{background:#e1b15f;color:#101820;transform:scale(.96)}
 .race-controls{grid-column:2/3;display:flex;align-items:end;justify-content:flex-end;gap:12px;min-height:115px}
 .auto-label{display:flex;align-items:center;gap:7px;color:#cbd7df;font-size:10px;font-weight:850;white-space:nowrap;padding-bottom:15px}
 .auto-label input{accent-color:#e9a44e;width:17px;height:17px}
