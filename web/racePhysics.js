@@ -152,7 +152,7 @@ export function advanceVehicle(v, dt, throttle, auto=false) {
   v.worldZ=oldZ+(vz+nextVz)*.5*dt;
   v.worldLateralVelocity=nextLateral;
   v.speed=Math.hypot(nextVx,nextVz);
-  v.distance=previousDistance-Math.max(0,-(v.worldZ-oldZ));
+  v.distance=previousDistance+Math.max(0,-(v.worldZ-oldZ));
   v.spinLeft=Math.max(0,v.spinLeft-dt);
   launchGrip(v,dt);
   v.tyreSpinLeft=Math.max(0,(v.tyreSpinLeft||0)-dt);
